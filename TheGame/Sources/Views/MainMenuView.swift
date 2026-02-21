@@ -39,15 +39,14 @@ struct MainMenuView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                     }
 
-                    // TODO: Restore sign out when Supabase is configured
-                    // Button {
-                    //     Task { await authViewModel.signOut() }
-                    // } label: {
-                    //     Text("Sign Out")
-                    //         .font(.system(size: 13))
-                    //         .foregroundStyle(Theme.fgTertiary)
-                    // }
-                    // .padding(.top, 8)
+                    Button {
+                        Task { await authViewModel.signOut() }
+                    } label: {
+                        Text("Sign Out")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.fgTertiary)
+                    }
+                    .padding(.top, 8)
                 }
                 .padding(.horizontal, 40)
 
