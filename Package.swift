@@ -7,13 +7,15 @@ let package = Package(
         .iOS(.v17)
     ],
     dependencies: [
-        .package(url: "https://github.com/supabase/supabase-swift.git", from: "2.0.0"),
+        // TODO: Restore when Supabase is configured
+        // .package(url: "https://github.com/supabase/supabase-swift.git", from: "2.0.0"),
     ],
     targets: [
         .executableTarget(
             name: "TheGame",
             dependencies: [
-                .product(name: "Supabase", package: "supabase-swift"),
+                // TODO: Restore when Supabase is configured
+                // .product(name: "Supabase", package: "supabase-swift"),
             ],
             path: "TheGame/Sources"
         ),
