@@ -2,115 +2,267 @@ import SpriteKit
 
 class GameScene: SKScene {
 
-    // MARK: - Properties
+    // MARK: - Configuration
 
+    private let playerSize = CGSize(width: 22, height: 22)
+    private let wallThickness: CGFloat = 28
+    private let gapSize: CGFloat = 160
+    private let wallSpeed: CGFloat = 200      // pts/sec — increases over time
+    private let gravityStrength: CGFloat = 22
+
+    // MARK: - State
+
+    private var player: SKSpriteNode!
     private var scoreLabel: SKLabelNode!
     private var score = 0
     private var isGameOver = false
+    private var gravityUp = false             // false = falling down, true = falling up
+    private var scrollSpeed: CGFloat = 200
+    private var lastUpdateTime: TimeInterval = 0
+    private var timeSinceLastWall: TimeInterval = 0
+    private var wallInterval: TimeInterval = 1.8
+    private var elapsed: TimeInterval = 0
 
+    var isDarkMode = false
     var onGameOver: ((Int) -> Void)?
+
+    // Parallax layers (back to front)
+    private var parallaxLayers: [[SKSpriteNode]] = []
+    private let layerSpeeds: [CGFloat] = [0.15, 0.3, 0.55]
 
     // MARK: - Scene Lifecycle
 
     override func didMove(to view: SKView) {
-        backgroundColor = .black
-        physicsWorld.gravity = CGVector(dx: 0, dy: -9.8)
+        backgroundColor = Theme.sceneBg(dark: isDarkMode)
+        physicsWorld.gravity = .zero
         physicsWorld.contactDelegate = self
 
-        setupScene()
+        setupParallax()
+        setupBounds()
+        setupPlayer()
+        setupScore()
+    }
+
+    // MARK: - Parallax Background
+
+    private func setupParallax() {
+        for (i, speed) in layerSpeeds.enumerated() {
+            var dots: [SKSpriteNode] = []
+            let count = Int(8 + speed * 20)
+            let dotSize: CGFloat = CGFloat(1 + i)
+            let alpha: CGFloat = 0.08 + CGFloat(i) * 0.08
+
+            for _ in 0..<count {
+                let dot = SKSpriteNode(color: Theme.sceneFg(dark: isDarkMode).withAlphaComponent(alpha),
+                                       size: CGSize(width: dotSize, height: dotSize))
+                dot.position = CGPoint(
+                    x: CGFloat.random(in: 0...frame.width),
+                    y: CGFloat.random(in: 0...frame.height)
+                )
+                dot.zPosition = -10 + CGFloat(i)
+                addChild(dot)
+                dots.append(dot)
+            }
+            parallaxLayers.append(dots)
+        }
+    }
+
+    private func updateParallax(dt: TimeInterval) {
+        for (i, layer) in parallaxLayers.enumerated() {
+            let dx = scrollSpeed * layerSpeeds[i] * CGFloat(dt)
+            for dot in layer {
+                dot.position.x -= dx
+                if dot.position.x < -4 {
+                    dot.position.x = frame.width + 4
+                    dot.position.y = CGFloat.random(in: 0...frame.height)
+                }
+            }
+        }
     }
 
     // MARK: - Setup
 
-    private func setupScene() {
-        // Score label
-        scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        scoreLabel.text = "Score: 0"
-        scoreLabel.fontSize = 24
-        scoreLabel.fontColor = .white
-        scoreLabel.position = CGPoint(x: frame.midX, y: frame.maxY - 60)
-        scoreLabel.zPosition = 10
-        addChild(scoreLabel)
+    private func setupBounds() {
+        // Ceiling
+        let ceiling = SKNode()
+        ceiling.position = CGPoint(x: frame.midX, y: frame.maxY)
+        ceiling.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: frame.width, height: 1))
+        ceiling.physicsBody?.isDynamic = false
+        ceiling.physicsBody?.categoryBitMask = PhysicsCategory.boundary
+        ceiling.physicsBody?.contactTestBitMask = PhysicsCategory.player
+        addChild(ceiling)
 
-        // Ground
-        let ground = SKSpriteNode(color: .darkGray, size: CGSize(width: frame.width, height: 40))
-        ground.position = CGPoint(x: frame.midX, y: 20)
-        ground.physicsBody = SKPhysicsBody(rectangleOf: ground.size)
-        ground.physicsBody?.isDynamic = false
-        ground.physicsBody?.categoryBitMask = PhysicsCategory.ground
-        addChild(ground)
+        // Floor
+        let floor = SKNode()
+        floor.position = CGPoint(x: frame.midX, y: 0)
+        floor.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: frame.width, height: 1))
+        floor.physicsBody?.isDynamic = false
+        floor.physicsBody?.categoryBitMask = PhysicsCategory.boundary
+        floor.physicsBody?.contactTestBitMask = PhysicsCategory.player
+        addChild(floor)
 
-        // Player
-        let player = SKSpriteNode(color: .systemBlue, size: CGSize(width: 40, height: 40))
-        player.position = CGPoint(x: frame.midX, y: 80)
-        player.name = "player"
-        player.physicsBody = SKPhysicsBody(rectangleOf: player.size)
+        // Thin border lines
+        let topLine = SKSpriteNode(color: Theme.sceneTertiary(dark: isDarkMode),
+                                   size: CGSize(width: frame.width, height: 0.5))
+        topLine.position = CGPoint(x: frame.midX, y: frame.maxY - 0.25)
+        topLine.zPosition = 5
+        addChild(topLine)
+
+        let bottomLine = SKSpriteNode(color: Theme.sceneTertiary(dark: isDarkMode),
+                                      size: CGSize(width: frame.width, height: 0.5))
+        bottomLine.position = CGPoint(x: frame.midX, y: 0.25)
+        bottomLine.zPosition = 5
+        addChild(bottomLine)
+    }
+
+    private func setupPlayer() {
+        player = SKSpriteNode(color: Theme.sceneFg(dark: isDarkMode), size: playerSize)
+        player.position = CGPoint(x: frame.width * 0.22, y: frame.midY)
+        player.zPosition = 5
+        player.physicsBody = SKPhysicsBody(rectangleOf: playerSize)
         player.physicsBody?.categoryBitMask = PhysicsCategory.player
-        player.physicsBody?.contactTestBitMask = PhysicsCategory.obstacle | PhysicsCategory.collectible
+        player.physicsBody?.contactTestBitMask = PhysicsCategory.wall | PhysicsCategory.boundary
+        player.physicsBody?.collisionBitMask = 0
         player.physicsBody?.allowsRotation = false
+        player.physicsBody?.affectedByGravity = false
+        player.physicsBody?.linearDamping = 0
         addChild(player)
 
-        // Start spawning obstacles and collectibles
-        startSpawning()
+        applyGravity()
     }
 
-    private func startSpawning() {
-        let spawnObstacle = SKAction.sequence([
-            SKAction.run { [weak self] in self?.spawnObstacle() },
-            SKAction.wait(forDuration: 2.0, withRange: 1.0)
-        ])
-        run(SKAction.repeatForever(spawnObstacle), withKey: "spawnObstacles")
-
-        let spawnCollectible = SKAction.sequence([
-            SKAction.run { [weak self] in self?.spawnCollectible() },
-            SKAction.wait(forDuration: 1.5, withRange: 0.5)
-        ])
-        run(SKAction.repeatForever(spawnCollectible), withKey: "spawnCollectibles")
+    private func setupScore() {
+        scoreLabel = SKLabelNode(fontNamed: "AvenirNext-Medium")
+        scoreLabel.text = "0"
+        scoreLabel.fontSize = 18
+        scoreLabel.fontColor = Theme.sceneSecondary(dark: isDarkMode)
+        scoreLabel.position = CGPoint(x: frame.midX, y: frame.maxY - 32)
+        scoreLabel.zPosition = 10
+        scoreLabel.horizontalAlignmentMode = .center
+        addChild(scoreLabel)
     }
 
-    // MARK: - Spawning
+    // MARK: - Gravity
 
-    private func spawnObstacle() {
-        let obstacle = SKSpriteNode(color: .red, size: CGSize(width: 30, height: 30))
-        let xPos = CGFloat.random(in: 40...(frame.width - 40))
-        obstacle.position = CGPoint(x: xPos, y: frame.maxY + 20)
-        obstacle.name = "obstacle"
-        obstacle.physicsBody = SKPhysicsBody(rectangleOf: obstacle.size)
-        obstacle.physicsBody?.categoryBitMask = PhysicsCategory.obstacle
-        obstacle.physicsBody?.contactTestBitMask = PhysicsCategory.player
-        addChild(obstacle)
-
-        // Remove when off screen
-        let move = SKAction.moveTo(y: -40, duration: 4.0)
-        let remove = SKAction.removeFromParent()
-        obstacle.run(SKAction.sequence([move, remove]))
+    private func applyGravity() {
+        let vy: CGFloat = gravityUp ? gravityStrength : -gravityStrength
+        player.physicsBody?.velocity = CGVector(dx: 0, dy: vy * 40)
     }
 
-    private func spawnCollectible() {
-        let collectible = SKSpriteNode(color: .yellow, size: CGSize(width: 20, height: 20))
-        let xPos = CGFloat.random(in: 40...(frame.width - 40))
-        collectible.position = CGPoint(x: xPos, y: frame.maxY + 20)
-        collectible.name = "collectible"
-        collectible.physicsBody = SKPhysicsBody(rectangleOf: collectible.size)
-        collectible.physicsBody?.categoryBitMask = PhysicsCategory.collectible
-        collectible.physicsBody?.contactTestBitMask = PhysicsCategory.player
-        collectible.physicsBody?.isDynamic = false
-        addChild(collectible)
+    private func flipGravity() {
+        gravityUp.toggle()
+        applyGravity()
+    }
 
-        let move = SKAction.moveTo(y: -40, duration: 3.0)
-        let remove = SKAction.removeFromParent()
-        collectible.run(SKAction.sequence([move, remove]))
+    // MARK: - Walls
+
+    private func spawnWall() {
+        let maxGapBottom = frame.height - gapSize - 10
+        let gapBottom = CGFloat.random(in: 10...maxGapBottom)
+        let gapTop = gapBottom + gapSize
+
+        // Bottom wall
+        if gapBottom > 1 {
+            let bottom = SKSpriteNode(color: Theme.sceneTertiary(dark: isDarkMode),
+                                      size: CGSize(width: wallThickness, height: gapBottom))
+            bottom.anchorPoint = CGPoint(x: 0.5, y: 0)
+            bottom.position = CGPoint(x: frame.width + wallThickness, y: 0)
+            bottom.zPosition = 2
+            bottom.name = "wall"
+            bottom.physicsBody = SKPhysicsBody(rectangleOf: bottom.size,
+                                               center: CGPoint(x: 0, y: bottom.size.height / 2))
+            bottom.physicsBody?.isDynamic = false
+            bottom.physicsBody?.categoryBitMask = PhysicsCategory.wall
+            bottom.physicsBody?.contactTestBitMask = PhysicsCategory.player
+            addChild(bottom)
+        }
+
+        // Top wall
+        let topHeight = frame.height - gapTop
+        if topHeight > 1 {
+            let top = SKSpriteNode(color: Theme.sceneTertiary(dark: isDarkMode),
+                                   size: CGSize(width: wallThickness, height: topHeight))
+            top.anchorPoint = CGPoint(x: 0.5, y: 1)
+            top.position = CGPoint(x: frame.width + wallThickness, y: frame.height)
+            top.zPosition = 2
+            top.name = "wall"
+            top.physicsBody = SKPhysicsBody(rectangleOf: top.size,
+                                            center: CGPoint(x: 0, y: -top.size.height / 2))
+            top.physicsBody?.isDynamic = false
+            top.physicsBody?.categoryBitMask = PhysicsCategory.wall
+            top.physicsBody?.contactTestBitMask = PhysicsCategory.player
+            addChild(top)
+        }
+
+        // Score trigger (invisible, between gap)
+        let trigger = SKNode()
+        trigger.position = CGPoint(x: frame.width + wallThickness, y: gapBottom + gapSize / 2)
+        trigger.name = "trigger"
+        trigger.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: 2, height: gapSize))
+        trigger.physicsBody?.isDynamic = false
+        trigger.physicsBody?.categoryBitMask = PhysicsCategory.trigger
+        trigger.physicsBody?.contactTestBitMask = PhysicsCategory.player
+        addChild(trigger)
     }
 
     // MARK: - Touch Handling
 
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first, !isGameOver else { return }
-        let location = touch.location(in: self)
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard !isGameOver else { return }
+        flipGravity()
+    }
 
-        if let player = childNode(withName: "player") {
-            player.position.x = location.x
+    // MARK: - Update Loop
+
+    override func update(_ currentTime: TimeInterval) {
+        guard !isGameOver else { return }
+
+        let dt: TimeInterval
+        if lastUpdateTime == 0 {
+            dt = 1.0 / 60.0
+        } else {
+            dt = currentTime - lastUpdateTime
         }
+        lastUpdateTime = currentTime
+        elapsed += dt
+
+        // Gradually increase speed
+        scrollSpeed = 200 + CGFloat(elapsed) * 3
+
+        // Decrease wall interval over time (min 0.9s)
+        wallInterval = max(0.9, 1.8 - elapsed * 0.015)
+
+        // Move walls
+        enumerateChildNodes(withName: "wall") { node, _ in
+            node.position.x -= self.scrollSpeed * CGFloat(dt)
+            if node.position.x < -self.wallThickness {
+                node.removeFromParent()
+            }
+        }
+
+        // Move triggers
+        enumerateChildNodes(withName: "trigger") { node, _ in
+            node.position.x -= self.scrollSpeed * CGFloat(dt)
+            if node.position.x < -self.wallThickness {
+                node.removeFromParent()
+            }
+        }
+
+        // Spawn walls
+        timeSinceLastWall += dt
+        if timeSinceLastWall >= wallInterval {
+            spawnWall()
+            timeSinceLastWall = 0
+        }
+
+        // Keep player x fixed
+        player.position.x = frame.width * 0.22
+
+        // Parallax
+        updateParallax(dt: dt)
+
+        // Re-apply gravity to maintain constant velocity
+        applyGravity()
     }
 
     // MARK: - Game Over
@@ -118,45 +270,14 @@ class GameScene: SKScene {
     private func gameOver() {
         guard !isGameOver else { return }
         isGameOver = true
+        player.physicsBody?.velocity = .zero
 
-        removeAction(forKey: "spawnObstacles")
-        removeAction(forKey: "spawnCollectibles")
-
-        let gameOverLabel = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        gameOverLabel.text = "Game Over"
-        gameOverLabel.fontSize = 48
-        gameOverLabel.fontColor = .white
-        gameOverLabel.position = CGPoint(x: frame.midX, y: frame.midY)
-        gameOverLabel.zPosition = 10
-        addChild(gameOverLabel)
-
-        let tapLabel = SKLabelNode(fontNamed: "AvenirNext-Regular")
-        tapLabel.text = "Tap to return"
-        tapLabel.fontSize = 20
-        tapLabel.fontColor = .gray
-        tapLabel.position = CGPoint(x: frame.midX, y: frame.midY - 40)
-        tapLabel.zPosition = 10
-        tapLabel.name = "tapToReturn"
-        addChild(tapLabel)
+        // Flash player
+        let fadeOut = SKAction.fadeAlpha(to: 0.2, duration: 0.1)
+        let fadeIn = SKAction.fadeAlpha(to: 1.0, duration: 0.1)
+        player.run(SKAction.sequence([fadeOut, fadeIn, fadeOut, fadeIn]))
 
         onGameOver?(score)
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard isGameOver, let touch = touches.first else { return }
-        let location = touch.location(in: self)
-        let nodes = self.nodes(at: location)
-
-        if nodes.contains(where: { $0.name == "tapToReturn" }) {
-            // Handled by the SwiftUI hosting view
-        }
-    }
-
-    // MARK: - Update
-
-    private func updateScore(by points: Int) {
-        score += points
-        scoreLabel.text = "Score: \(score)"
     }
 }
 
@@ -164,18 +285,27 @@ class GameScene: SKScene {
 
 extension GameScene: SKPhysicsContactDelegate {
     func didBegin(_ contact: SKPhysicsContact) {
+        guard !isGameOver else { return }
+
         let collision = contact.bodyA.categoryBitMask | contact.bodyB.categoryBitMask
 
-        if collision == PhysicsCategory.player | PhysicsCategory.obstacle {
+        if collision & PhysicsCategory.wall != 0 && collision & PhysicsCategory.player != 0 {
             gameOver()
         }
 
-        if collision == PhysicsCategory.player | PhysicsCategory.collectible {
-            let collectibleBody = contact.bodyA.categoryBitMask == PhysicsCategory.collectible
-                ? contact.bodyA
-                : contact.bodyB
-            collectibleBody.node?.removeFromParent()
-            updateScore(by: 10)
+        if collision & PhysicsCategory.boundary != 0 && collision & PhysicsCategory.player != 0 {
+            gameOver()
+        }
+
+        if collision == PhysicsCategory.player | PhysicsCategory.trigger {
+            // Remove trigger so it only scores once
+            let triggerNode = contact.bodyA.categoryBitMask == PhysicsCategory.trigger
+                ? contact.bodyA.node
+                : contact.bodyB.node
+            triggerNode?.removeFromParent()
+
+            score += 1
+            scoreLabel.text = "\(score)"
         }
     }
 }
@@ -183,8 +313,8 @@ extension GameScene: SKPhysicsContactDelegate {
 // MARK: - Physics Categories
 
 enum PhysicsCategory {
-    static let player:      UInt32 = 0x1 << 0
-    static let obstacle:    UInt32 = 0x1 << 1
-    static let collectible: UInt32 = 0x1 << 2
-    static let ground:      UInt32 = 0x1 << 3
+    static let player:   UInt32 = 1 << 0
+    static let wall:     UInt32 = 1 << 1
+    static let boundary: UInt32 = 1 << 2
+    static let trigger:  UInt32 = 1 << 3
 }

@@ -6,39 +6,55 @@ struct AuthView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 32) {
+            VStack(spacing: 0) {
                 Spacer()
 
-                // Game title
-                Text("THE GAME")
-                    .font(.system(size: 48, weight: .black, design: .rounded))
-                    .foregroundStyle(.primary)
+                // Title
+                Text("GRAVITY\nFLIP")
+                    .font(.system(size: 52, weight: .thin, design: .monospaced))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Theme.fg)
+                    .padding(.bottom, 48)
 
-                // Form fields
-                VStack(spacing: 16) {
+                // Fields
+                VStack(spacing: 12) {
                     TextField("Email", text: $authViewModel.email)
-                        .textFieldStyle(.roundedBorder)
+                        .padding(12)
+                        .background(Theme.bgSecondary)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(Theme.border, lineWidth: 0.5)
+                        )
                         .textContentType(.emailAddress)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .keyboardType(.emailAddress)
+                        .font(.system(size: 15))
 
                     SecureField("Password", text: $authViewModel.password)
-                        .textFieldStyle(.roundedBorder)
+                        .padding(12)
+                        .background(Theme.bgSecondary)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(Theme.border, lineWidth: 0.5)
+                        )
                         .textContentType(isSignUp ? .newPassword : .password)
+                        .font(.system(size: 15))
                 }
-                .padding(.horizontal, 32)
+                .padding(.horizontal, 40)
 
-                // Error message
+                // Error
                 if let error = authViewModel.errorMessage {
                     Text(error)
-                        .foregroundStyle(.red)
-                        .font(.caption)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                        .foregroundStyle(Theme.fgSecondary)
+                        .font(.system(size: 13))
+                        .padding(.top, 12)
+                        .padding(.horizontal, 40)
                 }
 
-                // Primary action button
+                // Button
                 Button {
                     Task {
                         if isSignUp {
@@ -51,28 +67,35 @@ struct AuthView: View {
                     Group {
                         if authViewModel.isLoading {
                             ProgressView()
+                                .tint(Theme.buttonFg)
                         } else {
                             Text(isSignUp ? "Create Account" : "Sign In")
                         }
                     }
+                    .font(.system(size: 15, weight: .medium))
                     .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(.blue)
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .padding(.vertical, 14)
+                    .background(Theme.buttonBg)
+                    .foregroundStyle(Theme.buttonFg)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
                 .disabled(authViewModel.isLoading)
-                .padding(.horizontal, 32)
+                .padding(.horizontal, 40)
+                .padding(.top, 24)
 
-                // Toggle sign in / sign up
+                // Toggle
                 Button(isSignUp ? "Already have an account? Sign In" : "Don't have an account? Sign Up") {
                     isSignUp.toggle()
                     authViewModel.errorMessage = nil
                 }
-                .font(.callout)
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.fgSecondary)
+                .padding(.top, 16)
 
                 Spacer()
+                Spacer()
             }
+            .background(Theme.bg)
             .navigationBarHidden(true)
         }
     }

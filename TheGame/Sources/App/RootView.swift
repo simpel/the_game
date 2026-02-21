@@ -7,7 +7,11 @@ struct RootView: View {
         Group {
             switch authViewModel.authState {
             case .loading:
-                ProgressView("Loading...")
+                ZStack {
+                    Theme.bg.ignoresSafeArea()
+                    ProgressView()
+                        .tint(Theme.fgSecondary)
+                }
             case .unauthenticated:
                 AuthView()
             case .authenticated:

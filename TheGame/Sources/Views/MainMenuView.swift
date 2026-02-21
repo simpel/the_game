@@ -6,52 +6,57 @@ struct MainMenuView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
+            VStack(spacing: 0) {
                 Spacer()
 
-                Text("THE GAME")
-                    .font(.system(size: 48, weight: .black, design: .rounded))
+                Text("GRAVITY\nFLIP")
+                    .font(.system(size: 52, weight: .thin, design: .monospaced))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Theme.fg)
 
                 Spacer()
 
-                NavigationLink(destination: GameView()) {
-                    MenuButton(title: "Play", color: .blue)
-                }
+                VStack(spacing: 12) {
+                    NavigationLink(destination: GameView()) {
+                        Text("Play")
+                            .font(.system(size: 15, weight: .medium))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Theme.buttonBg)
+                            .foregroundStyle(Theme.buttonFg)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
 
-                Button {
-                    showLeaderboard = true
-                } label: {
-                    MenuButton(title: "Leaderboard", color: .orange)
-                }
+                    Button {
+                        showLeaderboard = true
+                    } label: {
+                        Text("Leaderboard")
+                            .font(.system(size: 15, weight: .medium))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Theme.buttonSecondaryBg)
+                            .foregroundStyle(Theme.fg)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
 
-                Button {
-                    Task { await authViewModel.signOut() }
-                } label: {
-                    MenuButton(title: "Sign Out", color: .red)
+                    Button {
+                        Task { await authViewModel.signOut() }
+                    } label: {
+                        Text("Sign Out")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.fgTertiary)
+                    }
+                    .padding(.top, 8)
                 }
+                .padding(.horizontal, 40)
 
                 Spacer()
             }
-            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.bg)
             .sheet(isPresented: $showLeaderboard) {
                 LeaderboardView()
             }
         }
-    }
-}
-
-struct MenuButton: View {
-    let title: String
-    let color: Color
-
-    var body: some View {
-        Text(title)
-            .font(.title2.bold())
-            .frame(maxWidth: .infinity)
-            .padding()
-            .background(color)
-            .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .padding(.horizontal, 40)
     }
 }
