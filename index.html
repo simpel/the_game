@@ -32,16 +32,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 #modeTog button.on{color:#fff}
 #modeTog .knob{position:absolute;left:6px;top:6px;width:44px;height:44px;border-radius:50%;background:var(--ink);transition:transform .32s cubic-bezier(.3,1.4,.5,1),background .25s}
 #modeTog.del .knob{transform:translateY(50px);background:#e05a47}
-.slot{display:flex;flex-direction:column;align-items:center;gap:8px}
-.buy{pointer-events:auto;position:relative;height:30px;min-width:54px;padding:0 8px;border:none;border-radius:15px;background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(60,50,40,.1);display:flex;align-items:center;justify-content:center;gap:5px}
-.buy::after{content:'';position:absolute;inset:-7px -4px}   /* 44px touch target */
-.buy .coin{min-width:16px;height:16px;font-size:9px}
-.buy:disabled{opacity:.4}
-.buy:active{transform:scale(.94)}
+.slot{position:relative}
+.buy{pointer-events:auto;position:absolute;left:-3px;bottom:-3px;width:24px;height:24px;border-radius:50%;border:none;padding:0;
+  background:#d9a531;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 1px 4px rgba(60,50,40,.25)}
+.buy::after{content:'';position:absolute;inset:-10px}   /* 44px touch target */
+.buy:disabled{background:#e6d3a6}
+.buy:active{transform:scale(.9)}
 .tb.empty{opacity:.35}
 .tb em{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:#fff;font-style:normal;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 6px}
 @keyframes breathe{50%{transform:scale(1.06)}}
-#hint{position:fixed;left:0;right:0;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 112px);text-align:center;pointer-events:none;transition:opacity .4s}
+#hint{position:fixed;left:0;right:0;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 76px);text-align:center;pointer-events:none;transition:opacity .4s}
 
 .sh{width:20px;height:20px;display:block}
 .sh.circle{border-radius:50%}
@@ -685,7 +685,7 @@ function ui(){
     b.innerHTML=`<i class="sh ${T.shape}" style="background:${T.color}"></i>`+(S.inv[t]?`<em>${S.inv[t]}</em>`:'');
     b.addEventListener('pointerdown',e=>trayDown(e,t));
     const buy=document.createElement('button');buy.className='buy';buy.disabled=S.parts<T.cost;buy.setAttribute('aria-label',`Buy one for ${T.cost} coins`);
-    buy.innerHTML=`<svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 1v8M1 5h8"/></svg><span class="coin">${T.cost}</span>`;
+    buy.textContent=T.cost;
     buy.onclick=()=>buyTower(t);sl.append(b,buy);tray.appendChild(sl)}}
   $('pauseBtn').innerHTML=S.paused?'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M4 2l8 5-8 5z" fill="currentColor"/></svg>'
     :'<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><rect x="3" y="2" width="3" height="10" rx="1"/><rect x="8" y="2" width="3" height="10" rx="1"/></svg>';
@@ -719,7 +719,7 @@ addEventListener('pointermove',e=>{const D=S&&S.drag;if(!D||e.pointerId!==D.id)r
 function endDrag(e,cancel){const D=S&&S.drag;if(!D||e.pointerId!==D.id)return;S.drag=null;
   if(D.from){S.elig.delete(K(D.from.x,D.from.y));
     if(!cancel&&D.cell&&(D.cell.x!==D.from.x||D.cell.y!==D.from.y))moveTower(D.from,D.cell.x,D.cell.y);ui();return}
-  if(!D.moving){const b=D.el;if(b){b.classList.remove('wiggle');void b.offsetWidth;b.classList.add('wiggle')}
+  if(!D.moving){if(!S.inv[D.type]&&S.parts>=TYPES[D.type].cost){buyTower(D.type);return}const b=D.el;if(b){b.classList.remove('wiggle');void b.offsetWidth;b.classList.add('wiggle')}
     const h=$('hint');h.textContent='drag it onto the map';h.style.opacity=1;clearTimeout(h._t);h._t=setTimeout(ui,1500);return}
   if(!cancel&&D.cell)place(D.cell.x,D.cell.y,D.type);ui()}
 addEventListener('pointerup',e=>endDrag(e,false));
