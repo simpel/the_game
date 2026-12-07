@@ -21,7 +21,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #lives{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:120px}
 .life{width:8px;height:8px;border-radius:50%;background:var(--ink)}
-#fit{pointer-events:auto;width:34px;height:34px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 8px rgba(60,50,40,.1);display:grid;place-items:center}
 
 #bar{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:12px;pointer-events:none}
 .tb{pointer-events:auto;width:54px;height:54px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 10px rgba(60,50,40,.12);position:relative;display:grid;place-items:center;transition:transform .18s,box-shadow .18s,opacity .18s}
@@ -57,6 +56,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card .g{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
 #big{font-size:72px;font-weight:600;letter-spacing:-.04em;line-height:1}
 .pill{border:none;background:var(--ink);color:#fff;border-radius:999px;padding:14px 34px;font-weight:600;font-size:15px;margin-top:14px}
+.btns{display:flex;gap:8px}
+.ib{pointer-events:auto;width:34px;height:34px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 8px rgba(60,50,40,.1);display:grid;place-items:center;font-weight:600;font-size:14px}
+.ib.on{background:var(--ink);color:#fff}
+.ib[hidden]{display:none}
+.sheet{width:min(320px,86vw);display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center}
+.sheet p{margin:0;color:var(--muted);font-size:14px}
+.in{font:inherit;font-size:16px;border:none;border-radius:14px;background:var(--card);padding:14px 16px;color:var(--ink);box-shadow:0 2px 10px rgba(60,50,40,.08);outline:none;text-align:center;width:100%}
+.in:focus{box-shadow:0 0 0 2px var(--ink)}
+.pill.ghost{background:transparent;color:var(--muted);padding:8px;margin:0;font-weight:500}
+.sheet .pill{margin-top:4px}
+#lb{width:min(300px,82vw);list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
+#lb li{display:flex;gap:12px;padding:6px 12px;border-radius:10px}
+#lb li.me{background:var(--card)}
+#lb .r{width:20px;color:var(--muted);font-variant-numeric:tabular-nums}
+#lb .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#lb .v{font-weight:600;font-variant-numeric:tabular-nums}
+#msg{min-height:18px;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -67,7 +83,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="right">
     <span class="lbl" id="wave">wave 1</span>
     <div id="lives"></div>
-    <button id="fit" aria-label="Fit map"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6" stroke-linecap="round"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg></button>
+    <div class="btns"><button id="acctBtn" class="ib" aria-label="Account" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4" stroke-linecap="round"/></svg></button>
+    <button id="fit" class="ib" aria-label="Fit map"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6" stroke-linecap="round"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg></button></div>
   </div>
 </div>
 
@@ -77,7 +94,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 
 <div id="choose" class="ov" hidden><span class="lbl" id="cleared"></span><h2>Pick one</h2><div id="cards" style="display:flex;flex-direction:column;gap:10px;align-items:center"></div></div>
-<div id="over" class="ov" hidden><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><button class="pill" id="again">Again</button></div>
+<div id="over" class="ov" hidden><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><ol id="lb" hidden></ol><button class="pill ghost" id="postBtn" hidden>Sign in to post your road</button><button class="pill" id="again">Again</button></div>
+<div id="acct" class="ov" hidden><div class="sheet">
+  <div id="aOut">
+    <h2>Save your road</h2><p style="margin-bottom:14px">Get a sign-in link or code by email.</p>
+    <div id="aEmail" class="sheet" style="width:100%"><input id="email" class="in" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"><button class="pill" id="sendBtn">Send</button></div>
+    <div id="aCode" class="sheet" style="width:100%" hidden><input id="code" class="in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" style="letter-spacing:.3em"><button class="pill" id="verifyBtn">Verify</button><button class="pill ghost" id="backBtn">Use another email</button></div>
+  </div>
+  <div id="aIn" hidden>
+    <span class="lbl">your name on the board</span>
+    <input id="nameIn" class="in" maxlength="24" autocomplete="nickname" style="margin-top:8px">
+    <p id="aStats" style="margin:10px 0"></p>
+    <button class="pill ghost" id="outBtn">Sign out</button>
+  </div>
+  <div id="msg"></div>
+  <button class="pill" id="closeBtn">Close</button>
+</div></div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -189,6 +221,7 @@ function choose(p,g){
 function gameOver(){
   S.phase='over';best=Math.max(best,L());localStorage.roadBest=best;
   $('big').textContent=L();$('overBest').textContent='best '+best;$('over').hidden=false;ui();
+  submitRun(L(),S.wave).then(showBoard);
 }
 function place(x,y){
   const k=K(x,y);
@@ -201,6 +234,7 @@ function place(x,y){
 
 /* ---------- update ---------- */
 function update(dt){
+  if(!$('acct').hidden&&S.phase==='wave')return;
   S.time+=dt;
   S.drawLen=Math.min(L(),S.drawLen+dt*Math.max(8,(L()-S.drawLen)*3));
   if(camAnim){camAnim.t=Math.min(1,camAnim.t+dt/.7);const e=1-Math.pow(1-camAnim.t,3),a=camAnim.from,b=camAnim.to;
@@ -314,7 +348,7 @@ function draw(){
 /* ---------- ui ---------- */
 let lastUi='';
 function ui(){
-  $('len').textContent=L();$('best').textContent=Math.max(best,L());
+  $('len').textContent=L();$('best').textContent=Math.max(best,L());renderAcctBtn();
   $('wave').textContent='wave '+S.wave;
   const lv=$('lives');const want=Math.max(0,S.lives);
   if(lv.childElementCount!==want){lv.innerHTML='';for(let i=0;i<want;i++){const d=document.createElement('i');d.className='life';lv.appendChild(d)}}
@@ -328,7 +362,7 @@ function ui(){
 $('go').onclick=startWave;
 $('again').onclick=newGame;
 $('fit').onclick=()=>fit(false);
-addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){if(S.phase==='build')startWave();else if(S.phase==='over')newGame()}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key===' '||e.key==='Enter'){if(S.phase==='build')startWave();else if(S.phase==='over')newGame()}});
 
 /* ---------- camera & input ---------- */
 const toWorld=(sx,sy)=>({x:(sx-W/2)/cam.z+cam.x,y:(sy-H/2)/cam.z+cam.y});
@@ -377,7 +411,89 @@ function tap(sx,sy){
 /* ---------- loop ---------- */
 let last=performance.now();
 function loop(ts){const dt=clamp((ts-last)/1000,0,.05);last=ts;update(dt);draw();requestAnimationFrame(loop)}
+/* ---------- online (Supabase) ---------- */
+const SB_URL='https://frlbhtyapcqzmfqdrumu.supabase.co';
+const SB_KEY=''; // publishable / anon key (safe to ship; access is enforced by RLS)
+let sb=null,user=null,profile=null;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function msg(t){$('msg').textContent=t||''}
+function initOnline(){
+  if(!SB_KEY||!window.supabase)return;
+  sb=supabase.createClient(SB_URL,SB_KEY);
+  $('acctBtn').hidden=false;
+  sb.auth.onAuthStateChange((ev,session)=>{
+    const u=session?session.user:null;
+    if((u&&u.id)!==(user&&user.id)){user=u;setTimeout(onUser,0)} // defer: no awaits inside the callback
+  });
+}
+async function onUser(){
+  profile=null;renderAcct();renderAcctBtn();
+  if(!user)return;
+  let{data}=await sb.from('profiles').select('display_name,best_road').eq('id',user.id).maybeSingle();
+  if(!data){await sb.from('profiles').insert({id:user.id});({data}=await sb.from('profiles').select('display_name,best_road').eq('id',user.id).maybeSingle())}
+  profile=data;
+  if(profile){best=Math.max(best,profile.best_road);localStorage.roadBest=best}
+  const p=localStorage.pendingRun;
+  if(p){localStorage.removeItem('pendingRun');const r=JSON.parse(p);await submitRun(r.road,r.wave)}
+  renderAcct();if(S)ui();
+  if(!$('over').hidden)showBoard();
+}
+async function submitRun(road,wave){
+  if(!sb)return;
+  if(!user){localStorage.pendingRun=JSON.stringify({road,wave});return}
+  const{error}=await sb.from('runs').insert({road,wave});
+  if(!error&&profile)profile.best_road=Math.max(profile.best_road,road);
+}
+async function showBoard(){
+  const lb=$('lb');$('postBtn').hidden=!sb||!!user;
+  if(!sb){lb.hidden=true;return}
+  const{data,error}=await sb.from('profiles').select('id,display_name,best_road').gt('best_road',0).order('best_road',{ascending:false}).limit(8);
+  if(error||!data){lb.hidden=true;return}
+  let html=data.map((r,i)=>`<li class="${user&&r.id===user.id?'me':''}"><span class="r">${i+1}</span><span class="n">${esc(r.display_name)}</span><span class="v">${r.best_road}</span></li>`).join('');
+  if(user&&profile&&profile.best_road>0&&!data.some(r=>r.id===user.id)){
+    const{count}=await sb.from('profiles').select('id',{count:'exact',head:true}).gt('best_road',profile.best_road);
+    html+=`<li class="me"><span class="r">${(count||0)+1}</span><span class="n">${esc(profile.display_name)}</span><span class="v">${profile.best_road}</span></li>`;
+  }
+  lb.innerHTML=html;lb.hidden=!html;
+}
+function renderAcctBtn(){
+  const b=$('acctBtn');if(!sb)return;
+  if(user&&profile){b.classList.add('on');b.textContent=(profile.display_name||'?').trim().charAt(0).toUpperCase()}
+  else if(!b.querySelector('svg')){b.classList.remove('on');b.innerHTML=acctIcon}
+}
+const acctIcon=$('acctBtn').innerHTML;
+function renderAcct(){
+  $('aOut').hidden=!!user;$('aIn').hidden=!user;
+  if(user&&profile){$('nameIn').value=profile.display_name;$('aStats').textContent='best road '+profile.best_road}
+}
+function openAcct(){msg('');renderAcct();$('acct').hidden=false}
+$('acctBtn').onclick=openAcct;$('postBtn').onclick=openAcct;
+$('closeBtn').onclick=()=>{$('acct').hidden=true};
+$('sendBtn').onclick=async()=>{
+  const email=$('email').value.trim();if(!/^\S+@\S+\.\S+$/.test(email))return msg('Enter a valid email');
+  msg('Sending…');
+  const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(error)return msg(error.message);
+  $('aEmail').hidden=true;$('aCode').hidden=false;msg('Check your inbox — tap the link or enter the code');
+};
+$('verifyBtn').onclick=async()=>{
+  msg('Checking…');
+  const{error}=await sb.auth.verifyOtp({email:$('email').value.trim(),token:$('code').value.trim(),type:'email'});
+  if(error)return msg(error.message);
+  msg('');$('aEmail').hidden=false;$('aCode').hidden=true;$('code').value='';
+};
+$('backBtn').onclick=()=>{$('aEmail').hidden=false;$('aCode').hidden=true;msg('')};
+$('outBtn').onclick=async()=>{await sb.auth.signOut();msg('')};
+async function saveName(){
+  if(!user||!profile)return;const n=$('nameIn').value.trim().slice(0,24);if(!n||n===profile.display_name)return;
+  const{error}=await sb.from('profiles').update({display_name:n}).eq('id',user.id);
+  if(error)return msg(error.message);profile.display_name=n;msg('Saved');renderAcctBtn();if(!$('over').hidden)showBoard();
+}
+$('nameIn').addEventListener('change',saveName);
+$('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+
 newGame();requestAnimationFrame(loop);
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer onload="initOnline()"></script>
 </body>
 </html>
