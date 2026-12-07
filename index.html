@@ -25,6 +25,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tb.wiggle{animation:wiggle .4s}
 @keyframes wiggle{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 #tray{touch-action:none}
+body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev #hint{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 140px)}
+#devBar{position:fixed;left:0;right:0;bottom:0;padding:8px 10px max(8px,env(safe-area-inset-bottom));display:flex;gap:6px;overflow-x:auto;background:#2b2b30;z-index:5;scrollbar-width:none}
+#devBar[hidden]{display:none}
+#devBar button{flex:none;min-height:44px;padding:0 12px;border:none;border-radius:22px;background:#3d3d44;color:#f3efe8;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+#devBar button i{width:10px;height:10px;border-radius:50%}
+#devBar .lbl{color:#8d8a84;align-self:center;padding:0 4px}
+#devBtn.on{background:#2b2b30;color:#fff}
 #modeTog{position:fixed;right:max(16px,env(safe-area-inset-right));top:50%;transform:translate(calc(100% + 40px),-50%);transition:transform .3s cubic-bezier(.2,1.2,.4,1);
   display:flex;flex-direction:column;gap:6px;padding:6px;background:var(--card);border-radius:30px;box-shadow:0 4px 16px rgba(60,50,40,.14);z-index:4}
 #modeTog.show{transform:translate(0,-50%)}
@@ -118,7 +125,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="hud">
   <div><span id="len">0</span><span class="lbl" style="white-space:nowrap">road · best <span id="best">0</span></span></div>
   <div class="right">
-    <div class="btns"><span id="coinBadge" class="ib" role="status" aria-label="coins"></span><button id="upgBtn" class="ib" aria-label="Upgrade ready" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l5-5 5 5"/></svg></button><button id="pauseBtn" class="ib" aria-label="Pause"></button><button id="acctBtn" class="ib" aria-label="Account" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4" stroke-linecap="round"/></svg></button>
+    <div class="btns"><span id="coinBadge" class="ib" role="status" aria-label="coins"></span><button id="upgBtn" class="ib" aria-label="Upgrade ready" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l5-5 5 5"/></svg></button><button id="devBtn" class="ib" aria-label="Dev menu" hidden style="font-size:11px">dev</button><button id="pauseBtn" class="ib" aria-label="Pause"></button><button id="acctBtn" class="ib" aria-label="Account" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4" stroke-linecap="round"/></svg></button>
     <button id="fit" class="ib" aria-label="Fit map"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6" stroke-linecap="round"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg></button></div>
   </div>
 </div>
@@ -132,6 +139,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <button id="modeBuild" class="on" aria-label="Build mode"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 2v12M2 8h12"/></svg></button>
   <button id="modeDel" class="del" aria-label="Delete mode: tap a tower to remove it"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.8v4M9.2 6.8v4"/></svg></button>
 </div>
+<div id="devBar" hidden></div>
 <div id="bar"><div id="tray" style="display:flex;gap:12px"></div>
 </div>
 
@@ -324,7 +332,7 @@ $('upgBtn').onclick=openOffer;$('offerLater').onclick=()=>{$('offer').hidden=tru
 function gameOver(){
   S.phase='over';closePop();$('offer').hidden=true;S.offer=null;best=Math.max(best,L());store.setItem('roadBest',best);
   $('big').textContent=L();$('overBest').textContent='best '+best;$('over').hidden=false;ui();
-  submitRun(L(),S.tier+1).then(showBoard);
+  (S.devUsed?Promise.resolve():submitRun(L(),S.tier+1)).then(showBoard);   // dev-assisted runs aren't posted
 }
 function place(x,y,type){
   const k=K(x,y);if(!(S.inv[type]>0))return false;
@@ -690,6 +698,7 @@ function ui(){
   $('pauseBtn').innerHTML=S.paused?'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M4 2l8 5-8 5z" fill="currentColor"/></svg>'
     :'<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><rect x="3" y="2" width="3" height="10" rx="1"/><rect x="8" y="2" width="3" height="10" rx="1"/></svg>';
   $('pauseBtn').classList.toggle('on',S.paused);
+  $('devBtn').hidden=!devAllowed();if(!devAllowed()&&!$('devBar').hidden)toggleDev();
   $('modeTog').classList.toggle('show',S.edit&&S.phase==='play');$('modeBuild').classList.toggle('on',S.mode==='build');$('modeDel').classList.toggle('on',S.mode==='del');$('modeTog').classList.toggle('del',S.mode==='del');
   $('upgBtn').hidden=!S.offer||S.phase!=='play';
   const h=$('hint');if(S.edit&&S.mode==='del'){h.textContent='tap a tower to remove it';h.style.opacity=1}
@@ -698,6 +707,20 @@ function ui(){
   else h.style.opacity=0;
 }
 function buyTower(t){const c=TYPES[t].cost;if(S.phase!=='play'||S.parts<c)return;S.parts-=c;S.inv[t]++;S.owned.add(t);ui()}
+/* ---------- dev menu ----------
+   Available to profiles with role 'dev' (set in Supabase) and on localhost. A run that used it is not posted. */
+const devAllowed=()=>(profile&&profile.role==='dev')||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+function devSpawn(t){if(!S||S.phase!=='play')return;S.devUsed=true;
+  if(t==='swarm')S.queue.push('swarm','swarm','swarm');spawn(t,enemyHp()*ENEMY[t].hp,L());
+  if(!S.seen.has(t)){S.seen.add(t);if(ENEMY[t].name)banner('New',ENEMY[t].name)}}
+function renderDev(){const bar=$('devBar');bar.innerHTML='<span class="lbl">spawn</span>';
+  for(const t of Object.keys(ENEMY)){if(t==='mini')continue;const b=document.createElement('button');
+    b.innerHTML=`<i style="background:${ENEMY[t].c}"></i>${t}`;b.onclick=()=>devSpawn(t);bar.appendChild(b)}
+  const act=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!S||S.phase!=='play')return;S.devUsed=true;fn();ui()};bar.appendChild(b)};
+  bar.insertAdjacentHTML('beforeend','<span class="lbl">game</span>');
+  act('+10 coins',()=>S.parts+=10);act('goal',()=>{S.kills=S.goal;onKill()});act('+5 lives',()=>{S.lives+=5;S.maxLives=Math.max(S.maxLives,S.lives)});act('clear',()=>{for(const e of S.enemies)e.hp=0})}
+function toggleDev(){const on=$('devBar').hidden;if(on)renderDev();$('devBar').hidden=!on;document.body.classList.toggle('dev',on);$('devBtn').classList.toggle('on',on)}
+$('devBtn').onclick=toggleDev;
 function togglePause(){if(S.phase!=='play')return;S.paused=!S.paused;ui()}
 $('pauseBtn').onclick=togglePause;
 /* drag from tray */
@@ -819,8 +842,8 @@ function initOnline(){
 async function onUser(){
   profile=null;renderAcct();renderAcctBtn();
   if(!user)return;
-  let{data}=await sb.from('profiles').select('display_name,best_road').eq('id',user.id).maybeSingle();
-  if(!data){await sb.from('profiles').insert({id:user.id});({data}=await sb.from('profiles').select('display_name,best_road').eq('id',user.id).maybeSingle())}
+  let{data}=await sb.from('profiles').select('display_name,best_road,role').eq('id',user.id).maybeSingle();
+  if(!data){await sb.from('profiles').insert({id:user.id});({data}=await sb.from('profiles').select('display_name,best_road,role').eq('id',user.id).maybeSingle())}
   profile=data;
   if(profile){best=Math.max(best,profile.best_road);store.setItem('roadBest',best)}
   const p=store.getItem('pendingRun');
