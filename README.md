@@ -1,6 +1,12 @@
 # Road
 
-Minimal tower defense. Open `index.html`.
+Minimal tower defense.
+
+```sh
+npm run dev   # http://localhost:3000  (or: python3 -m http.server 3000)
+```
+
+Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0.0.1:3000).
 
 - Tap near the road to build, ▶ to send a wave
 - Drag to pan, pinch / wheel to zoom
