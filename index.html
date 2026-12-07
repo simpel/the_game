@@ -52,10 +52,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card b{display:block;font-weight:600;font-size:14px;white-space:nowrap}
 .card small{display:block;color:var(--muted);font-size:11px;white-space:nowrap}
 .card .g{font-size:11px;color:var(--muted);white-space:nowrap}
-#offer{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:5}
-#offer[hidden]{display:none}
-#cards{display:flex;gap:8px}
-@media (max-width:760px){#offer{top:calc(max(16px,env(safe-area-inset-top)) + 100px)}.card{flex-direction:column;gap:4px;padding:10px 8px;width:31vw;max-width:130px;text-align:center}.card small{display:none}}
+#offer{z-index:6}
+#offer .card{width:min(340px,88vw)}
+#offer .card>span:nth-child(2){flex:1}
+#upgBtn{background:#5aa469;color:#fff;animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.1);box-shadow:0 0 0 6px rgba(90,164,105,.2)}}
+#cards{display:flex;flex-direction:column;gap:10px}
 #big{font-size:72px;font-weight:600;letter-spacing:-.04em;line-height:1}
 .pill{border:none;background:var(--ink);color:#fff;border-radius:999px;padding:14px 34px;font-weight:600;font-size:15px;margin-top:14px}
 .btns{display:flex;gap:8px}
@@ -104,7 +106,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="hud">
   <div><span id="len">0</span><span class="lbl">road · best <span id="best">0</span></span><br><span class="lbl" id="parts"></span></div>
   <div class="right">
-    <div class="btns"><button id="pauseBtn" class="ib" aria-label="Pause"></button><button id="acctBtn" class="ib" aria-label="Account" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4" stroke-linecap="round"/></svg></button>
+    <div class="btns"><button id="upgBtn" class="ib" aria-label="Upgrade ready" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l5-5 5 5"/></svg></button><button id="pauseBtn" class="ib" aria-label="Pause"></button><button id="acctBtn" class="ib" aria-label="Account" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4" stroke-linecap="round"/></svg></button>
     <button id="fit" class="ib" aria-label="Fit map"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6" stroke-linecap="round"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg></button></div>
   </div>
 </div>
@@ -117,7 +119,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="bar"><div id="tray" style="display:flex;gap:12px"></div>
 </div>
 
-<div id="offer" hidden><div id="cards"></div></div>
+<div id="offer" class="ov" hidden><h2>Pick an upgrade</h2><div id="cards"></div><button class="pill ghost" id="offerLater">later</button></div>
 <div id="over" class="ov" hidden><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><ol id="lb" hidden></ol><button class="pill ghost" id="postBtn" hidden>Sign in to post your road</button><button class="pill" id="again">Again</button></div>
 <div id="acct" class="ov" hidden><div class="sheet">
   <div id="aOut">
@@ -294,19 +296,23 @@ function showOffer(){
     b.innerHTML=`<span class="ic">${ic}</span><span><b>${p.label}</b><small>${p.sub}</small></span><span class="g">+${g} road</span>`;
     b.onclick=()=>choose(p,g);box.appendChild(b);
   }
-  $('offer').hidden=false;ui();
+  ui();
 }
 function choose(p,g){
   S.taken=(S.taken||0)+1;if(S.taken%10===0)S.queue.unshift('boss');
   if(p.tower){S.inv[p.tower]+=p.n;S.owned.add(p.tower)}else p.apply();
   grow(g);recalcElig();
   best=Math.max(best,L());store.setItem('roadBest',best);
-  $('offer').hidden=true;S.offer=null;
+  S.offer=null;
   const tip=S.path[S.path.length-1],s=toScreen(tip.x,tip.y);
   if(s.x<50||s.x>W-50||s.y<110||s.y>H-110)fit(false);
   ui();
-  if(S.pending>0&&S.phase==='play'){S.pending--;showOffer()}
+  if(S.pending>0&&S.phase==='play'){S.pending--;showOffer()}   // next one waiting: keep the menu open on it
+  else $('offer').hidden=true;
+  ui();
 }
+function openOffer(){if(!S.offer||S.phase!=='play')return;closePop();$('offer').hidden=false}
+$('upgBtn').onclick=openOffer;$('offerLater').onclick=()=>{$('offer').hidden=true;ui()};
 function gameOver(){
   S.phase='over';closePop();$('offer').hidden=true;S.offer=null;best=Math.max(best,L());store.setItem('roadBest',best);
   $('big').textContent=L();$('overBest').textContent='best '+best;$('over').hidden=false;ui();
@@ -409,7 +415,7 @@ function enemyPos(e){const p=e.route?polyAt(e.route.pts,e.rs):posAt(e.d);e.x=p.x
   e.rem=e.route?e.route.j+(e.route.pts.length-1-e.rs):e.d}
 
 /* ---------- update ---------- */
-const frozen=()=>S.paused||(S.drag&&S.drag.moving)||!!S.pick||!$('acct').hidden;
+const frozen=()=>S.paused||!$('offer').hidden||(S.drag&&S.drag.moving)||!!S.pick||!$('acct').hidden;
 function update(dt){
   if(camAnim){camAnim.t=Math.min(1,camAnim.t+dt/.7);const e=1-Math.pow(1-camAnim.t,3),a=camAnim.from,b=camAnim.to;
     cam.x=a.x+(b.x-a.x)*e;cam.y=a.y+(b.y-a.y)*e;cam.z=a.z+(b.z-a.z)*e;if(camAnim.t>=1)camAnim=null}
@@ -636,6 +642,7 @@ function ui(){
   $('pauseBtn').innerHTML=S.paused?'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M4 2l8 5-8 5z" fill="#3a3a40"/></svg>'
     :'<svg width="14" height="14" viewBox="0 0 14 14" fill="#3a3a40"><rect x="3" y="2" width="3" height="10" rx="1"/><rect x="8" y="2" width="3" height="10" rx="1"/></svg>';
   $('pauseBtn').classList.toggle('on',S.paused);
+  $('upgBtn').hidden=!S.offer||S.phase!=='play';
   const h=$('hint');if(S.paused){h.textContent='paused · build freely';h.style.opacity=1}
   else if(!S.towers.length&&S.phase==='play'){h.textContent='drag a tower onto the map';h.style.opacity=1}
   else h.style.opacity=0;
@@ -668,7 +675,7 @@ addEventListener('pointerup',e=>endDrag(e,false));
 addEventListener('pointercancel',e=>endDrag(e,true));
 $('again').onclick=newGame;
 $('fit').onclick=()=>fit(false);
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='p'||e.key==='Escape'){togglePause();return}if(S.offer&&'123'.includes(e.key)){const c=$('cards').children[+e.key-1];if(c)c.click();return}if(e.key===' '||e.key==='Enter'){if(S.phase==='over')newGame()}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape'&&!$('offer').hidden){$('offer').hidden=true;ui();return}if(e.key==='p'||e.key==='Escape'){togglePause();return}if(e.key==='u'&&$('offer').hidden){openOffer();return}if(!$('offer').hidden&&'123'.includes(e.key)){const c=$('cards').children[+e.key-1];if(c)c.click();return}if(e.key===' '||e.key==='Enter'){if(S.phase==='over')newGame()}});
 
 /* ---------- camera & input ---------- */
 const toWorld=(sx,sy)=>({x:(sx-W/2)/cam.z+cam.x,y:(sy-H/2)/cam.z+cam.y});

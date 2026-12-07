@@ -8,6 +8,7 @@ npm run dev   # http://localhost:3000  (or: python3 -m http.server 3000)
 
 Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0.0.1:3000).
 
+- When an upgrade is ready a green button pulses top right; tap it for the full-screen pick (game pauses)
 - Drag towers from the tray onto the map; drag a placed tower to move it; tap it to upgrade (reach, power or velocity) or remove
 - Upgrades cost one coin each; a card's border fills as that upgrade levels up
 - Tap the depot to upgrade it: walls (+4 lives), guard gun, slow field
