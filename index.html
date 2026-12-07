@@ -149,7 +149,7 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 </div>
 
 <div id="offer" class="ov" hidden><section id="pickSec"><h2>Pick an upgrade</h2><div id="cards"></div></section><section><h2>Buy towers</h2><div id="shopCards" style="display:flex;flex-direction:column;gap:10px"></div></section><button class="pill ghost" id="offerLater">done</button></div>
-<div id="over" class="ov" hidden><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><ol id="lb" hidden></ol><button class="pill ghost" id="postBtn" hidden>Sign in to post your road</button><button class="pill" id="again">Again</button></div>
+<div id="over" class="ov" data-modal hidden><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><ol id="lb" hidden></ol><button class="pill ghost" id="postBtn" hidden>Sign in to post your road</button><button class="pill" id="again">Again</button></div>
 <div id="acct" class="ov" hidden><div class="sheet">
   <div id="aOut">
     <h2>Save your road</h2><p style="margin-bottom:14px">Get a sign-in link or code by email.</p>
@@ -338,9 +338,11 @@ function choose(p,g){
    Overlay.open/close/isOpen are the only way overlays are shown or hidden. */
 const Overlay={
   init(){for(const el of document.querySelectorAll('.ov')){if(el.firstElementChild&&el.firstElementChild.classList.contains('ov-body'))continue;
-    const b=document.createElement('div');b.className='ov-body';while(el.firstChild)b.appendChild(el.firstChild);el.appendChild(b)}},
+    const b=document.createElement('div');b.className='ov-body';while(el.firstChild)b.appendChild(el.firstChild);el.appendChild(b);
+    // a tap on the backdrop (not on the content) closes it, unless the overlay is marked data-modal
+    if(!el.hasAttribute('data-modal'))el.addEventListener('click',e=>{if(e.target===el||e.target===b)Overlay.close(el.id)})}},
   open(id){const el=$(id);el.hidden=false;el.scrollTop=0},
-  close(id){$(id).hidden=true},
+  close(id){$(id).hidden=true;if(S)ui()},
   isOpen(id){return!$(id).hidden}};
 Overlay.init();
 function openOffer(){if(S.phase!=='play')return;closePop();renderShop();Overlay.open('offer');ui()}
