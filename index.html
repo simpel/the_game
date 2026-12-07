@@ -166,7 +166,9 @@ const N4=[[1,0],[-1,0],[0,1],[0,-1]];
 const K=(x,y)=>x+','+y;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ZMIN=12,ZMAX=120;
-let best=+localStorage.roadBest||0;
+const store=(()=>{try{const t='__t';localStorage.setItem(t,t);localStorage.removeItem(t);return localStorage}catch(_){const m={};
+  return{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}}})(); // sandboxed frames may block storage
+let best=+store.getItem('roadBest')||0;
 let S,cam={x:0,y:0,z:48},camAnim=null;
 
 /* ---------- path ---------- */
@@ -281,7 +283,7 @@ function showOffer(){
 function choose(p,g){
   if(p.tower){S.inv[p.tower]+=p.n;S.owned.add(p.tower)}else p.apply();
   grow(g);recalcElig();
-  best=Math.max(best,L());localStorage.roadBest=best;
+  best=Math.max(best,L());store.setItem('roadBest',best);
   $('offer').hidden=true;S.offer=null;
   const tip=S.path[S.path.length-1],s=toScreen(tip.x,tip.y);
   if(s.x<50||s.x>W-50||s.y<110||s.y>H-110)fit(false);
@@ -289,7 +291,7 @@ function choose(p,g){
   if(S.pending>0&&S.phase==='play'){S.pending--;showOffer()}
 }
 function gameOver(){
-  S.phase='over';closePop();$('offer').hidden=true;S.offer=null;best=Math.max(best,L());localStorage.roadBest=best;
+  S.phase='over';closePop();$('offer').hidden=true;S.offer=null;best=Math.max(best,L());store.setItem('roadBest',best);
   $('big').textContent=L();$('overBest').textContent='best '+best;$('over').hidden=false;ui();
   submitRun(L(),S.tier+1).then(showBoard);
 }
@@ -709,15 +711,15 @@ async function onUser(){
   let{data}=await sb.from('profiles').select('display_name,best_road').eq('id',user.id).maybeSingle();
   if(!data){await sb.from('profiles').insert({id:user.id});({data}=await sb.from('profiles').select('display_name,best_road').eq('id',user.id).maybeSingle())}
   profile=data;
-  if(profile){best=Math.max(best,profile.best_road);localStorage.roadBest=best}
-  const p=localStorage.pendingRun;
-  if(p){localStorage.removeItem('pendingRun');const r=JSON.parse(p);await submitRun(r.road,r.wave)}
+  if(profile){best=Math.max(best,profile.best_road);store.setItem('roadBest',best)}
+  const p=store.getItem('pendingRun');
+  if(p){store.removeItem('pendingRun');const r=JSON.parse(p);await submitRun(r.road,r.wave)}
   renderAcct();if(S)ui();
   if(!$('over').hidden)showBoard();
 }
 async function submitRun(road,wave){
   if(!sb)return;
-  if(!user){localStorage.pendingRun=JSON.stringify({road,wave});return}
+  if(!user){store.setItem('pendingRun',JSON.stringify({road,wave}));return}
   const{error}=await sb.from('runs').insert({road,wave});
   if(!error&&profile)profile.best_road=Math.max(profile.best_road,road);
 }
