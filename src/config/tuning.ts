@@ -9,6 +9,7 @@ export const CORNER_RADIUS_PX = 16; // soft corners on road and terrain, constan
 // map
 export const START_ROAD = 12;
 export const DEPOT_CLEAR = 3.5; // no building this close to the depot
+export const BUILD_REACH = 10; // towers go at most this many cells from the road (or a dug tunnel)
 export const TERRAIN_CLEAR = 6; // terrain keeps this far from the depot
 export const REGION = 22; // terrain regions (cells); at most one object each
 export const OBJECT_CHANCE = 0.4;

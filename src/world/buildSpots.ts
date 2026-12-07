@@ -1,20 +1,29 @@
-import { DEPOT_CLEAR } from '../config/tuning';
+import { BUILD_REACH, DEPOT_CLEAR } from '../config/tuning';
+import type { Point } from '../core/types';
 import { S } from '../core/state';
 import { key, parseKey } from '../core/util';
 import { terrainAt } from './terrain';
 
 /**
- * Towers go on any open cell: not on road, dug tunnel, lakes or mountains, the enemy entry (3×3),
- * or within DEPOT_CLEAR of the depot. Call after anything that changes those.
+ * Towers go on open cells within BUILD_REACH of the road or a dug tunnel: not on road, dug tunnel,
+ * lakes or mountains, the enemy entry (3×3), or within DEPOT_CLEAR of the depot.
+ * Call after anything that changes those.
  */
 export function refreshBuildSpots(): void {
   const dug = new Set<string>();
-  for (const t of S.tunnels) for (const c of t.cells.slice(0, t.done ? t.cells.length : t.dug)) dug.add(key(c.x, c.y));
+  const dugCells: Point[] = [];
+  for (const t of S.tunnels)
+    for (const c of t.cells.slice(0, t.done ? t.cells.length : t.dug)) {
+      dug.add(key(c.x, c.y));
+      dugCells.push(c);
+    }
+  const near = withinReach([...S.road, ...dugCells]);
   const entry = S.road[S.road.length - 1];
   const extra = S.buildSpots.extra; // survives refreshes (a tower being moved keeps its own cell)
 
   const ok = (x: number, y: number): boolean => {
     const k = key(x, y);
+    if (!near.has(k)) return false;
     if (S.roadSet.has(k) || S.towerAt.has(k) || dug.has(k) || terrainAt(x, y)) return false;
     if (x * x + y * y <= DEPOT_CLEAR * DEPOT_CLEAR) return false;
     if (Math.abs(x - entry.x) <= 1 && Math.abs(y - entry.y) <= 1) return false;
@@ -36,4 +45,20 @@ export function refreshBuildSpots(): void {
       extra.delete(k);
     },
   };
+}
+
+/** Cells within BUILD_REACH (straight-line) of any of `sources`. */
+function withinReach(sources: Point[]): Set<string> {
+  const out = new Set<string>();
+  const R = BUILD_REACH;
+  const offsets: [number, number][] = [];
+  for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) if (dx * dx + dy * dy <= R * R) offsets.push([dx, dy]);
+  const seen = new Set<string>();
+  for (const p of sources) {
+    const k = key(p.x, p.y);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    for (const [dx, dy] of offsets) out.add(key(p.x + dx, p.y + dy));
+  }
+  return out;
 }

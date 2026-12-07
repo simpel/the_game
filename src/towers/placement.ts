@@ -21,7 +21,7 @@ export function placeTower(x: number, y: number, type: TowerType): Tower | null 
   if (!(S.inventory[type] > 0) || !rerouteAround(k)) return null;
   const t: Tower = {
     kind: 'tower', type, x, y, cooldown: 0, cooldownMax: 1, kick: 0, level: 1,
-    upgrades: { reach: 0, power: 0, speed: 0 }, spent: 0, angle: -Math.PI / 2, born: S.time, job: null, jam: 0,
+    upgrades: { reach: 0, power: 0, speed: 0 }, spent: 0, angle: -Math.PI / 2, born: S.clock, job: null, jam: 0,
   };
   S.towers.push(t);
   S.towerAt.set(k, t);
@@ -37,7 +37,7 @@ export function moveTower(t: Tower, x: number, y: number): boolean {
   S.towerAt.delete(key(t.x, t.y));
   t.x = x;
   t.y = y;
-  t.born = S.time;
+  t.born = S.clock;
   S.towerAt.set(k, t);
   refreshBuildSpots();
   return true;

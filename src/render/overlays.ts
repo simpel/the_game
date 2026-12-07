@@ -40,9 +40,9 @@ export function drawRanges(): void {
   if (p?.kind === 'depot') {
     if (S.depot.upgrades.guard) rangeRing(0, 0, depotStats().guardRange, PALETTE.ink);
   } else if (p) rangeRing(p.x, p.y, towerStats(p).range, TOWERS[p.type].color);
-  else if (view.focus && S.time < view.focus.until) {
+  else if (view.focus && S.clock < view.focus.until) {
     const t = view.focus.tower;
-    rangeRing(t.x, t.y, towerStats(t).range, TOWERS[t.type].color, Math.min(1, (view.focus.until - S.time) * 2));
+    rangeRing(t.x, t.y, towerStats(t).range, TOWERS[t.type].color, Math.min(1, (view.focus.until - S.clock) * 2));
   }
   const d = view.drag;
   if (d?.moving && d.cell) rangeRing(d.cell.x, d.cell.y, towerStats(d.from ?? { type: d.type }).range, TOWERS[d.type].color);

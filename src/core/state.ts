@@ -7,6 +7,8 @@ import { key } from './util';
 export interface State {
   phase: 'play' | 'over';
   time: number;
+  /** Like `time`, but keeps running while paused or in a menu: build animations (pop-ins) use it. */
+  clock: number;
   paused: boolean;
   devUsed: boolean; // runs that used the dev menu are not posted
 
@@ -65,6 +67,7 @@ export function resetState(): void {
   S = {
     phase: 'play',
     time: 0,
+    clock: 0,
     paused: false,
     devUsed: false,
     road: [{ x: 0, y: 0 }],

@@ -44,7 +44,7 @@ export type TowerLook = Pick<Tower, 'type' | 'x' | 'y' | 'level' | 'kick' | 'ang
 
 export function drawTower(t: TowerLook): void {
   const def = TOWERS[t.type];
-  const age = S.time - t.born;
+  const age = S.clock - t.born;
   const pop = age < 0.3 ? 1 - Math.pow(1 - age / 0.3, 3) + Math.sin((age / 0.3) * Math.PI) * 0.15 : 1;
   const k = t.kick;
   const ca = Math.cos(t.angle);

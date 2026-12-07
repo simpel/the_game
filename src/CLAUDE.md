@@ -34,6 +34,7 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 - `S` is reassigned by `resetState()`; import it, never copy it.
 - The sim emits `changed`, `banner`, `depotHit`, `gameOver` (`core/events.ts`); the UI listens.
 - `app/game.ts` freezes `step` while the shop, account sheet or popover is open, a tower is dragged, or paused. `tickAlways` (road drawing out, effects) still runs.
+- Two clocks: `S.time` stops with the simulation; `S.clock` always runs. Build feedback that must play while paused (tower pop-ins, the range ring after placing) uses `S.clock`.
 
 ## Road
 

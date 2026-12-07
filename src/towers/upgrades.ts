@@ -30,7 +30,7 @@ export function tickUpgrade(t: Upgradable, dt: number): void {
   t.job = null;
   (t.upgrades as Record<Branch, number>)[b]++;
   t.level++;
-  t.born = S.time;
+  t.born = S.clock;
   if (b === 'walls') {
     S.maxLives += 4;
     S.lives += 4;

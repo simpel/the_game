@@ -32,7 +32,7 @@ export interface Tower {
   upgrades: Record<TowerBranch, number>;
   spent: number; // coins put into upgrades (half comes back when removed)
   angle: number;
-  born: number; // S.time when placed / last upgraded (pop-in animation)
+  born: number; // S.clock when placed / last upgraded (pop-in animation)
   job: UpgradeJob | null;
   jam: number; // seconds left jammed by a gunner
 }

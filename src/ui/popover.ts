@@ -52,6 +52,7 @@ export function renderPopover(): void {
   const pop = $('pop');
   if (pop.hidden) {
     pop.hidden = false;
+    positionPopover(); // before it is drawn, so it doesn't flash at its old spot
     motion.popIn(pop);
   }
 }

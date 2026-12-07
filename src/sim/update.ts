@@ -8,6 +8,7 @@ import { tickEffects } from './effects';
 
 /** Things that animate even while the game is frozen (road drawing out, effects fading). */
 export function tickAlways(dt: number): void {
+  S.clock += dt;
   const L = roadLength();
   S.drawnLength = Math.min(L, S.drawnLength + dt * Math.max(8, (L - S.drawnLength) * 3));
   tickEffects(dt);

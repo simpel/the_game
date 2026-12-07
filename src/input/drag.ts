@@ -79,7 +79,7 @@ function onEnd(e: PointerEvent, cancel: boolean): void {
   if (d.from) {
     S.buildSpots.delete(key(d.from.x, d.from.y));
     if (!cancel && d.cell && (d.cell.x !== d.from.x || d.cell.y !== d.from.y) && moveTower(d.from, d.cell.x, d.cell.y))
-      view.focus = { tower: d.from, until: S.time + 1.4 };
+      view.focus = { tower: d.from, until: S.clock + 1.4 };
     emit('changed');
     return;
   }
@@ -96,7 +96,7 @@ function onEnd(e: PointerEvent, cancel: boolean): void {
   }
   if (!cancel && d.cell) {
     const t = placeTower(d.cell.x, d.cell.y, d.type);
-    if (t) view.focus = { tower: t, until: S.time + 1.4 };
+    if (t) view.focus = { tower: t, until: S.clock + 1.4 };
   }
   emit('changed');
 }
