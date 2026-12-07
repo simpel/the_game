@@ -83,10 +83,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pb.br,#pickBtn{color:var(--ink);gap:3px;width:78px;height:78px;border-radius:12px;padding:8px 2px;justify-content:center}
 #pickBtn svg{margin:2px 0}
 #pickBtn b{font-size:12px}#pickBtn small{font-size:10px;font-weight:500;color:var(--muted)}
-.pb.br b,#pickBtn b{font-size:12px;white-space:nowrap}.pb.br svg{height:18px;flex:none}.pb.br small{white-space:nowrap;font-size:10px;font-weight:500;color:var(--muted)}
-.pips{display:flex;gap:2px}.pips i{width:4px;height:4px;border-radius:50%;background:var(--edge)}.pips i.on{background:var(--ink)}
+.pb.br b,#pickBtn b{font-size:12px;font-weight:500;white-space:nowrap}
+.cost{display:flex;gap:2px;height:7px;align-items:center}.cost i{width:5px;height:5px;transform:rotate(45deg);background:var(--ink)}.cost i.no{background:none;box-shadow:inset 0 0 0 1.2px var(--muted)}.pb.br svg{height:18px;flex:none}.pb.br small{white-space:nowrap;font-size:10px;font-weight:500;color:var(--muted)}
 .pb{width:44px;height:44px;border-radius:50%;border:none;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:600;line-height:1}
 .pb:disabled{opacity:.35}
+.pb.br:disabled{opacity:.6}
 .pb[hidden]{display:none}
 .pb.up{background:var(--ink);color:#fff}
 #len{transition:transform .18s cubic-bezier(.3,1.6,.6,1)}
@@ -109,7 +110,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 
 <div id="pop" hidden><div style="display:flex;gap:6px"><span id="brs" style="display:flex;gap:6px"></span>
-  <button class="pb" id="pickBtn" aria-label="Remove tower (back to tray)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#3a3a40" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg><b>remove</b><small id="refund"></small></button></div>
+  <button class="pb" id="pickBtn" aria-label="Remove tower (back to tray)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#3a3a40" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg><b>remove</b><span class="cost" id="refund"></span></button></div>
 </div>
 <div id="banner"><b id="bannerT"></b><span class="lbl" id="bannerS"></span></div>
 <div id="hint" class="lbl">drag a tower onto the map</div>
@@ -329,9 +330,9 @@ function renderPop(){
   const box=$('brs');box.innerHTML='';
   for(const b of brs){const n=t.up[b],el=document.createElement('button');el.className='pb br';el.setAttribute('aria-label','Upgrade '+BR_ICON[b][0]);
     const tx=BR_TXT[b],fx=Array.isArray(tx[1])?tx[1][n?1:0]:tx[1];
-    el.innerHTML=BR_ICON[b][1]+(n>=BR_MAX?'<b>max</b><small>&nbsp;</small>':`<b>${fx}</b><small>${c}◆</small>`)+'<span class="pips">'+Array.from({length:BR_MAX},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')+'</span>';
+    el.innerHTML=BR_ICON[b][1]+(n>=BR_MAX?'<b>max</b>':`<b>${fx}</b><span class="cost" aria-label="costs ${c} parts">${Array.from({length:c},(_,i)=>`<i class="${i<S.parts?'':'no'}"></i>`).join('')}</span>`);
     el.disabled=n>=BR_MAX||S.parts<c;el.onclick=()=>upgrade(b);box.appendChild(el)}
-  $('pickBtn').hidden=!!t.depot;$('refund').textContent=t.spent>1?'+'+Math.floor(t.spent/2)+'◆':'\u00a0';$('pop').hidden=false;
+  $('pickBtn').hidden=!!t.depot;{const r=Math.floor(t.spent/2);$('refund').innerHTML=r?'<i></i>'.repeat(r):'';$('refund').setAttribute('aria-label',r?'gives back '+r+' parts':'')}$('pop').hidden=false;
 }
 function upgrade(b){const t=S.pick;if(!t||t.up[b]>=BR_MAX||S.parts<upCost(t))return;
   S.parts-=upCost(t);t.spent+=upCost(t);t.up[b]++;t.lv++;t.born=S.time;
