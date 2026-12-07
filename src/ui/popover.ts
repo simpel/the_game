@@ -1,16 +1,18 @@
-import { DEPOT_RADIUS, HEAL_COST, HEAL_LIVES, WALL_GAP } from '../config/tuning';
+import { DEPOT_RADIUS, HEAL_LIVES, SONIC_COST, SONIC_LEAD, WALL_GAP } from '../config/tuning';
 // The upgrade popover above a picked tower or the depot.
 import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Upgradable } from '../core/types';
 import { clamp } from '../core/util';
-import { cameraGoal } from '../render/camera';
+import { cameraGoal, fitCamera } from '../render/camera';
 import { house } from '../render/house';
 import { screen } from '../render/canvas';
 import { BRANCH_MAX, BRANCH_TEXT, DEPOT_BRANCHES, TOWER_BRANCHES } from '../towers/branches';
+import { canSonic, sonicBlast } from '../sim/sonic';
 import { refund, removeTower } from '../towers/placement';
-import { canHeal, healDepot, needsHeal, startUpgrade, upgradeCost } from '../towers/upgrades';
+import { canHeal, canRepair, healCost, healDepot, needsHeal, repairCost, repairTower, startUpgrade, upgradeCost } from '../towers/upgrades';
 import { $ } from './dom';
+import { setCount } from './counter';
 import { BRANCH_ICONS } from './icons';
 import * as motion from './motion';
 import { view } from './view';
@@ -21,7 +23,7 @@ import { view } from './view';
  * would swap in fresh, un-animated parts (a flicker), and the animation's inline styles must not
  * be copied, so we compare against what we wrote, not innerHTML.
  */
-function setParts(btn: HTMLElement, icon: string, price: { text: string; cls: string } | null, name: string): void {
+function setParts(btn: HTMLElement, icon: string, price: { n: number; prefix?: string; cls: string } | null, name: string): void {
   const shape = icon + (price ? '<em class="price"></em>' : '') + tag(name);
   if (btn.dataset.shape !== shape) {
     btn.dataset.shape = shape;
@@ -29,7 +31,7 @@ function setParts(btn: HTMLElement, icon: string, price: { text: string; cls: st
   }
   const em = btn.querySelector('em.price');
   if (!em || !price) return;
-  if (em.textContent !== price.text) em.textContent = price.text;
+  setCount(em as HTMLElement, price.n, price.prefix); // a price that changes rolls to its new value
   const cls = 'price' + (price.cls ? ' ' + price.cls : '');
   if (em.className !== cls) em.className = cls;
 }
@@ -76,7 +78,7 @@ export function renderPopover(): void {
     const label = Array.isArray(next) ? next[n ? 1 : 0] : next;
     const cost = upgradeCost(t, b);
     // the price badge, the same as on the tray (grey when you can't afford it)
-    const price = n >= BRANCH_MAX ? null : { text: String(cost), cls: S.coins < cost ? 'poor' : '' };
+    const price = n >= BRANCH_MAX ? null : { n: cost, cls: S.coins < cost ? 'poor' : '' };
     setParts(btn, BRANCH_ICONS[b][1], price, BRANCH_TEXT[b].name); // the border shows the level
     btn.setAttribute('aria-label', n >= BRANCH_MAX ? `${BRANCH_ICONS[b][0]} at max` : `Upgrade ${BRANCH_ICONS[b][0]}: ${label}, ${cost} coin${cost === 1 ? '' : 's'}`);
     const f = (n / BRANCH_MAX) * 100; // the border fills clockwise with this branch's level
@@ -87,19 +89,35 @@ export function renderPopover(): void {
       emit('changed');
     };
   });
-  // the house: a heal button with its price (shown, greyed, even at full lives so it's easy to find)
+  // heal: the house gets lives and wall back, a tower its health. At full health there is no price and
+  // nothing to buy (the button stays, greyed, so it's easy to find).
   const heal = $('healBtn');
-  heal.hidden = t.kind !== 'depot';
+  heal.hidden = false;
   if (t.kind === 'depot') {
-    setParts(heal, iconOf(heal), { text: String(HEAL_COST), cls: S.coins < HEAL_COST ? 'poor' : '' }, 'Heal');
+    const full = !needsHeal();
+    setParts(heal, iconOf(heal), full ? null : { n: healCost(), cls: S.coins < healCost() ? 'poor' : '' }, 'Heal');
     (heal as HTMLButtonElement).disabled = !canHeal();
-    heal.setAttribute('aria-label', !needsHeal() ? 'Heal (nothing to repair)' : `Heal ${HEAL_LIVES} lives for ${HEAL_COST} coins`);
+    heal.setAttribute('aria-label', full ? 'Heal (nothing to repair)' : `Heal ${HEAL_LIVES} lives for ${healCost()} coins`);
+  } else {
+    const full = t.hp >= t.maxHp;
+    const cost = repairCost(t);
+    setParts(heal, iconOf(heal), full ? null : { n: cost, cls: S.coins < cost ? 'poor' : '' }, t.hp <= 0 ? 'Repair' : 'Heal');
+    (heal as HTMLButtonElement).disabled = !canRepair(t);
+    heal.setAttribute('aria-label', full ? 'Heal (full health)' : `Repair to full health for ${cost} coin${cost === 1 ? '' : 's'}`);
+  }
+  // the house's sonic bomb: one shockwave that wipes every enemy on the map
+  const sonic = $('sonicBtn') as HTMLButtonElement;
+  sonic.hidden = t.kind !== 'depot';
+  if (t.kind === 'depot') {
+    setParts(sonic, iconOf(sonic), { n: SONIC_COST, cls: S.coins < SONIC_COST ? 'poor' : '' }, 'Sonic bomb');
+    sonic.disabled = !canSonic();
+    sonic.setAttribute('aria-label', `Sonic bomb: wipe every enemy on the map for ${SONIC_COST} coins`);
   }
   const sell = $('pickBtn');
   sell.hidden = t.kind === 'depot';
   if (t.kind !== 'depot') {
     // the coins you get back, bottom left so it doesn't read as a price
-    setParts(sell, iconOf(sell), { text: `+${refund(t)}`, cls: 'back' }, 'Sell');
+    setParts(sell, iconOf(sell), { n: refund(t), prefix: '+', cls: 'back' }, 'Sell');
     sell.setAttribute('aria-label', `Sell tower for ${refund(t)} coins`);
   }
   const pop = $('pop');
@@ -118,7 +136,7 @@ const BUTTON = 28;
 const GAP = 10; // between buttons, and between the menu and what was picked
 const MARGIN = { side: 12, top: 72, bottom: 96 }; // screen edges, the HUD on top, the tray below
 
-const menuButtons = (): HTMLElement[] => [...$('brs').children, $('healBtn'), $('pickBtn')].filter((b) => !(b as HTMLElement).hidden) as HTMLElement[];
+const menuButtons = (): HTMLElement[] => [...$('brs').children, $('healBtn'), $('sonicBtn'), $('pickBtn')].filter((b) => !(b as HTMLElement).hidden) as HTMLElement[];
 
 /** How far the house reaches from its centre, in cells: its farthest corner, raised by its ground floor. */
 function houseReach(): number {
@@ -180,7 +198,20 @@ export function positionPopover(opening = false): void {
 
 /** Heals the house; the ring stays open so it can be tapped again. */
 export function healPicked(): void {
-  if (view.pick?.kind === 'depot') healDepot();
+  const t = view.pick;
+  if (t?.kind === 'depot') healDepot();
+  else if (t) repairTower(t);
+}
+
+/**
+ * The house's sonic bomb: the menu closes (an open menu freezes the game), the view zooms out to the whole
+ * map, and the wave leaves the house once it is there (the lead is game time, so it scales with fast mode).
+ */
+export function sonicPicked(): void {
+  if (!sonicBlast(SONIC_LEAD * S.speed)) return;
+  view.edit = false;
+  closePopover();
+  fitCamera();
 }
 
 /** "sell": the picked tower goes, half its cost comes back. */

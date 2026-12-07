@@ -12,10 +12,20 @@ export const START_COINS = 8; // enough for four guns
 
 // Waves
 export const FIRST_BREAK = 10; // seconds before the first wave starts by itself
-export const WAVE_BREAK = 10; // seconds between waves (the N key skips it)
+export const WAVE_BREAK = 0; // seconds between waves: none, the next starts once new road has drawn out
 export const WAVE_BASE = 6; // wave n has WAVE_BASE + WAVE_GROWTH * n enemies (swarm followers on top)
 export const WAVE_GROWTH = 2;
 export const BOSS_EVERY = 10; // every 10th wave brings a boss
+// The curve is a sawtooth: a rush every RUSH_EVERY waves (not on boss waves), a breather after a rush or boss.
+export const RUSH_EVERY = 5;
+export const RUSH_SIZE = 1.3; // a rush has this many times the enemies…
+export const RUSH_SHARE = 0.7; // …and this share of them are its theme type
+export const BREATHER_SIZE = 0.85; // a breather has fewer enemies…
+export const BREATHER_HP = 0.8; // …and softer ones
+// Playing well pays: a wave with nothing reaching the house, and calling a wave before the break ends.
+export const CLEAN_BONUS = 2;
+export const EARLY_EVERY = 3; // sending a wave in a break promises +1 coin per this many seconds of break left…
+export const STACK_PREMIUM = 4; // …and sending it on top of a running wave promises this many; paid when the map is cleared
 export const DEPOT_CLEAR = 3.5; // no building this close to the depot
 export const BUILD_REACH = 10; // towers go at most this many cells from the road (or a dug tunnel)
 export const TERRAIN_CLEAR = 6; // terrain keeps this far from the depot
@@ -31,22 +41,46 @@ export const ROAD_BORDER = (ROAD_WIDTH - ROAD_SURFACE) / 2; // one side's dark e
 /** Centre to the house's outer edge (half its width). */
 export const DEPOT_RADIUS = (2.2 * ROAD_WIDTH) / 2; // the house: room for four floors that step in clearly
 export const HEAL_LIVES = 3; // the house's heal gives back this many lives (never past the max)…
-export const HEAL_COST = 2; // …for this many coins, and repairs WALL_REPAIR of the wall
+export const HEAL_COST = 2; // …for this many coins (each heal after costs one more), and repairs WALL_REPAIR of the wall
 export const WALL_REPAIR = 3;
 export const WALL_PER_LEVEL = 3; // wall steps each Walls level adds; every hit takes one
 export const WALL_LEAK = 0.25; // share of a hit the house still takes while the wall stands
 export const WALL_GAP = 0.85; // cells between the house and its wall (room for the wall's shadow); enemies stop at the wall
 export const ALARM_AT = 0.4; // below this share of lives left, the base sounds an alarm that speeds up as lives drop
 
+// towers under fire: gunners take health; a broken tower holds fire until repaired
+export const TOWER_HP = 6;
+export const GUNNER_HIT = 1; // health a gunner's shot takes
+export const REPAIR_PER_COIN = 3; // repairing a tower costs a coin per this much missing health (rounded up)
+
 // enemies
 export const ENTRY_HIDDEN = 0.5; // enemies spawn this far past the road's end and slide out from under it
 export const TURN_RATE = 9; // rad/s an enemy's heading follows its path
+
+// sonic bomb (house menu): one shockwave from the house that wipes every enemy on the map
+export const SONIC_COST = 20;
+export const SONIC_LEAD = 0.75; // seconds from the tap to the blast: the view zooms out to the whole map first
+export const SONIC_TIME = 1.3; // seconds for the front to reach the far edge of the map
+
+// road shape: long straight runs, few turns
+export const ROAD_MIN_RUN = 5; // straight cells before the road may turn
+export const ROAD_STRAIGHT = 0.75; // after that, chance per cell it keeps going straight
 
 // diggers
 export const DIG_MIN_ROAD = 30; // diggers only show up once the road is this long
 export const DIG_RATE = 1.6; // cells per second per digging digger
 export const DIG_ARMOR = 0.5; // damage taken while digging
 export const DIG_IDLE = 10; // seconds unworked (and no digger alive) before a tunnel caves in
+// quakes are bombs: dropped, they blast once and are gone. Each blast wears a finished tunnel down
+// (narrower, slower) by 1 / its strength; at full damage it collapses into rubble, which diggers come to rebuild
+export const QUAKE_FUSE = 1.2; // seconds from drop to blast
+export const TUNNEL_HARDEN = 0.5; // strength each finished tunnel adds to the next: 1, 1.5, 2… (quakes needed: ceil)
+export const CRACK_SLOW = 0.6; // at damage d, traffic in the tunnel moves at 1 − CRACK_SLOW·d
+export const REBUILD_RATE = 2; // rubble digs this many times faster than fresh ground
+export const REBUILD_CREW = 2; // diggers sent to rebuild a collapsed tunnel (during a wave)
+export const SHORTCUT_SHARE = 0.5; // share of digs that cut a shortcut between stretches of road instead of heading for the house
+export const SHORTCUT_EXIT = 4; // a shortcut comes back out on the road at least this many cells from the house
+export const TUNNEL_TURN = 3; // a turn in a tunnel costs as much as this many extra cells: long straight runs, few turns
 export const THREAT_COST = 3; // one tower-covered cell is worth this many extra cells of tunnel
 
 // input

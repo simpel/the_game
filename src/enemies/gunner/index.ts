@@ -1,14 +1,15 @@
+import { GUNNER_HIT } from '../../config/tuning';
 import { S } from '../../core/state';
 import type { Tower } from '../../core/types';
 import { disc } from '../shapes';
 import type { EnemyDef } from '../types';
 
-const SHOT = { range: 2.6, every: 2.2, jam: 1.6 };
+const SHOT = { range: 2.6, every: 2.2, jam: 0.8 };
 
-/** Shoots the nearest tower, jamming it for a moment. */
+/** Shoots back: the nearest working tower loses health (and jams a moment); at 0 it breaks. */
 export const gunner: EnemyDef = {
   type: 'gunner', color: '#c0603a', hp: 1.2, speed: 1, gap: 1, damage: 1, size: 1,
-  name: 'gunners — they jam your towers',
+  name: 'gunners — they shoot your towers',
   intro: { tier: 6, weight: 1 },
   shape: disc(0.15),
   beforeMove(e, dt) {
@@ -17,6 +18,7 @@ export const gunner: EnemyDef = {
     let target: Tower | null = null;
     let best = SHOT.range;
     for (const t of S.towers) {
+      if (t.hp <= 0) continue; // already down
       const d = Math.hypot(t.x - e.x, t.y - e.y);
       if (d < best) {
         best = d;
@@ -26,7 +28,7 @@ export const gunner: EnemyDef = {
     e.aim = target ? Math.atan2(target.y - e.y, target.x - e.x) : e.angle;
     if (target && e.shootCooldown <= 0) {
       e.shootCooldown = SHOT.every;
-      S.bullets.push({ x: e.x, y: e.y, px: e.x, py: e.y, speed: 7, color: this.color, done: false, target, jam: SHOT.jam });
+      S.bullets.push({ x: e.x, y: e.y, px: e.x, py: e.y, speed: 7, color: this.color, done: false, target, jam: SHOT.jam, damage: GUNNER_HIT });
     }
   },
   drawOver(ctx, e) {

@@ -5,6 +5,7 @@ import { S, roadLength } from '../core/state';
 import type { Point } from '../core/types';
 import { clamp, key, midpoint, NEIGHBOURS_4 } from '../core/util';
 import type { PathPos } from '../geometry/polyline';
+import { ROAD_MIN_RUN, ROAD_STRAIGHT } from '../config/tuning';
 import { terrainAt } from './terrain';
 
 function isTurn(i: number): boolean {
@@ -72,8 +73,6 @@ function canStep(x: number, y: number, tip: Point, planned: Set<string>, strict:
   return true;
 }
 
-/** Straight cells before the road may turn: long clean runs, no staircases. */
-const MIN_RUN = 4;
 
 /** How many cells the road's last stretch has run straight. */
 function currentRun(): number {
@@ -87,7 +86,7 @@ function currentRun(): number {
 }
 
 /**
- * Extends the road by `n` cells with a randomised depth-first walk: it runs straight for at least MIN_RUN
+ * Extends the road by `n` cells with a randomised depth-first walk: it runs straight for at least ROAD_MIN_RUN
  * cells, then may turn, leaning away from the depot. Tries without touching itself first, then allows
  * running alongside. Returns false if boxed in (the road never crosses itself).
  */
@@ -103,11 +102,11 @@ export function growRoad(n: number): boolean {
       const here = Math.hypot(tip.x - depot.x, tip.y - depot.y) || 1;
       const away = (x: number, y: number) => Math.hypot(x - depot.x, y - depot.y) / here;
       const turns = ([[dir[1], -dir[0]], [-dir[1], dir[0]]] as [number, number][])
-        .map((d) => ({ d, score: Math.random() + away(tip.x + d[0], tip.y + d[1]) * 0.6 }))
+        .map((d) => ({ d, score: S.rng.road() + away(tip.x + d[0], tip.y + d[1]) * 0.6 }))
         .sort((a, b) => b.score - a.score)
         .map((o) => o.d);
-      // straight first while the run is short; afterwards turning is about as likely as going on
-      const goOn = run < MIN_RUN || Math.random() < 0.55;
+      // straight first while the run is short; afterwards it mostly keeps going, so turns stay few
+      const goOn = run < ROAD_MIN_RUN || S.rng.road() < ROAD_STRAIGHT;
       const order = goOn ? [dir, ...turns] : [...turns, dir];
       for (const d of order) {
         const x = tip.x + d[0];
@@ -123,7 +122,7 @@ export function growRoad(n: number): boolean {
     };
     const tip = S.road[S.road.length - 1];
     const prev = S.road[S.road.length - 2];
-    const start = prev ? ([tip.x - prev.x, tip.y - prev.y] as [number, number]) : ([...NEIGHBOURS_4[Math.floor(Math.random() * 4)]] as [number, number]);
+    const start = prev ? ([tip.x - prev.x, tip.y - prev.y] as [number, number]) : ([...NEIGHBOURS_4[Math.floor(S.rng.road() * 4)]] as [number, number]);
     if (walk(tip, start, 0, currentRun())) {
       for (const c of added) {
         S.road.push(c);

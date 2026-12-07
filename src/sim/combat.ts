@@ -42,6 +42,7 @@ function tickTowers(dt: number): void {
       tickUpgrade(t, dt);
       continue;
     }
+    if (t.hp <= 0) continue; // shot down: broken until repaired
     if (t.jam > 0) {
       t.jam -= dt; // hit by a gunner: jammed for a moment
       continue;
@@ -81,10 +82,19 @@ function tickBullets(dt: number): void {
     }
     b.done = true;
     if ('jam' in b) {
-      if (S.towers.includes(b.target)) {
-        b.target.jam = Math.max(b.target.jam, b.jam);
+      const t = b.target;
+      if (S.towers.includes(t) && t.hp > 0) {
+        t.jam = Math.max(t.jam, b.jam);
+        const lost = Math.min(t.hp, b.damage);
+        t.hp -= lost;
         emit('jammed');
+        emit('hurt', t.x, t.y, 0.4, lost, t);
         spark(tx, ty, b.color);
+        if (t.hp <= 0) {
+          emit('towerBroken');
+          emit('banner', 'Tower down', 'repair it from its menu');
+        }
+        emit('changed');
       }
     } else if (b.target.hp > 0) {
       hurt(b.target, b.damage);

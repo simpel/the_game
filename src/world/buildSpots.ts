@@ -13,7 +13,7 @@ export function refreshBuildSpots(): void {
   const dug = new Set<string>();
   const dugCells: Point[] = [];
   for (const t of S.tunnels)
-    for (const c of t.cells.slice(0, t.done ? t.cells.length : t.dug)) {
+    for (const c of t.cells.slice(0, t.done || t.rubble ? t.cells.length : t.dug)) { // rubble too: nothing is built on a gap
       dug.add(key(c.x, c.y));
       dugCells.push(c);
     }

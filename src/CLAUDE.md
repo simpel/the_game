@@ -14,7 +14,7 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 | `enemies/` | registry `index.ts`, one folder per type exporting an `EnemyDef`; `spawn`, `movement`, `lifecycle`, `damage`; diggers' tunnels in `digger/tunnels.ts` |
 | `sim/` | `update.ts` (`step`, `tickAlways`), `waves.ts` (break → wave), `progression.ts` (wave reward), `combat.ts`, `effects.ts` |
 | `render/` | `canvas`, `camera`, `draw.ts` (frame order), one file per thing drawn |
-| `ui/` | DOM: `hud` (refreshes on `changed`), `popover`, `tray`, `overlay`, `devMenu`, `view.ts` (pick, drag, edit mode) |
+| `ui/` | DOM: `hud` (refreshes on `changed`), `popover`, `tray`, `overlay`, `dropMenu` (HUD menus), `timeMenu`, `settingsMenu` (cog: sound, fit map), `devMenu`, `view.ts` (pick, drag, edit mode) |
 | `input/` | `pointer` (canvas gestures), `drag` (towers), `modes` (overview ⇄ edit), `keyboard` |
 | `online/` | Supabase client, account sheet, leaderboard |
 | `audio/` | synthesized sound (Web Audio, no files): `engine.ts` (context, limiter, mute, throttle), `sounds.ts` (one recipe per moment), `index.ts` (event → sound) |
@@ -39,11 +39,17 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 
 ## Waves and coins
 
-- `S.waveState` is `'break'` or `'wave'`. A break runs `WAVE_BREAK` s (first one `FIRST_BREAK`) once new road has drawn out; N starts the wave early.
-- Wave `n` spawns `WAVE_BASE + WAVE_GROWTH·n` enemies (`S.toSpawn`), plus anything in `S.queue` (swarm followers, a boss every `BOSS_EVERY`th wave, and one of each type unlocked this wave). `enemiesLeft()` drives the HUD ring.
+Design goal: fair, never boring, and good decisions visibly pay (see `docs/balance-levers.md`).
+
+- Runs are seeded (`core/rng.ts`): `S.seed` (or `?seed=` in the URL) drives terrain, `S.rng.road` (road growth) and `S.rng.waves` (wave rolls, spawn gaps). Cosmetic randomness stays `Math.random`. Game over shows the seed.
+- `S.waveState` is `'break'` or `'wave'`. Only the first break has a countdown (`FIRST_BREAK`, to place the first towers); after that `WAVE_BREAK` is 0, so the next wave starts as soon as the new road has drawn out. Banners queue (`BANNER_GAP` in `ui/hud.ts`) so the cleared banner isn't cut off by the next wave's.
+- Waves are rolled ahead: `planWave(n)` → `S.next`, at the wave's own tier (n − 1). Launching a wave appends its enemies to `S.plan` (`PlanEntry`: type, wave, HP factor); `spawnNext` takes from `S.queue` (swarm followers) first, then `S.plan`, and sets `S.spawnTier`/`S.waveHp` from the entry, so a wave sent early still spawns at its own strength.
+- The curve is a sawtooth: base size `WAVE_BASE + WAVE_GROWTH·n`; every `RUSH_EVERY`th wave a rush (bigger, mostly one known type), a boss every `BOSS_EVERY`th, and a breather after either (fewer, softer: `S.waveHp`). Newcomers open their wave.
 - `S.tier` = waves cleared: it sets `difficulty()` and which types join (`intro.tier`).
-- Cleared wave → `waveCleared()` pays `waveCoins(n)` coins and grows the road; a banner says what you got. No pick.
-- Coins are the only currency. Towers: dragged out of the tray, `placeTower` charges `cost`. Upgrades (towers and the house): `upgradeCost` = branch level + 1. Heal (house only, `healDepot`): `HEAL_LIVES` back for `HEAL_COST`, never past max lives. Every price shows as the same gold badge, grey when you can't afford it.
+- Next wave (`sendWave`: N key or the time menu) works any time: in a break it promises one coin per `EARLY_EVERY` s left, during a wave `STACK_PREMIUM` (`sendPremium()`), and the new wave queues behind the running one. Promises add up in `S.premium`, paid only when the map is cleared (lost if you fall). The break timer and dev menu call `startWave`.
+- Map cleared → `wavesCleared()` settles every wave since `S.tier` (several if stacked): `waveCoins(n)` each, `CLEAN_BONUS` each if nothing reached the house (`S.leaked`), the premium, and road growth; one banner.
+- Time button (`ui/timeMenu.ts`): a gold pie grows through the break like a clock (`tickClock`, per frame) and, during a wave, shows what is left of the running wave(s) (`enemiesLeft() / S.wavePeak`), shrinking as enemies fall; its centre the wave number (the coming one during a break; dark while paused), a badge the early-send coins; tapping it opens Pause · Play · Fast · Next wave. Fast is `S.speed = 2`: `update()` runs `step` twice per frame. Keys: P/Esc pause, F fast, N next wave.
+- Coins are the only currency. Towers: dragged out of the tray, `placeTower` charges `cost`. Tower upgrades: `upgradeCost` = ceil(tower cost × (level + 1) / 2); the house's are level + 1. Heal (house, `healDepot`; towers repair, see Tower health): `HEAL_LIVES` back for `healCost()` = `HEAL_COST` + heals used this run, never past max lives. Every price shows as the same gold badge, grey when you can't afford it.
 - `t.spent` counts everything paid for a tower; selling gives back half.
 
 ## Tower and house menu
@@ -53,6 +59,7 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 - Buttons sit on the arc via `left`/`top`, never `translate`: GSAP owns their transform and would absorb a translate, doubling the offset mid-animation. The arc is placed where the camera is heading (`cameraGoal`), so it doesn't chase the camera while it centres.
 - `setParts` rebuilds a button only when its icon, label or badge presence changes; prices update in place, so a coin change mid-entrance doesn't flicker.
 - The house shows no lives number; its floors show the damage.
+- Sonic bomb (house menu, `SONIC_COST`, `sim/sonic.ts`): one shockwave rolls out from the house over `SONIC_TIME` s (`S.shock`, `tickShock` in `step`) and wipes every enemy and gunner shot it passes; enemies still to spawn keep coming. Drawn last, over everything (`render/shock.ts`): a wide soft band with two echoes. Tapping it closes the menu (an open menu freezes the game) and zooms out to the whole map; the wave leaves the house `SONIC_LEAD` s later (× `S.speed`), once the view is there, with the boom.
 - Walls: each level adds `WALL_PER_LEVEL` wall points (`S.wall`/`S.wallMax`) and rebuilds the wall. While it stands, enemies stop at it (`DEPOT_RADIUS + WALL_GAP`): each hit takes the wall one step lower, the house only `WALL_LEAK` of it, with no shake. Heal also repairs `WALL_REPAIR` of the wall.
 - The wall is drawn with the ground (`drawDepotWalls`, before the shadow layer), so the house's shadow falls across it; its own shadow goes on the shared layer (`castRingShadow`), so overlapping shadows don't darken twice.
 - Drawn by `drawDepotWalls`: a ring round the house's hull, closed over the road, taller and thicker per level, battlements at level 3. It stays whole and sinks a step per hit (height = `wall / wallMax`, eased); battlements only at full height.
@@ -63,7 +70,7 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 
 ## Road
 
-- `growRoad(n)`: self-avoiding DFS; never crosses itself, avoids terrain, keeps `MIN_RUN` straight cells before a turn (calm, geometric).
+- `growRoad(n)`: self-avoiding DFS; never crosses itself, avoids terrain, keeps `ROAD_MIN_RUN` straight cells before a turn and then keeps going straight with `ROAD_STRAIGHT` chance per cell (long runs, few turns).
 - Turns are cut at 45°: `roadPos(d)` and `roadOutline(D)` share that geometry, so enemies walk the drawn road.
 - Drawn as one polygon (`widen` + `addRoundedPolygon`) so every corner gets the same soft radius.
 - New road animates out (`S.drawnLength`) before enemies spawn from its end.
@@ -83,14 +90,29 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 
 ## Diggers and quakes
 
-- `planDig` picks the tunnel from road index `entry` to `exit` (0 = into the depot) that skips the most tower coverage (`threatMap`, weighted by each tower's `threat`). `route` is Dijkstra around coverage.
+- `planDig` picks the tunnel from road index `entry` to `exit` (0 = into the depot) that skips the most tower coverage (`threatMap`, weighted by each tower's `threat`). `route` is Dijkstra around coverage over (cell, heading) states: each turn costs `TUNNEL_TURN` cells, so tunnels run straight with few turns. Not every dig heads for the house: `SHORTCUT_SHARE` of them (seeded roll) plan with `minExit = SHORTCUT_EXIT`, so the tunnel cuts between two stretches of road and comes back out on it (falling back to the house if no shortcut pays). The "Diggers!" banner says which.
 - All diggers work the one active dig and take `DIG_ARMOR` damage while digging. A dig left unworked for `DIG_IDLE` s with no digger alive caves in.
 - A tower placed on a planned cell re-routes the dig (`rerouteAround`), and is refused if no route is left.
-- Quake towers (`towers/quake`) call `collapseTunnelsNear`: dug cells in range cave in, and the tunnel past them is lost.
+- Quakes (`towers/quake`) are bombs, not towers: dragged from the tray like one, they tick for `QUAKE_FUSE` s, blast once (`collapseTunnelsNear`, and crush diggers in range), then leave the map (`expendTower`, no refund). A fresh dig in progress is knocked back. Standing tunnel cells wear instead, only those in reach: each blast adds 1 / `t.strength` to `t.wear[cell]`, which slows traffic on that cell (`CRACK_SLOW`, `wearAt`) and draws it narrower (the edge keeps its thickness, the dirt between shrinks).
+- Cells worn through collapse, only that stretch (`collapse(t, a, b)`): the tunnel turns `rubble` and is shut, the gap (`dug` … `rebuildTo`) is drawn as a pressed-shut seam, the rest still stands (`cellOpen`). Anyone inside goes back to the entry; during a wave `REBUILD_CREW` diggers come and dig out just the gap at `REBUILD_RATE` × dig speed, then the tunnel reopens. Rubble nobody works for `DIG_IDLE` s is removed, whole.
+- Diggers learn: every tunnel finished (rebuilds count, `S.tunnelsBuilt`) gets strength 1 + `TUNNEL_HARDEN` × tunnels before it, so it takes more quakes (1, 2, 2, 3, 3, …). The "Shortcut open" banner says how many; stronger tunnels are drawn with thicker walls.
+
+## Tower health
+
+- Towers have `hp`/`maxHp` (`TOWER_HP`). Gunner shots jam a tower and take `GUNNER_HIT`; at 0 it is broken (`towerBroken`): it holds fire, gunners ignore it, and it draws greyed out until repaired.
+- Every hit floats the health lost off what was hit (`hurt` event → `motion.hurt`): the grey spent-coin badge, popping in at its bottom edge and rising as it fades; quick hits add up in one badge. The house counts a wall step as 1, a hit on the bare house as the enemy's damage.
+- Heal/Repair is in every tower's menu: `repairCost` = missing hp / `REPAIR_PER_COIN`, rounded up, added to `t.spent`. At full health the button has no price and is disabled; the house's heal works the same way (no charge at full lives).
+
+## Screens
+
+- Start scene (`#start` overlay): title, best road, Play, and the account button (sign in / signed in as). The new map waits blurred and frozen behind it. The account sheet opens over it.
+- HUD: coins (a gold coin) and the time button centred at the top, the cog in the top-right corner. No score during play; the road length shows on game over.
+- Counts animate: every number in the DOM (coins, wave, badges, prices) goes through `ui/counter.ts` `setCount` (NumberFlow), never `textContent`. The coin and wave buttons themselves never move: only the number rolls (1.2 s) and the difference floats off (`motion.count`: a rise floats up, a drop sinks grey).
+- Dev menu: the D key (localhost or a profile with role 'dev'); no button.
 
 ## Sound
 
-- Audio starts on the first tap or key (browser rule). Mute (button or M) is saved in localStorage.
+- Audio starts on the first tap or key (browser rule). Mute (cog menu or M) is saved in localStorage.
 - Sounds come from sim events, so they stop with the simulation. `allow(name, gap)` throttles each sound; notes come from one pentatonic scale so overlaps stay pleasant.
 
 ## Style

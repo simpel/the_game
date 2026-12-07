@@ -115,6 +115,12 @@ export function caveIn(): void {
   noise({ dur: 0.6, freq: 500, to: 60, gain: 0.16 });
 }
 
+/** The sonic bomb: a deep boom with a falling hiss behind it. */
+export function sonic(): void {
+  tone({ freq: 110, dur: 1.1, type: 'sine', gain: 0.2, attack: 0.005 });
+  noise({ dur: 1.2, freq: 2400, to: 80, gain: 0.14 });
+}
+
 export function banner(): void {
   if (!allow('banner', 0.5)) return;
   tone({ freq: note(3), dur: 0.35, gain: 0.05, attack: 0.01 });

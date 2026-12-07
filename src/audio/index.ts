@@ -27,6 +27,7 @@ export function bindAudio(): void {
   on('dug', sound.dug);
   on('tunnelOpen', sound.tunnelOpen);
   on('caveIn', sound.caveIn);
+  on('sonic', sound.sonic);
   on('banner', sound.banner);
   on('gameOver', sound.gameOver);
 }

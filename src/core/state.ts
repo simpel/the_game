@@ -4,6 +4,7 @@ import type {
 } from './types';
 import { FIRST_BREAK, START_COINS } from '../config/tuning';
 import { key } from './util';
+import { pickSeed, streams } from './rng';
 
 export interface State {
   phase: 'play' | 'over';
@@ -11,6 +12,8 @@ export interface State {
   /** Like `time`, but keeps running while paused or in a menu: build animations (pop-ins) use it. */
   clock: number;
   paused: boolean;
+  /** Simulation steps per frame: 1 normal, 2 fast. */
+  speed: number;
   devUsed: boolean; // runs that used the dev menu are not posted
 
   /** The road from the depot (index 0) to the enemy entry (last index). */
@@ -46,11 +49,26 @@ export interface State {
   waveState: 'break' | 'wave';
   /** Seconds of break left before the next wave starts by itself. */
   breakLeft: number;
-  /** Enemies of this wave not yet spawned (the queue comes on top). */
-  toSpawn: number;
   /** Most enemies this wave had left at once: the progress ring counts down from it. */
   wavePeak: number;
   tier: number; // waves cleared: enemies grow stronger and new types join with it
+  /** The coming wave, rolled ahead (when a break starts, or when a wave is sent on top of a running one). */
+  next: WavePlan;
+  /** Enemies still to spawn, in order; waves sent early queue up behind the running one. */
+  plan: PlanEntry[];
+  /** Tier and HP factor of the wave now spawning (each wave spawns at its own strength; breathers are softer). */
+  spawnTier: number;
+  waveHp: number;
+  /** Coins promised for sending waves early, paid once every wave on the map is cleared (lost if you fall). */
+  premium: number;
+  /** Whether anything reached the house this wave (a clean wave pays a bonus). */
+  leaked: boolean;
+  /** Heals used this run: each one costs a coin more. */
+  heals: number;
+  /** Tunnels finished this run (rebuilds count): each one is stronger than the last. */
+  tunnelsBuilt: number;
+  /** A sonic bomb's shockwave on its way out from the house (`t` s in, out to `reach` cells), or null. */
+  shock: { t: number; reach: number } | null;
 
   tunnels: Tunnel[];
   tunnelCells: Set<string>;
@@ -58,6 +76,7 @@ export interface State {
   digRetryAt: number;
 
   seed: number;
+  rng: ReturnType<typeof streams>;
   terrain: {
     raw: Map<string, TerrainSample>;
     smooth: Map<string, TerrainSample>;
@@ -66,15 +85,32 @@ export interface State {
   };
 }
 
+/** One enemy still to spawn, and which wave it belongs to. */
+export interface PlanEntry {
+  type: EnemyType;
+  wave: number;
+  hp: number; // the wave's HP factor
+}
+
+/** A wave rolled ahead of time: its enemies in spawn order, and what kind of wave it is. */
+export interface WavePlan {
+  wave: number;
+  kind: 'normal' | 'rush' | 'breather' | 'boss';
+  theme: EnemyType | null; // a rush is mostly this type
+  types: EnemyType[];
+}
+
 /** The live game state. Reassigned by resetState(); importers see the new value (ES live binding). */
 export let S: State;
 
 export function resetState(): void {
+  const seed = pickSeed();
   S = {
     phase: 'play',
     time: 0,
     clock: 0,
     paused: false,
+    speed: 1,
     devUsed: false,
     road: [{ x: 0, y: 0 }],
     roadSet: new Set([key(0, 0)]),
@@ -104,14 +140,23 @@ export function resetState(): void {
     wave: 0,
     waveState: 'break',
     breakLeft: FIRST_BREAK,
-    toSpawn: 0,
     wavePeak: 0,
     tier: 0,
+    next: { wave: 0, kind: 'normal', theme: null, types: [] },
+    plan: [],
+    spawnTier: 0,
+    waveHp: 1,
+    premium: 0,
+    leaked: false,
+    heals: 0,
+    tunnelsBuilt: 0,
+    shock: null,
     tunnels: [],
     tunnelCells: new Set(),
     activeDig: null,
     digRetryAt: 0,
-    seed: (Math.random() * 1e6) | 0,
+    seed,
+    rng: streams(seed),
     terrain: { raw: new Map(), smooth: new Map(), cells: new Map(), regions: new Map() },
   };
 }

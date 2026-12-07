@@ -4,8 +4,8 @@ import type { Enemy, EnemyType } from '../core/types';
 import { ENEMIES } from './index';
 import { placeOnPath } from './movement';
 
-/** Difficulty: each cleared wave makes enemies a step stronger. */
-export const difficulty = (): number => 1 + S.tier * 0.7;
+/** Difficulty: each wave spawns a step stronger than the last (wave n at tier n − 1, even when sent early). */
+export const difficulty = (): number => 1 + S.spawnTier * 0.7;
 export function baseHp(): number {
   const w = difficulty();
   return 1.4 + w * 0.6 + w * w * 0.08;
@@ -29,7 +29,7 @@ export function spawnEnemy(type: EnemyType, hp: number, dist: number, age = 0): 
 export function spawnAtEntry(type: EnemyType): Enemy {
   const def = ENEMIES[type];
   S.seen.add(type);
-  return spawnEnemy(type, baseHp() * def.hp, roadLength() + ENTRY_HIDDEN);
+  return spawnEnemy(type, baseHp() * def.hp * S.waveHp, roadLength() + ENTRY_HIDDEN);
 }
 
 /** Types that join the mix once `tier` waves are cleared. */
@@ -39,12 +39,18 @@ export function newcomers(tier: number): EnemyType[] {
     .map((def) => def.type);
 }
 
-function pickType(): EnemyType {
-  const pool: [EnemyType, number][] = [];
+/** Types that can come at `tier`, with their weights. */
+export function pool(tier = S.tier): [EnemyType, number][] {
+  const out: [EnemyType, number][] = [];
   for (const def of Object.values(ENEMIES))
-    if (def.intro && S.tier >= def.intro.tier && (def.available?.() ?? true)) pool.push([def.type, def.intro.weight]);
-  let r = Math.random() * pool.reduce((a, p) => a + p[1], 0);
-  for (const [type, w] of pool) if ((r -= w) < 0) return type;
+    if (def.intro && tier >= def.intro.tier && (def.available?.() ?? true)) out.push([def.type, def.intro.weight]);
+  return out;
+}
+
+/** A weighted pick from `from`, on the seeded wave stream. */
+export function pickType(from = pool()): EnemyType {
+  let r = S.rng.waves() * from.reduce((a, p) => a + p[1], 0);
+  for (const [type, w] of from) if ((r -= w) < 0) return type;
   return 'grunt';
 }
 
@@ -54,9 +60,10 @@ export function spawnNext(): number {
     spawnAtEntry(S.queue.shift()!);
     return 0.35;
   }
-  const type = pickType();
-  S.toSpawn--;
+  const { type, wave, hp } = S.plan.shift()!;
+  S.spawnTier = wave - 1; // followers queued by this one (swarms) share its strength
+  S.waveHp = hp;
   ENEMIES[type].onSpawn?.();
   spawnAtEntry(type);
-  return ENEMIES[type].gap * Math.max(0.45, 1 - S.tier * 0.04) * (0.7 + Math.random() * 0.6);
+  return ENEMIES[type].gap * Math.max(0.45, 1 - S.spawnTier * 0.04) * (0.7 + S.rng.waves() * 0.6);
 }

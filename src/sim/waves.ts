@@ -1,33 +1,89 @@
 // Waves: a break (build, upgrade) → a wave of enemies → coins and more road → the next break.
-import { BOSS_EVERY, WAVE_BASE, WAVE_BREAK, WAVE_GROWTH } from '../config/tuning';
+// The player can send the next wave any time: in a break or on top of a running wave. It pays a premium once survived.
+import {
+  BOSS_EVERY, BREATHER_HP, BREATHER_SIZE, EARLY_EVERY, RUSH_EVERY, RUSH_SHARE, RUSH_SIZE, STACK_PREMIUM, WAVE_BASE, WAVE_BREAK,
+  WAVE_GROWTH,
+} from '../config/tuning';
 import { emit } from '../core/events';
-import { S, roadLength } from '../core/state';
+import { S, roadLength, type WavePlan } from '../core/state';
+import type { EnemyType } from '../core/types';
 import { ENEMIES } from '../enemies';
-import { newcomers, spawnNext } from '../enemies/spawn';
-import { waveCleared } from './progression';
+import { newcomers, pickType, pool, spawnNext } from '../enemies/spawn';
+import { wavesCleared } from './progression';
 
 export const waveSize = (n: number): number => WAVE_BASE + WAVE_GROWTH * n;
 
-/** Enemies of the current wave still to beat: unspawned, queued and on the map. */
-export const enemiesLeft = (): number => S.toSpawn + S.queue.length + S.enemies.length;
+const isBoss = (n: number): boolean => n > 0 && n % BOSS_EVERY === 0;
+const isRush = (n: number): boolean => n % RUSH_EVERY === 0 && !isBoss(n) && n > 1;
 
-/** Starts the next wave now (the break timer, or the N key). */
-export function startWave(): void {
-  if (S.phase !== 'play' || S.waveState !== 'break') return;
-  S.wave++;
+/**
+ * Rolls wave `n` ahead of time (at its own tier, n − 1), on the seeded wave stream: newcomers first, then the boss,
+ * then the rest. A rush is bigger and mostly one type the player already knows; the wave after a rush or a boss
+ * is a breather, so pressure comes in peaks with room to recover.
+ */
+export function planWave(n: number): WavePlan {
+  const kind: WavePlan['kind'] = isBoss(n) ? 'boss' : isRush(n) ? 'rush' : isRush(n - 1) || isBoss(n - 1) ? 'breather' : 'normal';
+  const tier = n - 1;
+  const from = pool(tier);
+  const known = from.filter(([t]) => t !== 'grunt' && ENEMIES[t].intro.tier < tier);
+  const theme: EnemyType | null = kind === 'rush' && known.length ? known[Math.floor(S.rng.waves() * known.length)][0] : null;
+  const size = Math.round(waveSize(n) * (kind === 'rush' ? RUSH_SIZE : kind === 'breather' ? BREATHER_SIZE : 1));
+  const types: EnemyType[] = [...newcomers(tier)];
+  if (kind === 'boss') types.push('boss');
+  for (let i = 0; i < size; i++) types.push(theme && S.rng.waves() < RUSH_SHARE ? theme : pickType(from));
+  return { wave: n, kind, theme, types };
+}
+
+/** Enemies still to beat, across every wave on the road: unspawned, queued and on the map. */
+export const enemiesLeft = (): number => S.plan.length + S.queue.length + S.enemies.length;
+
+/** "armored — shrug off small hits" → "armored". */
+export const shortName = (t: EnemyType): string => (ENEMIES[t].name ?? t).split(' —')[0];
+
+/** How each kind of wave is announced. */
+export function waveLabel(p: WavePlan): string {
+  if (p.kind === 'boss') return 'boss wave';
+  if (p.kind === 'rush') return `${p.theme ? shortName(p.theme) : 'big'} rush`;
+  if (p.kind === 'breather') return 'breather';
+  return '';
+}
+
+/** Puts the next planned wave on the road: after the break, or behind a running wave. */
+function launchNext(note: string): void {
+  const p = S.next.wave === S.wave + 1 ? S.next : planWave(S.wave + 1);
+  const fresh = S.waveState === 'break';
+  S.wave = p.wave;
   S.waveState = 'wave';
-  S.toSpawn = waveSize(S.wave);
-  S.spawnTimer = 0;
-  // a newly unlocked type opens the wave, so it shows up for sure
-  const fresh = newcomers(S.tier);
-  S.queue.push(...fresh);
-  const boss = S.wave % BOSS_EVERY === 0;
-  if (boss) S.queue.push('boss');
+  const hp = p.kind === 'breather' ? BREATHER_HP : 1;
+  S.plan.push(...p.types.map((type) => ({ type, wave: p.wave, hp })));
+  if (fresh) {
+    S.leaked = false;
+    S.spawnTimer = 0;
+  }
+  S.next = planWave(S.wave + 1); // roll the one after now, so sending again stays possible
   S.wavePeak = enemiesLeft();
-  const names = fresh.map((t) => ENEMIES[t].name).filter(Boolean);
-  emit('banner', `Wave ${S.wave}`, boss ? 'boss wave' : names.length ? `new: ${names.join(', ')}` : '');
+  const names = newcomers(p.wave - 1).map((t) => ENEMIES[t].name).filter(Boolean);
+  emit('banner', `Wave ${S.wave}`, [note, waveLabel(p), names.length ? `new: ${names.join(', ')}` : ''].filter(Boolean).join(' · '));
   emit('waveStart');
   emit('changed');
+}
+
+/** The break ran out: the next wave starts by itself (the dev menu calls this too). */
+export function startWave(): void {
+  if (S.phase !== 'play' || S.waveState !== 'break') return;
+  launchNext('');
+}
+
+/** Coins promised for sending the next wave now: one per EARLY_EVERY seconds of break left, or STACK_PREMIUM mid-wave. */
+export const sendPremium = (): number =>
+  S.phase !== 'play' ? 0 : S.waveState === 'break' ? Math.floor(Math.max(0, S.breakLeft) / EARLY_EVERY) : STACK_PREMIUM;
+
+/** The player sends the next wave now, in a break or on top of a running wave. The premium is paid once it's survived. */
+export function sendWave(): void {
+  if (S.phase !== 'play') return;
+  const premium = sendPremium();
+  S.premium += premium;
+  launchNext(premium ? `+${premium} if you hold` : '');
 }
 
 export function tickWaves(dt: number): void {
@@ -41,7 +97,7 @@ export function tickWaves(dt: number): void {
     return;
   }
   S.wavePeak = Math.max(S.wavePeak, enemiesLeft()); // swarms add followers as they come
-  if (S.toSpawn > 0 || S.queue.length) {
+  if (S.plan.length || S.queue.length) {
     S.spawnTimer -= dt;
     if (S.spawnTimer <= 0) {
       S.spawnTimer = spawnNext();
@@ -50,6 +106,8 @@ export function tickWaves(dt: number): void {
   } else if (!S.enemies.length) {
     S.waveState = 'break';
     S.breakLeft = WAVE_BREAK;
-    waveCleared();
+    wavesCleared();
+    S.next = planWave(S.wave + 1); // at the tier now reached (road and types may have changed)
+    emit('changed');
   }
 }

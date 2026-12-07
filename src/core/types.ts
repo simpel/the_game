@@ -35,6 +35,11 @@ export interface Tower {
   born: number; // S.clock when placed / last upgraded (pop-in animation)
   job: UpgradeJob | null;
   jam: number; // seconds left jammed by a gunner
+  /** Health: gunners shoot it down; at 0 it is broken (holds fire) until repaired. */
+  hp: number;
+  maxHp: number;
+  /** One-shot towers (quake bombs): seconds left until they go off. */
+  fuse?: number;
 }
 
 export interface Depot {
@@ -70,6 +75,14 @@ export interface Tunnel {
   born: number;
   lastWorked?: number;
   takenCount: number; // enemies alternate between tunnel and road
+  /** Quake wear per cell, 0..1 (missing = 0): a worn cell narrows and slows traffic; at 1 that stretch collapses. */
+  wear: number[];
+  /** While `rubble`: the gap to re-dig runs from `dug` up to this cell index; past it the tunnel still stands. */
+  rebuildTo: number;
+  /** Quakes it takes to collapse (each blast does 1 / strength); every tunnel finished makes the next harder. */
+  strength: number;
+  /** Collapsed into rubble: diggers come to rebuild it (re-dug from the entry, faster than fresh ground). */
+  rubble: boolean;
 }
 
 export interface Enemy {
@@ -104,7 +117,7 @@ export type Effect =
   | { kind: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; width: number; t: number; life: number }
   | { kind: 'pop'; x: number; y: number; color: string; t: number; life: number };
 
-/** A straight shot. Enemy gunners fire jam shots at towers. */
+/** A straight shot. Enemy gunners shoot towers: each hit takes health and jams it a moment. */
 export type Bullet = {
   x: number;
   y: number;
@@ -113,7 +126,7 @@ export type Bullet = {
   speed: number;
   color: string;
   done: boolean;
-} & ({ target: Enemy; damage: number } | { target: Tower; jam: number });
+} & ({ target: Enemy; damage: number } | { target: Tower; jam: number; damage: number });
 
 /** A lobbed burst shell: lands after `duration` and hurts everything within `area`. */
 export interface Shell {

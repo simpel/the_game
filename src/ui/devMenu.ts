@@ -1,4 +1,4 @@
-// Dev menu: spawn any enemy, coins, waves. For profiles with role 'dev' and on localhost.
+// Dev menu: spawn any enemy, coins, waves. The D key opens it, for profiles with role 'dev' and on localhost.
 // A run that used it is not posted to the leaderboard.
 import { emit } from '../core/events';
 import { S } from '../core/state';
@@ -46,7 +46,7 @@ function render(): void {
   button('+10 coins', () => (S.coins += 10));
   button('win wave', () => {
     if (S.waveState === 'break') startWave();
-    S.toSpawn = 0;
+    S.plan = [];
     S.queue = [];
     S.enemies.forEach((e) => (e.hp = 0));
   });
@@ -59,15 +59,13 @@ function render(): void {
 
 export function toggleDev(): void {
   const on = $('devBar').hidden;
+  if (on && !devAllowed()) return;
   if (on) render();
   $('devBar').hidden = !on;
   document.body.classList.toggle('dev', on);
-  $('devBtn').classList.toggle('on', on);
 }
 
-export function refreshDevButton(): void {
-  $('devBtn').hidden = !devAllowed();
+/** Closes the menu if dev access was lost (signed out of a dev profile). */
+export function refreshDev(): void {
   if (!devAllowed() && !$('devBar').hidden) toggleDev();
 }
-
-$('devBtn').onclick = toggleDev;

@@ -1,41 +1,25 @@
 // Everything on screen that isn't the canvas, refreshed on the simulation's 'changed' event.
-import { emit, on } from '../core/events';
-import { roadLength, S } from '../core/state';
-import { record } from '../core/storage';
-import { renderAccountButton } from '../online/account';
-import { refreshDevButton } from './devMenu';
+import { on } from '../core/events';
+import { S } from '../core/state';
+import { refreshDev } from './devMenu';
 import { $ } from './dom';
-import { isMuted, setMuted } from '../audio';
-import { PAUSE_ICON, PLAY_ICON, SOUND_OFF_ICON, SOUND_ON_ICON } from './icons';
+import { renderTime, tickClock } from './timeMenu';
 import * as motion from './motion';
-import { healPicked, removePicked, renderPopover } from './popover';
-import { fitCamera } from '../render/camera';
-import { enemiesLeft } from '../sim/waves';
+import { healPicked, removePicked, renderPopover, sonicPicked } from './popover';
+import { fitCamera, toScreen } from '../render/camera';
 import { renderTray } from './tray';
 import { view } from './view';
 
-/** The road counter ticks up one cell per frame to the real length. */
-let shownLength = 0;
-
 export function refreshHud(): void {
-  const len = roadLength();
-  if (shownLength > len) setShownLength(len);
-  $('best').textContent = Math.max(record.best, len);
-  renderAccountButton();
-
   const coinBtn = $('coinBtn');
-  motion.coins($('coinN'), S.coins);
+  motion.count($('coinN'), S.coins, 'coin');
   coinBtn.setAttribute('aria-label', `${S.coins} coins`);
-  renderWave();
 
   if (view.pick) renderPopover();
   renderTray();
 
-  const pause = $('pauseBtn');
-  pause.innerHTML = S.paused ? PLAY_ICON : PAUSE_ICON;
-  pause.classList.toggle('on', S.paused);
-  refreshDevButton();
-  renderSoundButton();
+  renderTime();
+  refreshDev();
 
   const hint = $('hint');
   const text =
@@ -46,50 +30,22 @@ export function refreshHud(): void {
   hint.style.opacity = text ? 1 : 0;
 }
 
-/** The ring around the coins fills as the wave is beaten. */
-function renderWave(): void {
-  const fighting = S.waveState === 'wave' && S.phase === 'play';
-  const left = enemiesLeft();
-  const done = fighting ? 1 - left / Math.max(1, S.wavePeak, left) : 0;
-  $('goalFill').style.strokeDasharray = `${done * 100} 100`; // a style, so it wins over the stylesheet's 0
-}
-
-function renderSoundButton(): void {
-  const b = $('soundBtn');
-  b.innerHTML = isMuted() ? SOUND_OFF_ICON : SOUND_ON_ICON;
-  b.setAttribute('aria-label', isMuted() ? 'Sound off (tap to turn on)' : 'Sound on (tap to mute)');
-  b.classList.toggle('on', isMuted());
-}
-
-function setShownLength(n: number): void {
-  shownLength = n;
-  $('len').textContent = n;
-}
-
-/** Per frame: count the road length up as new road appears. */
+/** Per frame: the time button's pie. */
 export function tickHud(): void {
-  if (shownLength >= roadLength()) return;
-  setShownLength(shownLength + 1);
-  const el = $('len');
-  el.classList.add('bump');
-  clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove('bump'), 120);
+  tickClock();
 }
 
-export function resetHud(length: number): void {
-  setShownLength(length);
-}
-
-export function togglePause(): void {
-  if (S.phase !== 'play') return;
-  S.paused = !S.paused;
-  emit('changed');
-}
-
+// Banners queue: each gets its moment, so "Waves cleared" isn't cut off by the next wave starting right behind it.
+const BANNER_GAP = 1300; // ms a banner has before the next may replace it
+let bannerFree = 0;
 function showBanner(title: string, sub = ''): void {
-  $('bannerT').textContent = title;
-  $('bannerS').textContent = sub;
-  motion.banner($('banner'));
+  const at = Math.max(performance.now(), bannerFree);
+  bannerFree = at + BANNER_GAP;
+  setTimeout(() => {
+    $('bannerT').textContent = title;
+    $('bannerS').textContent = sub;
+    motion.banner($('banner'));
+  }, at - performance.now());
 }
 
 on('changed', refreshHud);
@@ -99,12 +55,10 @@ on('roadGrew', () => {
   if (!view.edit && !view.drag) fitCamera();
 });
 on('depotHit', () => navigator.vibrate?.(30));
-$('pauseBtn').onclick = togglePause;
-export function toggleMute(): void {
-  setMuted(!isMuted());
-  renderSoundButton();
-}
-
-$('soundBtn').onclick = toggleMute;
+on('hurt', (x, y, r, amount, who) => {
+  const p = toScreen(x, y + r); // bottom edge of what was hit
+  motion.hurt(who, p.x, p.y, amount);
+});
 $('pickBtn').onclick = removePicked;
 $('healBtn').onclick = healPicked;
+$('sonicBtn').onclick = sonicPicked;

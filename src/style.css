@@ -3,15 +3,15 @@
 html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:var(--ink);
   font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer}
 /* hidden always wins, even over a class that sets display (e.g. .sheet's flex) */
 [hidden]{display:none !important}
 .lbl{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
 
-#hud{position:fixed;top:max(16px,env(safe-area-inset-top));left:20px;right:20px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
-#len{display:block;font-size:36px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
-.right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#hud{position:fixed;top:max(16px,env(safe-area-inset-top));left:20px;right:20px;display:flex;justify-content:center;align-items:flex-start;pointer-events:none}
+/* coins and the wave clock sit centred; the cog keeps the right corner */
+#hud #cogBtn{position:absolute;right:0;top:0}
 
 #bar{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:12px;pointer-events:none}
 .tb{pointer-events:auto;width:54px;height:54px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 10px rgba(60,50,40,.12);position:relative;display:grid;place-items:center;transition:box-shadow .18s,opacity .18s}
@@ -22,7 +22,6 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 #devBar button{flex:none;min-height:44px;padding:0 12px;border:none;border-radius:22px;background:#3d3d44;color:#f3efe8;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
 #devBar button i{width:10px;height:10px;border-radius:50%}
 #devBar .lbl{color:#8d8a84;align-self:center;padding:0 4px}
-#devBtn.on{background:#2b2b30;color:#fff}
 .slot{position:relative}
 .tb.poor i{opacity:.4}
 .tb.poor em{background:var(--muted)}
@@ -45,13 +44,13 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 .ov-body{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
 .ov[hidden]{display:none}
 .ov h2{margin:0 0 6px;font-weight:600;font-size:20px;letter-spacing:-.01em}
-#coinBtn{position:relative}
+/* gold, like every price badge: coins read as coins, the white wave clock beside it as time */
+#coinBtn{position:relative;background:#d9a531;color:#fff}
 #coinN{display:inline-block}
 /* kills toward the next perk: a ring round the coin button that fills clockwise from the top */
-#coinBtn .goal{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
-#coinBtn .goal circle{fill:none;stroke:rgba(58,58,64,.08);stroke-width:3}
-#coinBtn .goal #goalFill{stroke:#8fc39a;stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .4s ease}
 #cards{display:flex;flex-direction:column;gap:10px}
+#title{font-size:64px;font-weight:600;letter-spacing:-.04em;line-height:1}
+#start .pill:not(.ghost){margin-top:22px}
 #big{font-size:72px;font-weight:600;letter-spacing:-.04em;line-height:1}
 .pill{border:none;background:var(--ink);color:#fff;border-radius:999px;padding:14px 34px;font-weight:600;font-size:15px;margin-top:14px}
 .btns{display:flex;gap:8px}
@@ -78,9 +77,9 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 #pop{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}
 #pop[hidden]{display:none}
 #brs{display:contents}
-#pop .pb.br,#pop #pickBtn,#pop #healBtn{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;pointer-events:auto;box-shadow:0 4px 14px rgba(60,50,40,.16)}
-.pb.br,#pickBtn,#healBtn{color:var(--ink);gap:3px;padding:6px 2px;justify-content:center}
-#pop #pickBtn,#pop #healBtn{background:var(--card)}
+#pop .pb.br,#pop #pickBtn,#pop #healBtn,#pop #sonicBtn{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;pointer-events:auto;box-shadow:0 4px 14px rgba(60,50,40,.16)}
+.pb.br,#pickBtn,#healBtn,#sonicBtn{color:var(--ink);gap:3px;padding:6px 2px;justify-content:center}
+#pop #pickBtn,#pop #healBtn,#pop #sonicBtn{background:var(--card)}
 #healBtn{color:#c9584a}
 #pickBtn svg{margin:2px 0}
 #pickBtn small{font-size:10px;font-weight:500;color:var(--muted)}
@@ -97,8 +96,6 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 #pop .pb .price.back{top:auto;right:auto;bottom:-2px;left:-2px;background:#5a9e6a}
 .pb[hidden]{display:none}
 .pb.up{background:var(--ink);color:#fff}
-#len{transition:transform .18s cubic-bezier(.3,1.6,.6,1)}
-#len.bump{transform:scale(1.12)}
 #banner{position:fixed;left:0;right:0;top:40%;text-align:center;pointer-events:none;opacity:0}
 #banner b{display:block;font-size:30px;font-weight:600;letter-spacing:-.02em}
 
@@ -106,7 +103,28 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 
 /* menu labels: beside each button, on the outer side of the arc */
 /* like .lbl, a little darker and bolder, with a halo of the ground colour so it reads over road and range */
-#pop .tag{position:absolute;left:calc(100% + 12px);top:0;height:100%;display:flex;align-items:center;white-space:nowrap;line-height:1;pointer-events:none;
+#pop .tag,.dropMenu .tag{position:absolute;left:calc(100% + 12px);top:0;height:100%;display:flex;align-items:center;white-space:nowrap;line-height:1;pointer-events:none;
   font-size:11px;font-weight:600;color:#7d746a;letter-spacing:.12em;text-transform:uppercase;
   text-shadow:0 0 2px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg),0 0 12px var(--bg)}
 #pop[data-side="left"] .tag{left:auto;right:calc(100% + 12px)}
+
+/* time menu: a column of round buttons dropping from the time button */
+.dropMenu{position:fixed;display:flex;flex-direction:column;gap:8px;z-index:5}
+.dropMenu[hidden]{display:none}
+.dropMenu .ib{position:relative}
+.dropMenu .ib:disabled{color:var(--muted);opacity:1}
+.dropMenu .tag{left:auto;right:calc(100% + 12px)}
+.ib .price,#timeBtn .price{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#d9a531;color:#fff;font-style:normal;font-size:10px;font-weight:600;display:grid;place-items:center;box-shadow:0 1px 4px rgba(60,50,40,.2)}
+#timeBtn{position:relative}
+#timeBtn #timeIcon{position:relative;display:grid;place-items:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#timeBtn .price[hidden]{display:none}
+/* the break as a clock: a pie grows from twelve o'clock until the next wave comes */
+#timeBtn .pie{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+#timeBtn .pie circle{fill:none;stroke:rgba(217,165,49,.35);stroke-width:22;stroke-dasharray:0 100}
+
+/* the change floating off a HUD count: a small solid badge, like the price badges (no glow, so it stays sharp) */
+.delta{position:fixed;z-index:7;pointer-events:none;min-width:22px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;
+  font-size:11px;font-weight:600;color:#fff;background:#d9a531;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgba(60,50,40,.2)}
+.delta.wave{background:var(--ink)}
+.delta.spend{background:var(--muted)}
+number-flow{font-variant-numeric:tabular-nums}

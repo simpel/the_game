@@ -1,3 +1,4 @@
+import { TOWER_HP } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Tower, TowerType } from '../core/types';
@@ -15,7 +16,7 @@ export function placeTower(x: number, y: number, type: TowerType): Tower | null 
   const cost = TOWERS[type].cost;
   const t: Tower = {
     kind: 'tower', type, x, y, cooldown: 0, cooldownMax: 1, kick: 0, level: 1,
-    upgrades: { reach: 0, power: 0, speed: 0 }, spent: cost, angle: -Math.PI / 2, born: S.clock, job: null, jam: 0,
+    upgrades: { reach: 0, power: 0, speed: 0 }, spent: cost, angle: -Math.PI / 2, born: S.clock, job: null, jam: 0, hp: TOWER_HP, maxHp: TOWER_HP,
   };
   S.towers.push(t);
   S.towerAt.set(k, t);
@@ -41,6 +42,14 @@ export function moveTower(t: Tower, x: number, y: number): boolean {
 
 /** Half of everything paid for a tower: what removing it gives back. */
 export const refund = (t: Tower): number => Math.floor(t.spent / 2);
+
+/** A one-shot tower (quake bomb) used itself up: it leaves the map, nothing comes back. */
+export function expendTower(t: Tower): void {
+  S.towers = S.towers.filter((o) => o !== t);
+  S.towerAt.delete(key(t.x, t.y));
+  refreshBuildSpots();
+  emit('changed');
+}
 
 /** Sells a tower: half of what it cost, upgrades included, comes back. */
 export function removeTower(t: Tower): void {

@@ -19,6 +19,10 @@ interface GameEvents {
   kill: [type: EnemyType];
   /** A gunner's shot jammed a tower. */
   jammed: [];
+  /** A tower or the house lost health: where (world centre and radius), how much, and which one. */
+  hurt: [x: number, y: number, r: number, amount: number, who: object];
+  /** A tower was shot down to 0 health. */
+  towerBroken: [];
   placed: [];
   removed: [];
   upgradeDone: [];
@@ -32,6 +36,8 @@ interface GameEvents {
   dug: [];
   tunnelOpen: [];
   caveIn: [];
+  /** The house set off a sonic bomb. */
+  sonic: [];
 }
 
 type Listener<K extends keyof GameEvents> = (...args: GameEvents[K]) => void;

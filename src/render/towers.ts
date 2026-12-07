@@ -41,7 +41,7 @@ function shapePath(shape: TowerShape, x: number, y: number, r: number): void {
 }
 
 /** Fields the drawing needs; a drag ghost passes a partial tower. */
-export type TowerLook = Pick<Tower, 'type' | 'x' | 'y' | 'level' | 'kick' | 'angle' | 'born'> & Partial<Pick<Tower, 'jam' | 'job' | 'upgrades'>>;
+export type TowerLook = Pick<Tower, 'type' | 'x' | 'y' | 'level' | 'kick' | 'angle' | 'born'> & Partial<Pick<Tower, 'jam' | 'job' | 'upgrades' | 'hp' | 'maxHp'>>;
 
 /** Pop-in on placing (on the always-running clock, so it plays while paused). */
 const popIn = (t: TowerLook): number => {
@@ -150,6 +150,16 @@ export function drawTower(t: TowerLook): void {
     ctx.arc(x + ca * (r + 0.1), y + sa * (r + 0.1), 0.08 * k, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha /= k;
+  }
+  // damage greys the tower over as health drops; broken, it is almost all grey
+  const hurt = t.maxHp ? 1 - t.hp / t.maxHp : 0;
+  if (hurt > 0) {
+    const a = t.hp <= 0 ? 0.75 : 0.12 + 0.4 * hurt;
+    ctx.globalAlpha *= a;
+    ctx.fillStyle = '#8a857d';
+    shapePath(def.shape, x, y, r);
+    ctx.fill();
+    ctx.globalAlpha /= a;
   }
   if (t.jam > 0) {
     ctx.globalAlpha *= 0.55;

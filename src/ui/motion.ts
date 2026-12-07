@@ -1,5 +1,6 @@
 // UI motion (DOM only). The canvas game animates itself on the game clock; GSAP never touches it.
 import gsap from 'gsap';
+import { setCount } from './counter';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 gsap.defaults({ overwrite: 'auto' });
@@ -53,14 +54,62 @@ export function menuIn(buttons: HTMLElement[], side: number) {
     .fromTo(tags, { autoAlpha: 0, x: -side * 8 }, { autoAlpha: 1, x: 0, duration: 0.26, ease: 'power2.out', stagger: STAGGER, clearProps: 'opacity,visibility,transform' }, '>-0.1');
 }
 
-// Coins: the number pops when it changes.
-let shownCoins = null;
-export function coins(numEl, value) {
-  if (shownCoins !== null && value !== shownCoins) {
-    gsap.fromTo(numEl, { scale: value > shownCoins ? 1.35 : 0.8 }, { scale: 1, duration: 0.45, ease: 'elastic.out(1, 0.5)' });
+// HUD counts (coins, wave): the number rolls (NumberFlow) while the button stays still,
+// and the difference floats off it: a rise floats up, a drop sinks grey.
+const shown = new Map<HTMLElement, number>();
+/** New game: the next counts just appear, no −40 floating off the coin. */
+export const resetCounts = (): void => shown.clear();
+export function count(numEl: HTMLElement, value: number, kind: 'coin' | 'wave') {
+  const before = shown.get(numEl);
+  shown.set(numEl, value);
+  setCount(numEl, value);
+  if (before === undefined || value === before) return;
+  // the button itself stays still: only its number rolls (and the time button's pie fills)
+  const btn = numEl.parentElement!;
+  const gain = value > before;
+  const r = btn.getBoundingClientRect();
+  const chip = document.createElement('span');
+  chip.className = `delta ${kind}` + (gain ? '' : ' spend');
+  chip.textContent = (gain ? '+' : '−') + Math.abs(value - before);
+  chip.style.left = `${r.left + r.width / 2}px`;
+  chip.style.top = `${r.bottom + 4}px`;
+  document.body.append(chip);
+  // centred with xPercent (GSAP owns the transform); force3D off so the text isn't rasterised mid-move (blurry)
+  gsap.set(chip, { xPercent: -50, force3D: false });
+  gsap.timeline({ onComplete: () => chip.remove() })
+    .fromTo(chip, { autoAlpha: 0, y: gain ? 10 : -4, scale: 0.6 }, { autoAlpha: 1, y: gain ? 0 : 4, scale: 1, duration: 0.28, ease: 'back.out(2)', force3D: false })
+    .to(chip, { autoAlpha: 0, y: gain ? -10 : 16, duration: 0.45, ease: 'power1.in', force3D: false }, '+=0.5');
+}
+
+// Health lost on the map: the same grey badge as a spent coin, popping in at the bottom edge of the tower or
+// house and rising over it as it fades. Hits close together on the same thing add up in one badge.
+const hurtChips = new Map<object, { chip: HTMLElement; total: number; tl: gsap.core.Timeline }>();
+export function hurt(who: object, x: number, bottom: number, amount: number) {
+  const open = hurtChips.get(who);
+  if (open) {
+    open.total += amount;
+    open.chip.textContent = `−${+open.total.toFixed(1)}`;
+    open.tl.kill();
+    open.tl = gsap.timeline({ onComplete: () => drop(who) })
+      .fromTo(open.chip, { scale: 1.25 }, { scale: 1, duration: 0.3, ease: 'back.out(2)', force3D: false })
+      .to(open.chip, { autoAlpha: 0, y: '-=18', duration: 0.5, ease: 'power1.in', force3D: false }, '+=0.45');
+    return;
   }
-  shownCoins = value;
-  numEl.textContent = value;
+  const chip = document.createElement('span');
+  chip.className = 'delta spend';
+  chip.textContent = `−${+amount.toFixed(1)}`;
+  chip.style.left = `${x}px`;
+  chip.style.top = `${bottom}px`;
+  document.body.append(chip);
+  gsap.set(chip, { xPercent: -50, yPercent: -50, force3D: false });
+  const tl = gsap.timeline({ onComplete: () => drop(who) })
+    .fromTo(chip, { autoAlpha: 0, y: 4, scale: 0.6 }, { autoAlpha: 1, y: -6, scale: 1, duration: 0.28, ease: 'back.out(2)', force3D: false })
+    .to(chip, { autoAlpha: 0, y: -24, duration: 0.5, ease: 'power1.in', force3D: false }, '+=0.45');
+  hurtChips.set(who, { chip, total: amount, tl });
+}
+function drop(who: object) {
+  hurtChips.get(who)?.chip.remove();
+  hurtChips.delete(who);
 }
 
 // "Drag it onto the map": shake a tray button.

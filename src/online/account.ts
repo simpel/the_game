@@ -1,23 +1,16 @@
-// The account sheet (sign in by email link / code, display name) and the account button.
+// The account sheet (sign in by email link / code, display name), opened from the start scene.
 import { $ } from '../ui/dom';
 import { Overlay } from '../ui/overlay';
 import { showBoard } from './board';
 import { OTP_CODE, online, onUserChange } from './client';
 
 const msg = (t = ''): void => void ($('msg').textContent = t);
-const accountIcon: string = $('acctBtn').innerHTML;
-
+/** The start scene's account button: who you are, or an invitation to sign in. */
 export function renderAccountButton(): void {
-  const b = $('acctBtn');
+  const b = $('startAcct');
   if (!online.sb) return;
   const { user, profile } = online;
-  if (user && profile) {
-    b.classList.add('on');
-    b.textContent = (profile.display_name || '?').trim().charAt(0).toUpperCase();
-  } else if (!b.querySelector('svg')) {
-    b.classList.remove('on');
-    b.innerHTML = accountIcon;
-  }
+  b.textContent = user && profile ? `Signed in as ${profile.display_name || '…'}` : 'Sign in to save your road';
 }
 
 function renderAccount(): void {
@@ -72,8 +65,9 @@ async function saveName(): Promise<void> {
 }
 
 export function bindAccount(): void {
-  $('acctBtn').hidden = false;
-  $('acctBtn').onclick = openAccount;
+  $('startAcct').hidden = false;
+  $('startAcct').onclick = openAccount;
+  renderAccountButton();
   $('postBtn').onclick = openAccount;
   $('closeBtn').onclick = () => Overlay.close('acct');
   $('sendBtn').onclick = sendLink;

@@ -5,6 +5,7 @@ import { spawnEnemy } from '../enemies/spawn';
 import { abandonIdleDig } from '../enemies/digger/tunnels';
 import { tickCombat } from './combat';
 import { tickEffects } from './effects';
+import { tickShock } from './sonic';
 import { tickWaves } from './waves';
 
 /** Things that animate even while the game is frozen (road drawing out, effects fading). */
@@ -22,6 +23,7 @@ export function step(dt: number): void {
   if (S.activeDig?.done) S.activeDig = null;
   abandonIdleDig();
   tickEnemies(dt);
+  tickShock(dt);
   if (S.phase === 'play') tickCombat(dt);
   clearDead();
   tickAlarm(dt);

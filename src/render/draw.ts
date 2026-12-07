@@ -14,6 +14,7 @@ import { clipToRoadEnd, drawRoad } from './road';
 import { beginShadows, endShadows } from './shadows';
 import { drawTerrain } from './terrain';
 import { drawTower, towerShadow } from './towers';
+import { drawShock } from './shock';
 import { drawTunnels } from './tunnels';
 
 export function draw(): void {
@@ -68,4 +69,5 @@ export function draw(): void {
     drawTower({ type: drag.type, x: at.x, y: at.y, level: drag.from?.level ?? 1, kick: 0, angle: -Math.PI / 2, born: -9 });
     ctx.globalAlpha = 1;
   }
+  drawShock(); // the sonic bomb's wave rolls over everything
 }

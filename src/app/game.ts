@@ -16,15 +16,19 @@ import { showBoard } from '../online/board';
 import { initOnline, submitRun } from '../online/client';
 import { cam, fitCamera, tickCamera, toScreen } from '../render/camera';
 import { draw } from '../render/draw';
-import { startWave } from '../sim/waves';
+import { planWave, sendWave, startWave } from '../sim/waves';
 import { step, tickAlways } from '../sim/update';
 import { placeTower } from '../towers/placement';
 import { startUpgrade } from '../towers/upgrades';
 import { $ } from '../ui/dom';
-import { resetHud, tickHud } from '../ui/hud';
+import { tickHud } from '../ui/hud';
+import { resetCounts } from '../ui/motion';
 import { Overlay } from '../ui/overlay';
 import { closePopover, positionPopover } from '../ui/popover';
 import { resetTray } from '../ui/tray';
+import { closeMenus } from '../ui/dropMenu';
+import { bindSettingsMenu } from '../ui/settingsMenu';
+import { bindTimeMenu } from '../ui/timeMenu';
 import { view } from '../ui/view';
 import { refreshBuildSpots } from '../world/buildSpots';
 import { growRoad } from '../world/road';
@@ -33,12 +37,14 @@ export function newGame(): void {
   resetState();
   growRoad(START_ROAD);
   refreshBuildSpots();
+  S.next = planWave(1);
   Object.assign(view, { pick: null, drag: null, edit: false, focus: null });
   closePopover();
+  closeMenus();
   Overlay.close('over');
   fitCamera(true);
   resetTray();
-  resetHud(roadLength());
+  resetCounts();
   emit('changed');
 }
 
@@ -46,9 +52,10 @@ function gameOver(): void {
   if (S.phase === 'over') return;
   S.phase = 'over';
   closePopover();
+  closeMenus();
   record.submit(roadLength());
   $('big').textContent = roadLength();
-  $('overBest').textContent = 'best ' + record.best;
+  $('overBest').textContent = `best ${record.best} · seed ${S.seed}`;
   Overlay.open('over');
   emit('changed');
   // dev-assisted runs are not posted
@@ -57,7 +64,7 @@ function gameOver(): void {
 
 /** The simulation holds still while the player is choosing, dragging or reading. */
 const frozen = (): boolean =>
-  S.paused || Overlay.isOpen('acct') || !!view.drag?.moving || !!view.pick;
+  S.paused || Overlay.isOpen('start') || Overlay.isOpen('acct') || !!view.drag?.moving || !!view.pick;
 
 let last = performance.now();
 function frame(now: number): void {
@@ -74,7 +81,8 @@ function update(dt: number): void {
   tickCamera(dt);
   tickAlways(dt);
   tickHud();
-  if (!frozen() || S.phase === 'over') step(dt);
+  // fast forward runs the simulation twice per frame, so each step stays small and stable
+  if (!frozen() || S.phase === 'over') for (let i = 0; i < S.speed; i++) step(dt);
 }
 
 export function start(): void {
@@ -84,9 +92,14 @@ export function start(): void {
   bindPointer();
   bindDrag();
   bindKeyboard(newGame);
+  bindTimeMenu();
+  bindSettingsMenu();
   $('again').onclick = newGame;
-  $('fit').onclick = overview;
   newGame();
+  // the start scene: the fresh map waits, blurred, behind it
+  $('startBest').textContent = record.best;
+  $('playBtn').onclick = () => Overlay.close('start');
+  Overlay.open('start');
   requestAnimationFrame(frame);
   if (initOnline()) bindAccount();
 
@@ -104,6 +117,8 @@ export function start(): void {
       place: placeTower,
       startUpgrade,
       startWave,
+      sendWave,
+      planWave,
       update,
       enterEdit,
       overview,

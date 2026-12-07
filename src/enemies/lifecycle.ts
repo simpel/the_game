@@ -2,7 +2,8 @@ import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Enemy } from '../core/types';
 import { shards } from '../sim/effects';
-import { DEPOT_RADIUS, WALL_GAP, WALL_LEAK } from '../config/tuning';
+import { CRACK_SLOW, DEPOT_RADIUS, WALL_GAP, WALL_LEAK } from '../config/tuning';
+import { wearAt } from './digger/tunnels';
 import { ENEMIES } from './index';
 import { advance, placeOnPath } from './movement';
 
@@ -16,7 +17,8 @@ export function tickEnemies(dt: number): void {
     def.beforeMove?.(e, dt);
     e.digging = false;
     const inOwnTunnel = !!e.tunnel && !e.tunnel.done; // diggers scurry up their own tunnel to the front
-    advance(e, e.speed * (e.slow > 0 ? 0.5 : 1) * (inOwnTunnel ? 2 : 1) * dt);
+    const cracked = e.tunnel?.done ? 1 - CRACK_SLOW * wearAt(e.tunnel, e.tunnelPos) : 1; // quake-worn cells slow traffic
+    advance(e, e.speed * (e.slow > 0 ? 0.5 : 1) * (inOwnTunnel ? 2 : 1) * cracked * dt);
     placeOnPath(e, dt);
     def.afterMove?.(e, dt);
     // a standing wall stops them short of the house, against its outer face
@@ -44,8 +46,10 @@ function reachDepot(e: Enemy): void {
   e.hp = 0;
   e.gone = true;
   if (S.phase !== 'play') return;
+  S.leaked = true;
   const dmg = ENEMIES[e.type].damage;
-  if (S.wall > 0) {
+  const walled = S.wall > 0;
+  if (walled) {
     // the wall takes the hit and drops a step; the house behind it takes a little, and doesn't shake
     S.wall = Math.max(0, S.wall - 1); // one step lower per hit, whatever hit it
     S.lives -= dmg * WALL_LEAK;
@@ -54,6 +58,8 @@ function reachDepot(e: Enemy): void {
     S.lives -= dmg;
     S.depotHit = 1;
   }
+  // the house's health is its wall while one stands (a step per hit), its lives once it is down
+  emit('hurt', 0, 0, DEPOT_RADIUS, walled ? 1 : dmg, S.depot);
   emit('depotHit', danger());
   emit('changed');
   if (S.lives <= 0) emit('gameOver');

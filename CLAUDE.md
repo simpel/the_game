@@ -11,7 +11,7 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 
 ## Stack
 
-- Vite, TypeScript, `@supabase/supabase-js` (sign-in, leaderboard), GSAP for DOM/UI motion only.
+- Vite, TypeScript, `@supabase/supabase-js` (sign-in, leaderboard), GSAP for DOM/UI motion only, `number-flow` (web component) for every count in the DOM.
 - The canvas never uses GSAP: it animates on the game clock (`S.time`), so pause and overlays freeze it.
 - No CDN, no framework. `index.html` holds the DOM; `src/style.css` the styles.
 
