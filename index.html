@@ -24,7 +24,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 #bar{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:12px;pointer-events:none}
 .tb{pointer-events:auto;width:54px;height:54px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 10px rgba(60,50,40,.12);position:relative;display:grid;place-items:center;transition:transform .18s,box-shadow .18s,opacity .18s}
-.tb.sel{transform:translateY(-5px);box-shadow:0 0 0 2px var(--ink),0 6px 14px rgba(60,50,40,.16)}
+.tb.wiggle{animation:wiggle .4s}
+@keyframes wiggle{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+#tray{touch-action:none}
 .tb.empty{opacity:.35}
 .tb em{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:#fff;font-style:normal;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 6px}
 @keyframes breathe{50%{transform:scale(1.06)}}
@@ -206,7 +208,7 @@ function recalcElig(){
 /* ---------- game ---------- */
 function newGame(){
   S={path:[{x:0,y:0}],pathSet:new Set([K(0,0)]),towers:[],tmap:new Map(),enemies:[],shells:[],fx:[],bullets:[],
-     inv:{gun:4,burst:0,frost:0,long:0},owned:new Set(['gun']),sel:'gun',lives:10,phase:'play',
+     inv:{gun:4,burst:0,frost:0,long:0},owned:new Set(['gun']),lives:10,phase:'play',
      queue:[],spawnT:2,mods:{range:1,rate:1},drawLen:0,elig:new Set(),time:0,focus:null,parts:0,pick:null,drag:null,
      paused:false,depotHit:0,lenShown:12,tier:0,kills:0,goalFrom:0,goal:10,seen:new Set(['grunt']),
      shortcuts:[],dig:null,tunnel:new Set()};
@@ -225,7 +227,7 @@ function pickEnemy(){
     pool.push([t,t==='fast'?2:t==='tank'?.6:t==='digger'?.7:1])}
   let r=Math.random()*pool.reduce((a,p)=>a+p[1],0);for(const p of pool)if((r-=p[1])<0)return p[0];return'grunt'}
 function spawnTick(dt){
-  if(!S.towers.length&&S.time<8)return;          // grace period until the first tower (or 8 s)
+  if(S.time<3)return;                            // short breather, then it starts by itself
   S.spawnT-=dt;if(S.spawnT>0)return;
   let t,gap;
   if(S.queue.length){t=S.queue.shift();gap=.2}
@@ -274,7 +276,7 @@ function goalReached(){
   $('choose').hidden=false;ui();
 }
 function choose(p,g){
-  if(p.tower){S.inv[p.tower]+=p.n;S.owned.add(p.tower);S.sel=p.tower}else p.apply();
+  if(p.tower){S.inv[p.tower]+=p.n;S.owned.add(p.tower)}else p.apply();
   grow(g);recalcElig();
   best=Math.max(best,L());localStorage.roadBest=best;
   $('choose').hidden=true;S.phase='play';
@@ -288,15 +290,16 @@ function gameOver(){
   $('big').textContent=L();$('overBest').textContent='best '+best;$('over').hidden=false;ui();
   submitRun(L(),S.tier+1).then(showBoard);
 }
-function place(x,y){
-  const k=K(x,y);
-  if(S.inv[S.sel]<=0){const t=ORDER.find(t=>S.inv[t]>0);if(!t)return false;S.sel=t}
+function place(x,y,type){
+  const k=K(x,y);if(!(S.inv[type]>0))return false;
   if(!blockDig(k))return false;          // would leave the diggers no way through: not allowed here
-  const t={type:S.sel,x,y,cd:0,cdMax:1,kick:0,lv:1,spent:0,ang:-Math.PI/2,born:S.time};
-  S.towers.push(t);S.tmap.set(k,t);S.inv[S.sel]--;S.elig.delete(k);S.focus={t,until:S.time+1.4};
-  if(S.inv[S.sel]<=0){const n=ORDER.find(t=>S.inv[t]>0);if(n)S.sel=n}
+  const t={type,x,y,cd:0,cdMax:1,kick:0,lv:1,spent:0,ang:-Math.PI/2,born:S.time};
+  S.towers.push(t);S.tmap.set(k,t);S.inv[type]--;S.elig.delete(k);S.focus={t,until:S.time+1.4};
   ui();return true;
 }
+function moveTower(t,x,y){
+  const k=K(x,y);if(!blockDig(k))return false;
+  S.tmap.delete(K(t.x,t.y));t.x=x;t.y=y;t.born=S.time;S.tmap.set(k,t);recalcElig();S.focus={t,until:S.time+1.4};return true}
 function openPop(t){S.pick=t;S.focus=null;renderPop()}
 function closePop(){if(S)S.pick=null;$('pop').hidden=true}
 function renderPop(){
@@ -309,7 +312,7 @@ function upgrade(){const t=S.pick;if(!t||t.lv>=MAX_LV||S.parts<upCost(t))return;
   S.parts-=upCost(t);t.spent+=upCost(t);t.lv++;t.born=S.time;
   S.fx.push({k:'ring',x:t.x,y:t.y,r0:.3,r1:.8,c:TYPES[t.type].color,t:0,life:.4});renderPop();ui()}
 function pickUp(){const t=S.pick;if(!t)return;
-  S.towers=S.towers.filter(o=>o!==t);S.tmap.delete(K(t.x,t.y));S.inv[t.type]++;S.parts+=Math.floor(t.spent/2);S.sel=t.type;
+  S.towers=S.towers.filter(o=>o!==t);S.tmap.delete(K(t.x,t.y));S.inv[t.type]++;S.parts+=Math.floor(t.spent/2);
   recalcElig();closePop();ui()}
 $('upBtn').onclick=upgrade;$('pickBtn').onclick=pickUp;
 
@@ -504,7 +507,7 @@ function draw(){
   const inView=(x,y,m=1)=>x>v0.x-m&&x<v1.x+m&&y>v0.y-m&&y<v1.y+m;
 
   // build spots
-  if(S.phase!=='over'&&ORDER.some(t=>S.inv[t]>0)){
+  if(S.drag&&S.drag.moving){
     ctx.fillStyle=PAL.dot;
     for(const k of S.elig){const i=k.indexOf(','),x=+k.slice(0,i),y=+k.slice(i+1);if(inView(x,y)){ctx.beginPath();ctx.arc(x,y,.055,0,Math.PI*2);ctx.fill()}}
   }
@@ -539,10 +542,10 @@ function draw(){
   if(S.pick)rangeRing(S.pick.x,S.pick.y,stats(S.pick).range,TYPES[S.pick.type].color);
   else if(S.focus&&S.time<S.focus.until){const t=S.focus.t;rangeRing(t.x,t.y,stats(t).range,TYPES[t.type].color,Math.min(1,(S.focus.until-S.time)*2))}
   const D=S.drag&&S.drag.moving?S.drag:null;
-  if(D&&D.cell)rangeRing(D.cell.x,D.cell.y,stats({type:D.type,lv:1}).range,TYPES[D.type].color);
+  if(D&&D.cell)rangeRing(D.cell.x,D.cell.y,stats(D.from||{type:D.type,lv:1}).range,TYPES[D.type].color);
   // towers
-  for(const t of S.towers){if(!inView(t.x,t.y))continue;drawTower(t)}
-  if(D){ctx.globalAlpha=D.cell?.85:.4;drawTower({type:D.type,x:D.cell?D.cell.x:D.wx,y:D.cell?D.cell.y:D.wy,lv:1,cd:0,kick:0,ang:-Math.PI/2,born:-9});ctx.globalAlpha=1}
+  for(const t of S.towers){if(!inView(t.x,t.y)||(D&&D.from===t))continue;drawTower(t)}
+  if(D){ctx.globalAlpha=D.cell?.85:.4;drawTower({type:D.type,x:D.cell?D.cell.x:D.wx,y:D.cell?D.cell.y:D.wy,lv:D.from?D.from.lv:1,cd:0,kick:0,ang:-Math.PI/2,born:-9});ctx.globalAlpha=1}
   // enemies
   for(const e of S.enemies)if(inView(e.x,e.y))drawEnemy(e);
   // bullets
@@ -572,11 +575,13 @@ function ui(){
   if(S.pick)renderPop();
   const lv=$('lives');const want=Math.max(0,S.lives);
   if(lv.childElementCount!==want){lv.innerHTML='';for(let i=0;i<want;i++){const d=document.createElement('i');d.className='life';lv.appendChild(d)}}
-  const tray=$('tray');tray.innerHTML='';
-  for(const t of ORDER){if(!S.owned.has(t))continue;const T=TYPES[t],b=document.createElement('button');
-    b.className='tb'+(S.sel===t?' sel':'')+(S.inv[t]?'':' empty');
+  const tray=$('tray');
+  if(S.drag){for(const b of tray.children){const t=b.dataset.t,em=b.querySelector('em');b.classList.toggle('empty',!S.inv[t]);if(em)em.textContent=S.inv[t]}}
+  else{tray.innerHTML='';
+  for(const t of ORDER){if(!S.owned.has(t))continue;const T=TYPES[t],b=document.createElement('button');b.dataset.t=t;
+    b.className='tb'+(S.inv[t]?'':' empty');
     b.innerHTML=`<i class="sh ${T.shape}" style="background:${T.color}"></i>`+(S.inv[t]?`<em>${S.inv[t]}</em>`:'');
-    b.addEventListener('pointerdown',e=>trayDown(e,t));tray.appendChild(b)}
+    b.addEventListener('pointerdown',e=>trayDown(e,t));tray.appendChild(b)}}
   $('pauseBtn').innerHTML=S.paused?'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M4 2l8 5-8 5z" fill="#3a3a40"/></svg>'
     :'<svg width="14" height="14" viewBox="0 0 14 14" fill="#3a3a40"><rect x="3" y="2" width="3" height="10" rx="1"/><rect x="8" y="2" width="3" height="10" rx="1"/></svg>';
   $('pauseBtn').classList.toggle('on',S.paused);
@@ -594,15 +599,22 @@ function dragUpdate(sx,sy){const D=S.drag,w=toWorld(sx,sy-LIFT);D.wx=w.x;D.wy=w.
 function trayDown(e,t){
   if(S.phase==='choose'||S.phase==='over')return;
   e.preventDefault();closePop();
-  S.drag={id:e.pointerId,type:t,sx:e.clientX,sy:e.clientY,moving:false,cell:null};
+  try{e.currentTarget.releasePointerCapture(e.pointerId)}catch(_){}
+  S.drag={id:e.pointerId,type:t,sx:e.clientX,sy:e.clientY,moving:false,cell:null,el:e.currentTarget};
 }
+function startTowerDrag(e,t){S.drag={id:e.pointerId,type:t.type,from:t,sx:e.clientX,sy:e.clientY,moving:true,cell:null};
+  S.elig.add(K(t.x,t.y));dragUpdate(e.clientX,e.clientY)}
 addEventListener('pointermove',e=>{const D=S&&S.drag;if(!D||e.pointerId!==D.id)return;
-  if(!D.moving&&Math.hypot(e.clientX-D.sx,e.clientY-D.sy)>8){if(!S.inv[D.type]){S.drag=null;return}D.moving=true;S.sel=D.type;ui()}
+  if(!D.moving&&Math.hypot(e.clientX-D.sx,e.clientY-D.sy)>8){if(!S.inv[D.type]){S.drag=null;return}D.moving=true}
   if(D.moving)dragUpdate(e.clientX,e.clientY)});
-addEventListener('pointerup',e=>{const D=S&&S.drag;if(!D||e.pointerId!==D.id)return;S.drag=null;
-  if(!D.moving){S.sel=D.type;ui();return}
-  if(D.cell&&S.inv[D.type]>0){S.sel=D.type;place(D.cell.x,D.cell.y)}});
-addEventListener('pointercancel',e=>{if(S&&S.drag&&e.pointerId===S.drag.id)S.drag=null});
+function endDrag(e,cancel){const D=S&&S.drag;if(!D||e.pointerId!==D.id)return;S.drag=null;
+  if(D.from){S.elig.delete(K(D.from.x,D.from.y));
+    if(!cancel&&D.cell&&(D.cell.x!==D.from.x||D.cell.y!==D.from.y))moveTower(D.from,D.cell.x,D.cell.y);ui();return}
+  if(!D.moving){const b=D.el;if(b){b.classList.remove('wiggle');void b.offsetWidth;b.classList.add('wiggle')}
+    const h=$('hint');h.textContent='drag it onto the map';h.style.opacity=1;clearTimeout(h._t);h._t=setTimeout(ui,1500);return}
+  if(!cancel&&D.cell)place(D.cell.x,D.cell.y,D.type);ui()}
+addEventListener('pointerup',e=>endDrag(e,false));
+addEventListener('pointercancel',e=>endDrag(e,true));
 $('again').onclick=newGame;
 $('fit').onclick=()=>fit(false);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='p'||e.key==='Escape'){togglePause();return}if(e.key===' '||e.key==='Enter'){if(S.phase==='over')newGame()}});
@@ -621,14 +633,16 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+
 function startPinch(){const[a,b]=[...ptrs.values()],m=mid(a,b);gest={type:'pinch',d0:dist(a,b)||1,z0:cam.z,w0:toWorld(m.x,m.y)}}
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});camAnim=null;
-  if(ptrs.size===1)gest={type:'pan',sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,moved:false};
-  else if(ptrs.size===2)startPinch();
+  if(ptrs.size===1){gest={type:'pan',sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,moved:false};
+    const t=S.phase==='play'&&towerAt(e.clientX,e.clientY);if(t)gest={type:'tower',t,sx:e.clientX,sy:e.clientY,id:e.pointerId}}
+  else if(ptrs.size===2){if(S.drag&&S.drag.from){S.elig.delete(K(S.drag.from.x,S.drag.from.y));S.drag=null}startPinch()}
 });
 cv.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(!gest)return;
   if(gest.type==='pinch'&&ptrs.size>=2){const[a,b]=[...ptrs.values()],m=mid(a,b);
     cam.z=clamp(gest.z0*dist(a,b)/gest.d0,ZMIN,ZMAX);cam.x=gest.w0.x-(m.x-W/2)/cam.z;cam.y=gest.w0.y-(m.y-H/2)/cam.z}
+  else if(gest.type==='tower'){if(!S.drag&&Math.hypot(e.clientX-gest.sx,e.clientY-gest.sy)>8){closePop();startTowerDrag(e,gest.t)}}
   else if(gest.type==='pan'){const dx=e.clientX-gest.sx,dy=e.clientY-gest.sy;
     if(!gest.moved&&Math.hypot(dx,dy)>8)gest.moved=true;
     if(gest.moved){cam.x=gest.cx-dx/cam.z;cam.y=gest.cy-dy/cam.z}}
@@ -636,6 +650,7 @@ cv.addEventListener('pointermove',e=>{
 function endPtr(e,cancel){
   if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
   if(gest&&gest.type==='pan'&&!gest.moved&&!cancel&&ptrs.size===0)tap(e.clientX,e.clientY);
+  if(gest&&gest.type==='tower'&&!S.drag&&!cancel&&ptrs.size===0){if(S.pick===gest.t)closePop();else openPop(gest.t)}
   if(ptrs.size===1){const p=[...ptrs.values()][0];gest={type:'pan',sx:p.x,sy:p.y,cx:cam.x,cy:cam.y,moved:true}}
   else if(ptrs.size===0)gest=null;
 }
@@ -654,10 +669,10 @@ function tap(sx,sy){
   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
     const x=Math.round(w.x)+dx,y=Math.round(w.y)+dy,k=K(x,y),d=Math.hypot(x-w.x,y-w.y);
     if(d<=bd&&(S.tmap.has(k)||S.elig.has(k))){bd=d;hit={x,y,k}}}
-  if(!hit)return;
-  if(S.tmap.has(hit.k)){openPop(S.tmap.get(hit.k));return}
-  place(hit.x,hit.y);
+  if(hit&&S.tmap.has(hit.k))openPop(S.tmap.get(hit.k));
 }
+function towerAt(sx,sy){const w=toWorld(sx,sy),r=Math.max(.5,TAP_PX/cam.z);let hit=null,bd=r;
+  for(const t of S.towers){const d=Math.hypot(t.x-w.x,t.y-w.y);if(d<=bd){bd=d;hit=t}}return hit}
 
 /* ---------- loop ---------- */
 let last=performance.now();
