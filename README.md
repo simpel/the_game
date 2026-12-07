@@ -8,8 +8,8 @@ npm run dev   # http://localhost:3000  (or: python3 -m http.server 3000)
 
 Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0.0.1:3000).
 
-- When an upgrade is ready a green button pulses top right; tap it for the full-screen pick (game pauses): reach, tempo or coins
-- Coins buy towers (tap the gold price on a tray tower, or an empty tower) and tower/depot upgrades (one coin each)
+- The coin button (top right) opens a full-screen menu (game pauses): buy towers, and — when it pulses green — pick an upgrade: reach, tempo or coins. A gold + on it means you can afford a tower
+- Coins buy towers (coin button, or tap an empty tray tower) and tower/depot upgrades (one coin each)
 - Drag towers from the tray onto the map; drag a placed tower to move it; tap it to upgrade (reach, power or velocity) or remove
 - Tap the depot to upgrade it: walls (+4 lives), guard gun, slow field
 - The map starts zoomed out; tap near the road to zoom in and edit, tap empty ground to zoom back out. A toggle slides in on the right: build (+) or delete (bin: tap a tower to remove it). The corner button zooms back out
