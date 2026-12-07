@@ -19,8 +19,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #hud{position:fixed;top:max(16px,env(safe-area-inset-top));left:20px;right:20px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 #len{display:block;font-size:36px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 .right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-#lives{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:120px}
-.life{width:8px;height:8px;border-radius:50%;background:var(--ink)}
 
 #bar{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:12px;pointer-events:none}
 .tb{pointer-events:auto;width:54px;height:54px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 10px rgba(60,50,40,.12);position:relative;display:grid;place-items:center;transition:transform .18s,box-shadow .18s,opacity .18s}
@@ -45,15 +43,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ov[hidden]{display:none}
 @keyframes fade{from{opacity:0}}
 .ov h2{margin:0 0 6px;font-weight:600;font-size:20px;letter-spacing:-.01em}
-.card{width:min(320px,86vw);border:none;background:var(--card);border-radius:18px;padding:16px 18px;display:flex;align-items:center;gap:16px;text-align:left;
-  box-shadow:0 2px 10px rgba(60,50,40,.1);transition:transform .12s;animation:rise .3s backwards}
-.card:active{transform:scale(.97)}
-.card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}.card:nth-child(4){animation-delay:.15s}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}}
-.card .ic{width:32px;display:grid;place-items:center}
-.card b{display:block;font-weight:600;font-size:16px}
-.card small{color:var(--muted);font-size:13px}
-.card .g{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+.card{pointer-events:auto;border:none;background:var(--card);border-radius:16px;padding:10px 14px 10px 12px;display:flex;align-items:center;gap:10px;text-align:left;
+  box-shadow:0 4px 16px rgba(60,50,40,.14);transition:transform .12s;animation:drop .35s cubic-bezier(.2,1.4,.4,1) backwards;min-height:52px}
+@keyframes drop{from{opacity:0;transform:translateY(-14px) scale(.96)}}
+.card:active{transform:scale(.96)}
+.card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}
+.card .ic{width:22px;display:grid;place-items:center}
+.card b{display:block;font-weight:600;font-size:14px;white-space:nowrap}
+.card small{display:block;color:var(--muted);font-size:11px;white-space:nowrap}
+.card .g{font-size:11px;color:var(--muted);white-space:nowrap}
+#offer{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:5}
+#offer[hidden]{display:none}
+#cards{display:flex;gap:8px}
+@media (max-width:760px){#offer{top:calc(max(16px,env(safe-area-inset-top)) + 100px)}.card{flex-direction:column;gap:4px;padding:10px 8px;width:31vw;max-width:130px;text-align:center}.card small{display:none}}
 #big{font-size:72px;font-weight:600;letter-spacing:-.04em;line-height:1}
 .pill{border:none;background:var(--ink);color:#fff;border-radius:999px;padding:14px 34px;font-weight:600;font-size:15px;margin-top:14px}
 .btns{display:flex;gap:8px}
@@ -84,11 +86,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pb{width:44px;height:44px;border-radius:50%;border:none;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:600;line-height:1}
 .pb:disabled{opacity:.35}
 .pb.up{background:var(--ink);color:#fff}
-#goal{width:96px;height:6px;border-radius:3px;background:var(--edge);overflow:hidden}
-#goal i{display:block;height:100%;width:0;background:var(--ink);border-radius:3px;transition:width .25s cubic-bezier(.3,1.4,.6,1)}
 #len{transition:transform .18s cubic-bezier(.3,1.6,.6,1)}
 #len.bump{transform:scale(1.12)}
-#banner{position:fixed;left:0;right:0;top:26%;text-align:center;pointer-events:none;opacity:0}
+#banner{position:fixed;left:0;right:0;top:40%;text-align:center;pointer-events:none;opacity:0}
 #banner b{display:block;font-size:30px;font-weight:600;letter-spacing:-.02em}
 #banner.show{animation:banner 1.8s cubic-bezier(.2,.8,.2,1)}
 @keyframes banner{0%{opacity:0;transform:translateY(12px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
@@ -100,8 +100,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="hud">
   <div><span id="len">0</span><span class="lbl">road · best <span id="best">0</span></span><br><span class="lbl" id="parts"></span></div>
   <div class="right">
-    <span class="lbl" id="wave">next upgrade</span><div id="goal"><i></i></div>
-    <div id="lives"></div>
     <div class="btns"><button id="pauseBtn" class="ib" aria-label="Pause"></button><button id="acctBtn" class="ib" aria-label="Account" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4" stroke-linecap="round"/></svg></button>
     <button id="fit" class="ib" aria-label="Fit map"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3a3a40" stroke-width="1.6" stroke-linecap="round"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg></button></div>
   </div>
@@ -116,7 +114,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="bar"><div id="tray" style="display:flex;gap:12px"></div>
 </div>
 
-<div id="choose" class="ov" hidden><span class="lbl" id="cleared"></span><h2>Pick one</h2><div id="cards" style="display:flex;flex-direction:column;gap:10px;align-items:center"></div></div>
+<div id="offer" hidden><span class="lbl" id="cleared"></span><div id="cards"></div></div>
 <div id="over" class="ov" hidden><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><ol id="lb" hidden></ol><button class="pill ghost" id="postBtn" hidden>Sign in to post your road</button><button class="pill" id="again">Again</button></div>
 <div id="acct" class="ov" hidden><div class="sheet">
   <div id="aOut">
@@ -208,12 +206,12 @@ function recalcElig(){
 /* ---------- game ---------- */
 function newGame(){
   S={path:[{x:0,y:0}],pathSet:new Set([K(0,0)]),towers:[],tmap:new Map(),enemies:[],shells:[],fx:[],bullets:[],
-     inv:{gun:4,burst:0,frost:0,long:0},owned:new Set(['gun']),lives:10,phase:'play',
+     inv:{gun:4,burst:0,frost:0,long:0},owned:new Set(['gun']),lives:10,maxLives:10,shownGoal:0,phase:'play',
      queue:[],spawnT:2,mods:{range:1,rate:1},drawLen:0,elig:new Set(),time:0,focus:null,parts:0,pick:null,drag:null,
      paused:false,depotHit:0,lenShown:12,tier:0,kills:0,goalFrom:0,goal:10,seen:new Set(['grunt']),
      shortcuts:[],dig:null,tunnel:new Set()};
   grow(12);recalcElig();fit(true,40);$('len').textContent=L();
-  closePop();$('over').hidden=true;$('choose').hidden=true;ui();
+  closePop();$('over').hidden=true;$('offer').hidden=true;S.pending=0;S.offer=null;ui();
 }
 function banner(t,sub){const b=$('banner');$('bannerT').textContent=t;$('bannerS').textContent=sub||'';b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
 function hurt(e,d){if(e.hp<=0)return;if(e.armor)d=Math.max(d*.25,d-e.armor);e.hp-=d;e.flash=1}
@@ -246,7 +244,7 @@ const PERKS=[
   {id:'range',w:1,label:'Reach +12%',sub:'all towers',icon:'ring',apply:()=>S.mods.range*=1.12},
   {id:'rate', w:1,label:'Tempo +12%',sub:'all towers',icon:'tempo',apply:()=>S.mods.rate*=1.12},
   {id:'parts',w:1,label:'+3 parts',  sub:'for tower upgrades',icon:'part',apply:()=>S.parts+=3},
-  {id:'life', w:1,label:'+3 lives',  sub:'patch the depot',icon:'dot',apply:()=>S.lives+=3},
+  {id:'life', w:1,label:'+3 lives',  sub:'patch the depot',icon:'dot',apply:()=>{S.lives+=3;S.maxLives=Math.max(S.maxLives,S.lives)}},
 ];
 function pickPerks(){
   const pool=PERKS.slice(),out=[];
@@ -255,16 +253,21 @@ function pickPerks(){
   return out}
 function onKill(){
   S.kills++;
-  if(S.kills>=S.goal&&S.phase==='play')goalReached();
+  while(S.kills>=S.goal&&S.phase==='play')goalReached();
   ui();
 }
 function goalReached(){
-  S.tier++;S.goalFrom=S.goal;S.goal+=8+S.tier*4;S.phase='choose';S.parts+=2;closePop();S.drag=null;
+  S.tier++;S.goalFrom=S.goal;S.shownGoal=0;S.goal+=8+S.tier*4;S.parts+=2;
   if(S.tier%5===0)S.queue.push('tank');
-  const g=3+Math.min(5,Math.floor(S.tier/2));
+  if(S.offer){S.pending++;showOfferLabel();ui();return}   // one offer at a time; the rest wait their turn
+  showOffer();
+}
+function showOfferLabel(){$('cleared').textContent='upgrade ready'+(S.pending?' · '+S.pending+' more':'')+(matchMedia('(hover:hover)').matches?' · 1–3 to pick':'')}
+function showOffer(){
+  const g=3+Math.min(5,Math.floor(S.tier/2));S.offer={g,perks:pickPerks()};showOfferLabel();
   $('cleared').textContent='goal '+S.tier+' reached · +2 ◆';
   const box=$('cards');box.innerHTML='';
-  for(const p of pickPerks()){
+  for(const p of S.offer.perks){
     const b=document.createElement('button');b.className='card';
     const ic=p.tower?`<i class="sh ${TYPES[p.tower].shape}" style="background:${TYPES[p.tower].color}"></i>`
       :p.icon==='tempo'?`<svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="#3a3a40" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg>`
@@ -273,20 +276,20 @@ function goalReached(){
     b.innerHTML=`<span class="ic">${ic}</span><span><b>${p.label}</b><small>${p.sub}</small></span><span class="g">+${g} road</span>`;
     b.onclick=()=>choose(p,g);box.appendChild(b);
   }
-  $('choose').hidden=false;ui();
+  $('offer').hidden=false;ui();
 }
 function choose(p,g){
   if(p.tower){S.inv[p.tower]+=p.n;S.owned.add(p.tower)}else p.apply();
   grow(g);recalcElig();
   best=Math.max(best,L());localStorage.roadBest=best;
-  $('choose').hidden=true;S.phase='play';
+  $('offer').hidden=true;S.offer=null;
   const tip=S.path[S.path.length-1],s=toScreen(tip.x,tip.y);
   if(s.x<50||s.x>W-50||s.y<110||s.y>H-110)fit(false);
   ui();
-  if(S.kills>=S.goal)goalReached();   // a big burst can complete two goals
+  if(S.pending>0&&S.phase==='play'){S.pending--;showOffer()}
 }
 function gameOver(){
-  S.phase='over';closePop();best=Math.max(best,L());localStorage.roadBest=best;
+  S.phase='over';closePop();$('offer').hidden=true;S.offer=null;best=Math.max(best,L());localStorage.roadBest=best;
   $('big').textContent=L();$('overBest').textContent='best '+best;$('over').hidden=false;ui();
   submitRun(L(),S.tier+1).then(showBoard);
 }
@@ -380,7 +383,7 @@ function enemyPos(e){const p=e.route?polyAt(e.route.pts,e.rs):posAt(e.d);e.x=p.x
   e.rem=e.route?e.route.j+(e.route.pts.length-1-e.rs):e.d}
 
 /* ---------- update ---------- */
-const frozen=()=>S.paused||(S.drag&&S.drag.moving)||!!S.pick||!$('acct').hidden||S.phase==='choose';
+const frozen=()=>S.paused||(S.drag&&S.drag.moving)||!!S.pick||!$('acct').hidden;
 function update(dt){
   if(camAnim){camAnim.t=Math.min(1,camAnim.t+dt/.7);const e=1-Math.pow(1-camAnim.t,3),a=camAnim.from,b=camAnim.to;
     cam.x=a.x+(b.x-a.x)*e;cam.y=a.y+(b.y-a.y)*e;cam.z=a.z+(b.z-a.z)*e;if(camAnim.t>=1)camAnim=null}
@@ -532,9 +535,19 @@ function draw(){
   ctx.beginPath();ctx.arc(sp.x,sp.y,.22+pulse*.06,0,Math.PI*2);ctx.lineWidth=.06;ctx.strokeStyle=PAL.muted;ctx.stroke();
   // depot
   ctx.save();const dh=S.depotHit;ctx.translate(Math.sin(S.time*60)*.06*dh,0);ctx.scale(1+.08*dh,1+.08*dh);
+  const lf=clamp(S.lives/S.maxLives,0,1);
   ctx.fillStyle='rgba(58,58,64,.08)';rr(-.4,-.34,.8,.8,.16);ctx.fill();
-  ctx.fillStyle=PAL.ink;rr(-.4,-.4,.8,.8,.16);ctx.fill();
-  ctx.fillStyle=dh>.3?'#e05a47':'#fbfaf7';rr(-.14,-.14,.28,.28,.06);ctx.fill();ctx.restore();
+  ctx.fillStyle='rgba(58,58,64,.2)';rr(-.4,-.4,.8,.8,.16);ctx.fill();              // worn-away part
+  ctx.save();ctx.beginPath();ctx.rect(-.5,.4-.8*lf,1,.8*lf+.1);ctx.clip();
+  ctx.fillStyle=PAL.ink;rr(-.4,-.4,.8,.8,.16);ctx.fill();ctx.restore();              // lives: solid from the bottom up
+  ctx.fillStyle=dh>.3?'#e05a47':'#fbfaf7';rr(-.12,-.12,.24,.24,.05);ctx.fill();
+  // upgrade ring: fills with kills toward the next goal
+  S.shownGoal+=(clamp((S.kills-S.goalFrom)/(S.goal-S.goalFrom),0,1)-S.shownGoal)*.15;
+  const ready=!!S.offer,R=.68+(ready?.04*Math.sin(S.time*6):0);
+  ctx.lineCap='round';ctx.lineWidth=.08;
+  ctx.strokeStyle=PAL.edge;ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle=ready?'#5aa469':PAL.ink;ctx.beginPath();ctx.arc(0,0,R,-Math.PI/2,-Math.PI/2+Math.PI*2*(ready?1:S.shownGoal));ctx.stroke();
+  ctx.restore();
 
   // range: picked tower, recently placed tower, or drag ghost
   const rangeRing=(x,y,R,c,a=1)=>{ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.fillStyle=c+'14';ctx.fill();
@@ -570,11 +583,8 @@ function draw(){
 let lastUi='';
 function ui(){
   if(S.lenShown>L())S.lenShown=L(),$('len').textContent=L();$('best').textContent=Math.max(best,L());renderAcctBtn();
-  $('goal').firstChild.style.width=Math.min(100,100*(S.kills-S.goalFrom)/(S.goal-S.goalFrom))+'%';
   $('parts').innerHTML=S.parts?`<i class="sh diamond" style="background:#3a3a40;width:9px;height:9px"></i>${S.parts} parts`:'';
   if(S.pick)renderPop();
-  const lv=$('lives');const want=Math.max(0,S.lives);
-  if(lv.childElementCount!==want){lv.innerHTML='';for(let i=0;i<want;i++){const d=document.createElement('i');d.className='life';lv.appendChild(d)}}
   const tray=$('tray');
   if(S.drag){for(const b of tray.children){const t=b.dataset.t,em=b.querySelector('em');b.classList.toggle('empty',!S.inv[t]);if(em)em.textContent=S.inv[t]}}
   else{tray.innerHTML='';
@@ -617,7 +627,7 @@ addEventListener('pointerup',e=>endDrag(e,false));
 addEventListener('pointercancel',e=>endDrag(e,true));
 $('again').onclick=newGame;
 $('fit').onclick=()=>fit(false);
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='p'||e.key==='Escape'){togglePause();return}if(e.key===' '||e.key==='Enter'){if(S.phase==='over')newGame()}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='p'||e.key==='Escape'){togglePause();return}if(S.offer&&'123'.includes(e.key)){const c=$('cards').children[+e.key-1];if(c)c.click();return}if(e.key===' '||e.key==='Enter'){if(S.phase==='over')newGame()}});
 
 /* ---------- camera & input ---------- */
 const toWorld=(sx,sy)=>({x:(sx-W/2)/cam.z+cam.x,y:(sy-H/2)/cam.z+cam.y});
