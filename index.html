@@ -57,14 +57,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 #big{font-size:72px;font-weight:600;letter-spacing:-.04em;line-height:1}
 .pill{border:none;background:var(--ink);color:#fff;border-radius:999px;padding:14px 34px;font-weight:600;font-size:15px;margin-top:14px}
 .btns{display:flex;gap:8px}
-.ib{pointer-events:auto;width:34px;height:34px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 8px rgba(60,50,40,.1);display:grid;place-items:center;font-weight:600;font-size:14px}
+.ib{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 8px rgba(60,50,40,.1);display:grid;place-items:center;font-weight:600;font-size:14px}
 .ib.on{background:var(--ink);color:#fff}
 .ib[hidden]{display:none}
 .sheet{width:min(320px,86vw);display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center}
 .sheet p{margin:0;color:var(--muted);font-size:14px}
 .in{font:inherit;font-size:16px;border:none;border-radius:14px;background:var(--card);padding:14px 16px;color:var(--ink);box-shadow:0 2px 10px rgba(60,50,40,.08);outline:none;text-align:center;width:100%}
 .in:focus{box-shadow:0 0 0 2px var(--ink)}
-.pill.ghost{background:transparent;color:var(--muted);padding:8px;margin:0;font-weight:500}
+.pill.ghost{background:transparent;color:var(--muted);padding:10px 18px;min-height:44px;margin:0;font-weight:500}
 .sheet .pill{margin-top:4px}
 #lb{width:min(300px,82vw);list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
 #lb li{display:flex;gap:12px;padding:6px 12px;border-radius:10px}
@@ -171,7 +171,7 @@ function newGame(){
   S={path:[{x:0,y:0}],pathSet:new Set([K(0,0)]),towers:[],tmap:new Map(),enemies:[],shells:[],fx:[],
      inv:{gun:4,burst:0,frost:0,long:0},owned:new Set(['gun']),sel:'gun',wave:1,lives:10,phase:'build',
      queue:[],spawnT:0,mods:{range:1,rate:1},drawLen:0,elig:new Set(),time:0,focus:null};
-  grow(12);recalcElig();fit(true);
+  grow(12);recalcElig();fit(true,40);
   $('over').hidden=true;$('choose').hidden=true;$('hint').style.opacity=1;ui();
 }
 function makeWave(w){
@@ -367,9 +367,9 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='
 /* ---------- camera & input ---------- */
 const toWorld=(sx,sy)=>({x:(sx-W/2)/cam.z+cam.x,y:(sy-H/2)/cam.z+cam.y});
 const toScreen=(x,y)=>({x:(x-cam.x)*cam.z+W/2,y:(y-cam.y)*cam.z+H/2});
-function fit(instant){
+function fit(instant,minZ=ZMIN){
   let x0=0,x1=0,y0=0,y1=0;for(const p of S.path){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
-  const pad=2.5,z=clamp(Math.min(W/(x1-x0+pad*2),(H-200)/(y1-y0+pad*2)),ZMIN,56);
+  const pad=2.5,z=clamp(Math.min(W/(x1-x0+pad*2),(H-200)/(y1-y0+pad*2)),minZ,56);
   const to={x:(x0+x1)/2,y:(y0+y1)/2,z};
   if(instant){Object.assign(cam,to);camAnim=null}else camAnim={from:{...cam},to,t:0};
 }
@@ -401,11 +401,19 @@ cv.addEventListener('pointercancel',e=>endPtr(e,true));
 cv.addEventListener('wheel',e=>{e.preventDefault();camAnim=null;const w=toWorld(e.clientX,e.clientY);
   cam.z=clamp(cam.z*Math.exp(-e.deltaY*.0015),ZMIN,ZMAX);cam.x=w.x-(e.clientX-W/2)/cam.z;cam.y=w.y-(e.clientY-H/2)/cam.z},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
+const TAP_PX=24,AIM_Z=30; // finger radius (px); below AIM_Z px/cell a tap zooms in instead of building
 function tap(sx,sy){
   if(S.phase==='choose'||S.phase==='over')return;
-  const w=toWorld(sx,sy),x=Math.round(w.x),y=Math.round(w.y),k=K(x,y);
-  if(S.tmap.has(k)){S.focus={t:S.tmap.get(k),until:S.time+1.6};return}
-  if(S.elig.has(k))place(x,y);
+  const w=toWorld(sx,sy);
+  if(cam.z<AIM_Z){const z=44;camAnim={from:{...cam},to:{x:w.x-(sx-W/2)/z,y:w.y-(sy-H/2)/z,z},t:0};return}
+  // nearest tower or build spot within a finger-sized radius
+  const r=Math.max(.5,TAP_PX/cam.z);let hit=null,bd=r;
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+    const x=Math.round(w.x)+dx,y=Math.round(w.y)+dy,k=K(x,y),d=Math.hypot(x-w.x,y-w.y);
+    if(d<=bd&&(S.tmap.has(k)||S.elig.has(k))){bd=d;hit={x,y,k}}}
+  if(!hit)return;
+  if(S.tmap.has(hit.k)){S.focus={t:S.tmap.get(hit.k),until:S.time+1.6};return}
+  place(hit.x,hit.y);
 }
 
 /* ---------- loop ---------- */
