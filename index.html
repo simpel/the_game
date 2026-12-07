@@ -606,8 +606,11 @@ function draw(){
   S.shownGoal+=(clamp((S.kills-S.goalFrom)/(S.goal-S.goalFrom),0,1)-S.shownGoal)*.15;
   const ready=!!S.offer,R=.68+(ready?.04*Math.sin(S.time*6):0);
   ctx.lineCap='round';ctx.lineWidth=.08;
-  ctx.strokeStyle=PAL.edge;ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.stroke();
-  ctx.strokeStyle=ready?'#5aa469':PAL.ink;ctx.beginPath();ctx.arc(0,0,R,-Math.PI/2,-Math.PI/2+Math.PI*2*(ready?1:S.shownGoal));ctx.stroke();
+  // border follows the depot's rounded-square contour, starting top-centre and filling clockwise
+  const h=R*.82,cr=.24,P=8*(h-cr)+2*Math.PI*cr,gf=ready?1:S.shownGoal;
+  const contour=()=>{ctx.beginPath();ctx.moveTo(0,-h);ctx.arcTo(h,-h,h,h,cr);ctx.arcTo(h,h,-h,h,cr);ctx.arcTo(-h,h,-h,-h,cr);ctx.arcTo(-h,-h,h,-h,cr);ctx.closePath()};
+  ctx.strokeStyle=PAL.edge;contour();ctx.stroke();
+  if(gf>0){ctx.strokeStyle=ready?'#5aa469':PAL.ink;ctx.setLineDash([gf*P,P+1]);contour();ctx.stroke();ctx.setLineDash([])}
   ctx.restore();
 
   // towers
