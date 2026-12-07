@@ -65,7 +65,8 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
   box-shadow:0 4px 16px rgba(60,50,40,.14);transition:transform .12s;animation:drop .35s cubic-bezier(.2,1.4,.4,1) backwards;min-height:52px}
 @keyframes drop{from{opacity:0;transform:translateY(-14px) scale(.96)}}
 .card:active{transform:scale(.96)}
-.card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}
+.card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}.card:nth-child(4){animation-delay:.15s}.card:nth-child(5){animation-delay:.2s}.card:nth-child(6){animation-delay:.25s}
+#shopCards .card{animation-delay:calc(var(--i,0) * .05s + .15s)}
 .card .ic{width:22px;display:grid;place-items:center}
 .card b{display:block;font-weight:600;font-size:14px;white-space:nowrap}
 .card small{display:block;color:var(--muted);font-size:11px;white-space:nowrap}
@@ -346,11 +347,11 @@ const Overlay={
   isOpen(id){return!$(id).hidden}};
 Overlay.init();
 function openOffer(){if(S.phase!=='play')return;closePop();renderShop();Overlay.open('offer');ui()}
-function renderShop(){$('pickSec').hidden=!S.offer;const box=$('shopCards');box.innerHTML='';
+function renderShop(anim=true){$('pickSec').hidden=!S.offer;const box=$('shopCards');box.innerHTML='';
   for(const t of ORDER){const T=TYPES[t],b=document.createElement('button');b.className='card';b.disabled=S.parts<T.cost;
     b.setAttribute('aria-label',`Buy ${T.name} for ${T.cost} coins`);
     b.innerHTML=`<span class="ic"><i class="sh ${T.shape}" style="background:${T.color}"></i></span><span><b>${T.name}</b><small>${T.desc}</small></span><span class="own">${S.inv[t]} in tray</span><span class="price">${T.cost}</span>`;
-    b.onclick=()=>{buyTower(t);renderShop()};box.appendChild(b)}}
+    b.style.setProperty('--i',ORDER.indexOf(t));if(!anim)b.style.animation='none';b.onclick=()=>{buyTower(t);renderShop(false)};box.appendChild(b)}}
 $('coinBtn').onclick=openOffer;$('offerLater').onclick=()=>{Overlay.close('offer');ui()};
 function gameOver(){
   S.phase='over';closePop();Overlay.close('offer');S.offer=null;best=Math.max(best,L());store.setItem('roadBest',best);
