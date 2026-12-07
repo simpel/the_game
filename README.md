@@ -8,7 +8,8 @@ npm run dev   # http://localhost:3000  (or: python3 -m http.server 3000)
 
 Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0.0.1:3000).
 
-- Drag towers from the tray onto the map; drag a placed tower to move it; tap it to upgrade or remove
+- Drag towers from the tray onto the map; drag a placed tower to move it; tap it to upgrade (reach, power or velocity) or remove
+- Tap the depot to upgrade it: walls (+4 lives), guard gun, slow field
 - Drag to pan, pinch / wheel to zoom, ‖ or P to pause
 - Enemies stream in continuously; filling the kill goal gives a power-up and grows the road
 - Score = road length
