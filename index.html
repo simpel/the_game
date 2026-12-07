@@ -25,10 +25,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tb.wiggle{animation:wiggle .4s}
 @keyframes wiggle{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 #tray{touch-action:none}
+.slot{display:flex;flex-direction:column;align-items:center;gap:8px}
+.buy{pointer-events:auto;position:relative;height:30px;min-width:54px;padding:0 8px;border:none;border-radius:15px;background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(60,50,40,.1);display:flex;align-items:center;justify-content:center;gap:5px}
+.buy::after{content:'';position:absolute;inset:-7px -4px}   /* 44px touch target */
+.buy .coin{min-width:16px;height:16px;font-size:9px}
+.buy:disabled{opacity:.4}
+.buy:active{transform:scale(.94)}
 .tb.empty{opacity:.35}
 .tb em{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:#fff;font-style:normal;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 6px}
 @keyframes breathe{50%{transform:scale(1.06)}}
-#hint{position:fixed;left:0;right:0;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 72px);text-align:center;pointer-events:none;transition:opacity .4s}
+#hint{position:fixed;left:0;right:0;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 112px);text-align:center;pointer-events:none;transition:opacity .4s}
 
 .sh{width:20px;height:20px;display:block}
 .sh.circle{border-radius:50%}
@@ -146,10 +152,10 @@ addEventListener('resize',resize);resize();
 
 const PAL={road:'#fbfaf7',edge:'#d9d0c1',ink:'#3a3a40',muted:'#a39a8f',dot:'#cdc3b2'};
 const TYPES={
-  gun:  {shape:'circle', color:'#e05a47',range:2.6,rate:1.6,dmg:1},
-  burst:{shape:'square', color:'#eea43a',range:2.2,rate:.55,dmg:1.4,area:1.1},
-  frost:{shape:'tri',    color:'#4a90b8',range:1.9,rate:.8, dmg:.2,slow:1.2},
-  long: {shape:'diamond',color:'#7a63a8',range:5,  rate:.35,dmg:5},
+  gun:  {shape:'circle', color:'#e05a47',range:2.6,rate:1.6,dmg:1,cost:2},
+  burst:{shape:'square', color:'#eea43a',range:2.2,rate:.55,dmg:1.4,area:1.1,cost:3},
+  frost:{shape:'tri',    color:'#4a90b8',range:1.9,rate:.8, dmg:.2,slow:1.2,cost:3},
+  long: {shape:'diamond',color:'#7a63a8',range:5,  rate:.35,dmg:5,cost:4},
 };
 const ORDER=['gun','burst','frost','long'];
 // three upgrade branches per tower; each up to BR_MAX; each costs one coin
@@ -259,21 +265,12 @@ function spawnTick(dt){
 }
 
 /* upgrades come from kill goals */
-const PERKS=[
-  {id:'gun',  w:3,tower:'gun',  n:3,label:'+3 Dot',  sub:'quick, single target'},
-  {id:'burst',w:2,tower:'burst',n:2,label:'+2 Burst',sub:'hits a cluster'},
-  {id:'frost',w:2,tower:'frost',n:2,label:'+2 Frost',sub:'slows everything near'},
-  {id:'long', w:2,tower:'long', n:1,label:'+1 Long', sub:'far reach, slow fire'},
-  {id:'range',w:1,label:'Reach +12%',sub:'all towers',icon:'ring',apply:()=>S.mods.range*=1.12},
-  {id:'rate', w:1,label:'Tempo +12%',sub:'all towers',icon:'tempo',apply:()=>S.mods.rate*=1.12},
-  {id:'parts',w:1,label:'+3 coins',  sub:'for upgrades',icon:'part',apply:()=>S.parts+=3},
-  {id:'life', w:1,label:'+3 lives',  sub:'patch the depot',icon:'dot',apply:()=>{S.lives+=3;S.maxLives=Math.max(S.maxLives,S.lives)}},
-];
-function pickPerks(){
-  const pool=PERKS.slice(),out=[];
-  while(out.length<3){let tot=pool.reduce((s,p)=>s+p.w,0),r=Math.random()*tot,i=0;while((r-=pool[i].w)>0)i++;out.push(pool.splice(i,1)[0])}
-  if(!out.some(p=>p.tower)){out[2]=PERKS[Math.random()*4|0]}
-  return out}
+// every goal offers the same three: reach, tempo or coins (coins buy towers and tower upgrades)
+const coinPerk=()=>4+Math.floor(S.tier/3);
+function pickPerks(){return[
+  {label:'Reach +12%',sub:'all towers',icon:'ring',apply:()=>S.mods.range*=1.12},
+  {label:'Tempo +12%',sub:'all towers',icon:'tempo',apply:()=>S.mods.rate*=1.12},
+  {label:`+${coinPerk()} coins`,sub:'buy towers & upgrades',icon:'part',n:coinPerk(),apply(){S.parts+=this.n}}]}
 function onKill(){
   S.kills++;
   while(S.kills>=S.goal&&S.phase==='play')goalReached();
@@ -291,7 +288,7 @@ function showOffer(){
     const b=document.createElement('button');b.className='card';
     const ic=p.tower?`<i class="sh ${TYPES[p.tower].shape}" style="background:${TYPES[p.tower].color}"></i>`
       :p.icon==='tempo'?`<svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="#3a3a40" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg>`
-      :p.icon==='part'?`<span class="coin" style="min-width:18px">3</span>`
+      :p.icon==='part'?`<span class="coin" style="min-width:20px;height:20px">${p.n}</span>`
       :`<i class="sh ${p.icon}" style="${p.icon==='dot'?'background:#3a3a40':''}"></i>`;
     b.innerHTML=`<span class="ic">${ic}</span><span><b>${p.label}</b><small>${p.sub}</small></span><span class="g">+${g} road</span>`;
     b.onclick=()=>choose(p,g);box.appendChild(b);
@@ -300,7 +297,7 @@ function showOffer(){
 }
 function choose(p,g){
   S.taken=(S.taken||0)+1;if(S.taken%10===0)S.queue.unshift('boss');
-  if(p.tower){S.inv[p.tower]+=p.n;S.owned.add(p.tower)}else p.apply();
+  p.apply();
   grow(g);recalcElig();
   best=Math.max(best,L());store.setItem('roadBest',best);
   S.offer=null;
@@ -630,15 +627,19 @@ function draw(){
 let lastUi='';
 function ui(){
   if(S.lenShown>L())S.lenShown=L(),$('len').textContent=L();$('best').textContent=Math.max(best,L());renderAcctBtn();
-  $('parts').innerHTML=S.parts?`<span class="coin">${S.parts}</span>upgrade coins`:'';
+  $('parts').innerHTML=`<span class="coin">${S.parts}</span>coins`;
   if(S.pick)renderPop();
   const tray=$('tray');
-  if(S.drag){for(const b of tray.children){const t=b.dataset.t,em=b.querySelector('em');b.classList.toggle('empty',!S.inv[t]);if(em)em.textContent=S.inv[t]}}
-  else{tray.innerHTML='';
-  for(const t of ORDER){if(!S.owned.has(t))continue;const T=TYPES[t],b=document.createElement('button');b.dataset.t=t;
-    b.className='tb'+(S.inv[t]?'':' empty');
+  const sig=ORDER.map(t=>S.inv[t]+':'+(S.parts>=TYPES[t].cost)).join();
+  if(S.drag){for(const sl of tray.children){const b=sl.querySelector('.tb'),t=b.dataset.t,em=b.querySelector('em');b.classList.toggle('empty',!S.inv[t]);if(em)em.textContent=S.inv[t]}}
+  else if(tray._sig!==sig){tray._sig=sig;tray.innerHTML='';
+  for(const t of ORDER){const T=TYPES[t],sl=document.createElement('div'),b=document.createElement('button');sl.className='slot';b.dataset.t=t;
+    b.className='tb'+(S.inv[t]?'':' empty');b.setAttribute('aria-label',T.name||t);
     b.innerHTML=`<i class="sh ${T.shape}" style="background:${T.color}"></i>`+(S.inv[t]?`<em>${S.inv[t]}</em>`:'');
-    b.addEventListener('pointerdown',e=>trayDown(e,t));tray.appendChild(b)}}
+    b.addEventListener('pointerdown',e=>trayDown(e,t));
+    const buy=document.createElement('button');buy.className='buy';buy.disabled=S.parts<T.cost;buy.setAttribute('aria-label',`Buy one for ${T.cost} coins`);
+    buy.innerHTML=`<svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 1v8M1 5h8"/></svg><span class="coin">${T.cost}</span>`;
+    buy.onclick=()=>buyTower(t);sl.append(b,buy);tray.appendChild(sl)}}
   $('pauseBtn').innerHTML=S.paused?'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M4 2l8 5-8 5z" fill="#3a3a40"/></svg>'
     :'<svg width="14" height="14" viewBox="0 0 14 14" fill="#3a3a40"><rect x="3" y="2" width="3" height="10" rx="1"/><rect x="8" y="2" width="3" height="10" rx="1"/></svg>';
   $('pauseBtn').classList.toggle('on',S.paused);
@@ -647,6 +648,7 @@ function ui(){
   else if(!S.towers.length&&S.phase==='play'){h.textContent='drag a tower onto the map';h.style.opacity=1}
   else h.style.opacity=0;
 }
+function buyTower(t){const c=TYPES[t].cost;if(S.phase!=='play'||S.parts<c)return;S.parts-=c;S.inv[t]++;S.owned.add(t);ui()}
 function togglePause(){if(S.phase!=='play')return;S.paused=!S.paused;ui()}
 $('pauseBtn').onclick=togglePause;
 /* drag from tray */
