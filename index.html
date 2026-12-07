@@ -741,7 +741,8 @@ const TAP_PX=24; // finger radius (px)
 function tap(sx,sy){
   if(S.phase==='choose'||S.phase==='over')return;
   const w=toWorld(sx,sy);if(S.pick){closePop();return}
-  if(!S.edit){enterEdit(w);return}           // overview: a tap zooms in there and starts editing
+  if(!S.edit){if(editable(w,Math.max(1,TAP_PX/cam.z)))enterEdit(w);return}   // overview: tap on the road/build area zooms in there to edit
+  if(!editable(w,Math.max(.6,TAP_PX/cam.z))){overview();return}               // edit: tap on empty ground zooms back out
   if(S.mode!=='del'&&Math.hypot(w.x,w.y)<=Math.max(.6,TAP_PX/cam.z)&&!S.tmap.has(K(Math.round(w.x),Math.round(w.y)))){openPop(S.base);return}
   // nearest tower or build spot within a finger-sized radius
   const r=Math.max(.5,TAP_PX/cam.z);let hit=null,bd=r;
@@ -752,6 +753,11 @@ function tap(sx,sy){
     if(S.mode==='del'){S.pick=t;pickUp();S.fx.push({k:'ring',x:t.x,y:t.y,r0:.4,r1:.1,c:'#e05a47',t:0,life:.3})}
     else openPop(t)}
 }
+// editable = a build spot, tower, road cell or the depot within r cells of w
+function editable(w,r){const R=Math.ceil(r);
+  for(let dx=-R;dx<=R;dx++)for(let dy=-R;dy<=R;dy++){const x=Math.round(w.x)+dx,y=Math.round(w.y)+dy,k=K(x,y);
+    if(Math.hypot(x-w.x,y-w.y)<=r&&(S.elig.has(k)||S.tmap.has(k)||S.pathSet.has(k)))return true}
+  return false}
 function towerAt(sx,sy){const w=toWorld(sx,sy),r=Math.max(.5,TAP_PX/cam.z);let hit=null,bd=r;
   for(const t of S.towers){const d=Math.hypot(t.x-w.x,t.y-w.y);if(d<=bd){bd=d;hit=t}}return hit}
 
