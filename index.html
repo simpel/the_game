@@ -110,7 +110,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 
 <div id="pop" hidden><div style="display:flex;gap:6px"><span id="brs" style="display:flex;gap:6px"></span>
-  <button class="pb" id="pickBtn" aria-label="Remove tower (back to tray)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#3a3a40" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg><b>remove</b><span class="coin" id="refund"></span></button></div>
+  <button class="pb" id="pickBtn" aria-label="Remove tower (back to tray)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#3a3a40" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg><b>remove</b></button></div>
 </div>
 <div id="banner"><b id="bannerT"></b><span class="lbl" id="bannerS"></span></div>
 <div id="hint" class="lbl">drag a tower onto the map</div>
@@ -150,8 +150,8 @@ const TYPES={
   long: {shape:'diamond',color:'#7a63a8',range:5,  rate:.35,dmg:5},
 };
 const ORDER=['gun','burst','frost','long'];
-// three upgrade branches per tower; each up to BR_MAX; the n-th upgrade on a tower costs n◆
-const BRANCH=['reach','power','speed'],DEPOT_BR=['walls','guard','field'],BR_MAX=3,upCost=t=>t.lv;
+// three upgrade branches per tower; each up to BR_MAX; each costs one coin
+const BRANCH=['reach','power','speed'],DEPOT_BR=['walls','guard','field'],BR_MAX=3,upCost=t=>1;   // every upgrade costs one coin
 // [name, what the next level gives (first level, later levels)]
 const BR_TXT={reach:['Reach','+16% range'],power:['Power','+55% dmg'],speed:['Velocity','+30% rate'],
   walls:['Walls','+4 lives'],guard:['Gun',['+gun','+gun power']],field:['Slow',['slow zone','+zone size']]};
@@ -264,7 +264,7 @@ const PERKS=[
   {id:'long', w:2,tower:'long', n:1,label:'+1 Long', sub:'far reach, slow fire'},
   {id:'range',w:1,label:'Reach +12%',sub:'all towers',icon:'ring',apply:()=>S.mods.range*=1.12},
   {id:'rate', w:1,label:'Tempo +12%',sub:'all towers',icon:'tempo',apply:()=>S.mods.rate*=1.12},
-  {id:'parts',w:1,label:'+3 parts',  sub:'for tower upgrades',icon:'part',apply:()=>S.parts+=3},
+  {id:'parts',w:1,label:'+3 coins',  sub:'for upgrades',icon:'part',apply:()=>S.parts+=3},
   {id:'life', w:1,label:'+3 lives',  sub:'patch the depot',icon:'dot',apply:()=>{S.lives+=3;S.maxLives=Math.max(S.maxLives,S.lives)}},
 ];
 function pickPerks(){
@@ -289,7 +289,7 @@ function showOffer(){
     const b=document.createElement('button');b.className='card';
     const ic=p.tower?`<i class="sh ${TYPES[p.tower].shape}" style="background:${TYPES[p.tower].color}"></i>`
       :p.icon==='tempo'?`<svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="#3a3a40" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l5 5-5 5M12 3l5 5-5 5"/></svg>`
-      :p.icon==='part'?`<i class="sh diamond" style="background:#3a3a40;width:16px;height:16px"></i>`
+      :p.icon==='part'?`<span class="coin" style="min-width:18px">3</span>`
       :`<i class="sh ${p.icon}" style="${p.icon==='dot'?'background:#3a3a40':''}"></i>`;
     b.innerHTML=`<span class="ic">${ic}</span><span><b>${p.label}</b><small>${p.sub}</small></span><span class="g">+${g} road</span>`;
     b.onclick=()=>choose(p,g);box.appendChild(b);
@@ -330,9 +330,11 @@ function renderPop(){
   const box=$('brs');box.innerHTML='';
   for(const b of brs){const n=t.up[b],el=document.createElement('button');el.className='pb br';el.setAttribute('aria-label','Upgrade '+BR_ICON[b][0]);
     const tx=BR_TXT[b],fx=Array.isArray(tx[1])?tx[1][n?1:0]:tx[1];
-    el.innerHTML=BR_ICON[b][1]+(n>=BR_MAX?'<b>max</b>':`<b>${fx}</b><span class="coin${S.parts<c?' no':''}" aria-label="costs ${c} parts">${c}</span>`);
+    el.innerHTML=BR_ICON[b][1]+(n>=BR_MAX?'<b>max</b>':`<b>${fx}</b>`);
+    const f=n/BR_MAX*100;   // border fills clockwise with this branch's level; full = maxed
+    el.style.cssText=`border:2.5px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(var(--ink) 0 ${f}%,var(--edge) ${f}% 100%) border-box`;
     el.disabled=n>=BR_MAX||S.parts<c;el.onclick=()=>upgrade(b);box.appendChild(el)}
-  $('pickBtn').hidden=!!t.depot;{const r=Math.floor(t.spent/2),el=$('refund');el.hidden=!r;el.textContent='+'+r;el.setAttribute('aria-label','gives back '+r+' parts')}$('pop').hidden=false;
+  $('pickBtn').hidden=!!t.depot;$('pop').hidden=false;
 }
 function upgrade(b){const t=S.pick;if(!t||t.up[b]>=BR_MAX||S.parts<upCost(t))return;
   S.parts-=upCost(t);t.spent+=upCost(t);t.up[b]++;t.lv++;t.born=S.time;
@@ -466,7 +468,7 @@ function update(dt){
   for(const e of S.enemies)if(e.hp<=0&&!e.gone&&!e.popped){e.popped=1;const E=ENEMY[e.t];
     S.fx.push({k:'pop',x:e.x,y:e.y,c:E.c,t:0,life:.35});
     for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2,v=1.2+Math.random()*1.6;S.fx.push({k:'shard',x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,rot:a,c:E.c,s:.05+Math.random()*.05*E.size,t:0,life:.45+Math.random()*.25})}
-    if(e.t==='boss'){S.parts+=5;S.kills+=4;banner('Boss down','+5 ◆');for(let i=0;i<3;i++)S.fx.push({k:'ring',x:e.x,y:e.y,r0:.3,r1:1.5+i*.7,c:E.c,t:-i*.12,life:.7})}
+    if(e.t==='boss'){S.parts+=5;S.kills+=4;banner('Boss down','+5 coins');for(let i=0;i<3;i++)S.fx.push({k:'ring',x:e.x,y:e.y,r0:.3,r1:1.5+i*.7,c:E.c,t:-i*.12,life:.7})}
     if(E.split)for(let i=0;i<E.split;i++){const m=spawn('mini',e.max*.28,e.d,.15);if(e.route){m.route=e.route;m.rs=Math.max(0,e.rs-(i?.25:0))}else m.d=Math.min(L(),e.d+(i?.25:0));enemyPos(m)}
     if(S.phase==='play')onKill()}
   S.enemies=S.enemies.filter(e=>e.hp>0);
@@ -565,6 +567,31 @@ function draw(){
   // spawn
   const sp=posAt(S.drawLen),pulse=.5+.5*Math.sin(S.time*3);
   ctx.beginPath();ctx.arc(sp.x,sp.y,.22+pulse*.06,0,Math.PI*2);ctx.lineWidth=.06;ctx.strokeStyle=PAL.muted;ctx.stroke();
+  // range: picked tower, recently placed tower, or drag ghost
+  const rangeRing=(x,y,R,c,a=1)=>{ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.fillStyle=c+'14';ctx.fill();
+    ctx.setLineDash([.12,.12]);ctx.lineWidth=.04;ctx.strokeStyle=c+'88';ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1};
+  if(S.pick&&S.pick.depot){if(S.base.up.guard)rangeRing(0,0,baseStats().gR,PAL.ink)}
+  else if(S.pick)rangeRing(S.pick.x,S.pick.y,stats(S.pick).range,TYPES[S.pick.type].color);
+  else if(S.focus&&S.time<S.focus.until){const t=S.focus.t;rangeRing(t.x,t.y,stats(t).range,TYPES[t.type].color,Math.min(1,(S.focus.until-S.time)*2))}
+  const D=S.drag&&S.drag.moving?S.drag:null;
+  if(D&&D.cell)rangeRing(D.cell.x,D.cell.y,stats(D.from||{type:D.type,lv:1}).range,TYPES[D.type].color);
+  // ground → shots & effects → enemies → depot → towers: shots start under their tower and land under their target
+  // bullets
+  ctx.lineCap='round';
+  for(const b of S.bullets){ctx.strokeStyle=b.c;ctx.lineWidth=.07;ctx.beginPath();ctx.moveTo(b.px,b.py);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.fillStyle=b.c;ctx.beginPath();ctx.arc(b.x,b.y,.05,0,Math.PI*2);ctx.fill()}
+  // shells
+  for(const s of S.shells){const k=s.t/s.dur,x=s.x0+(s.x1-s.x0)*k,y=s.y0+(s.y1-s.y0)*k-Math.sin(k*Math.PI)*.6;
+    ctx.fillStyle=s.c;ctx.beginPath();ctx.arc(x,y,.09,0,Math.PI*2);ctx.fill()}
+  // fx
+  for(const f of S.fx){if(f.t<0)continue;const k=f.t/f.life;ctx.globalAlpha=1-k;
+    if(f.k==='line'){ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.lineWidth=f.w;ctx.strokeStyle=f.c;ctx.stroke()}
+    else if(f.k==='ring'){ctx.beginPath();ctx.arc(f.x,f.y,f.r0+(f.r1-f.r0)*(1-Math.pow(1-k,2)),0,Math.PI*2);ctx.lineWidth=.05;ctx.strokeStyle=f.c;ctx.stroke()}
+    else if(f.k==='shard'){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.fillStyle=f.c;ctx.fillRect(-f.s,-f.s*.6,f.s*2,f.s*1.2);ctx.restore()}
+    else{ctx.beginPath();ctx.arc(f.x,f.y,.12+k*.35,0,Math.PI*2);ctx.lineWidth=.06*(1-k);ctx.strokeStyle=f.c;ctx.stroke()}
+    ctx.globalAlpha=1}
+  // enemies
+  for(const e of S.enemies)if(inView(e.x,e.y))drawEnemy(e);
   // depot
   if(S.base.up.field){const fR=baseStats().fR;ctx.beginPath();ctx.arc(0,0,fR,0,Math.PI*2);ctx.fillStyle='rgba(74,144,184,.06)';ctx.fill();
     ctx.setLineDash([.12,.12]);ctx.lineDashOffset=-S.time*.3;ctx.lineWidth=.03;ctx.strokeStyle='rgba(74,144,184,.4)';ctx.stroke();ctx.setLineDash([])}
@@ -583,33 +610,9 @@ function draw(){
   ctx.strokeStyle=ready?'#5aa469':PAL.ink;ctx.beginPath();ctx.arc(0,0,R,-Math.PI/2,-Math.PI/2+Math.PI*2*(ready?1:S.shownGoal));ctx.stroke();
   ctx.restore();
 
-  // range: picked tower, recently placed tower, or drag ghost
-  const rangeRing=(x,y,R,c,a=1)=>{ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.fillStyle=c+'14';ctx.fill();
-    ctx.setLineDash([.12,.12]);ctx.lineWidth=.04;ctx.strokeStyle=c+'88';ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1};
-  if(S.pick&&S.pick.depot){if(S.base.up.guard)rangeRing(0,0,baseStats().gR,PAL.ink)}
-  else if(S.pick)rangeRing(S.pick.x,S.pick.y,stats(S.pick).range,TYPES[S.pick.type].color);
-  else if(S.focus&&S.time<S.focus.until){const t=S.focus.t;rangeRing(t.x,t.y,stats(t).range,TYPES[t.type].color,Math.min(1,(S.focus.until-S.time)*2))}
-  const D=S.drag&&S.drag.moving?S.drag:null;
-  if(D&&D.cell)rangeRing(D.cell.x,D.cell.y,stats(D.from||{type:D.type,lv:1}).range,TYPES[D.type].color);
   // towers
   for(const t of S.towers){if(!inView(t.x,t.y)||(D&&D.from===t))continue;drawTower(t)}
   if(D){ctx.globalAlpha=D.cell?.85:.4;drawTower({type:D.type,x:D.cell?D.cell.x:D.wx,y:D.cell?D.cell.y:D.wy,lv:D.from?D.from.lv:1,cd:0,kick:0,ang:-Math.PI/2,born:-9});ctx.globalAlpha=1}
-  // enemies
-  for(const e of S.enemies)if(inView(e.x,e.y))drawEnemy(e);
-  // bullets
-  ctx.lineCap='round';
-  for(const b of S.bullets){ctx.strokeStyle=b.c;ctx.lineWidth=.07;ctx.beginPath();ctx.moveTo(b.px,b.py);ctx.lineTo(b.x,b.y);ctx.stroke();
-    ctx.fillStyle=b.c;ctx.beginPath();ctx.arc(b.x,b.y,.05,0,Math.PI*2);ctx.fill()}
-  // shells
-  for(const s of S.shells){const k=s.t/s.dur,x=s.x0+(s.x1-s.x0)*k,y=s.y0+(s.y1-s.y0)*k-Math.sin(k*Math.PI)*.6;
-    ctx.fillStyle=s.c;ctx.beginPath();ctx.arc(x,y,.09,0,Math.PI*2);ctx.fill()}
-  // fx
-  for(const f of S.fx){if(f.t<0)continue;const k=f.t/f.life;ctx.globalAlpha=1-k;
-    if(f.k==='line'){ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.lineWidth=f.w;ctx.strokeStyle=f.c;ctx.stroke()}
-    else if(f.k==='ring'){ctx.beginPath();ctx.arc(f.x,f.y,f.r0+(f.r1-f.r0)*(1-Math.pow(1-k,2)),0,Math.PI*2);ctx.lineWidth=.05;ctx.strokeStyle=f.c;ctx.stroke()}
-    else if(f.k==='shard'){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.fillStyle=f.c;ctx.fillRect(-f.s,-f.s*.6,f.s*2,f.s*1.2);ctx.restore()}
-    else{ctx.beginPath();ctx.arc(f.x,f.y,.12+k*.35,0,Math.PI*2);ctx.lineWidth=.06*(1-k);ctx.strokeStyle=f.c;ctx.stroke()}
-    ctx.globalAlpha=1}
   if(S.pick){const p=toScreen(S.pick.x,S.pick.y),el=$('pop'),w=el.offsetWidth/2;
     el.style.left=clamp(p.x,w+8,W-w-8)+'px';el.style.top=Math.max(el.offsetHeight+20,p.y-.45*cam.z)+'px'}
 }
@@ -618,7 +621,7 @@ function draw(){
 let lastUi='';
 function ui(){
   if(S.lenShown>L())S.lenShown=L(),$('len').textContent=L();$('best').textContent=Math.max(best,L());renderAcctBtn();
-  $('parts').innerHTML=S.parts?`<i class="sh diamond" style="background:#3a3a40;width:9px;height:9px"></i>${S.parts} parts`:'';
+  $('parts').innerHTML=S.parts?`<span class="coin">${S.parts}</span>upgrade coins`:'';
   if(S.pick)renderPop();
   const tray=$('tray');
   if(S.drag){for(const b of tray.children){const t=b.dataset.t,em=b.querySelector('em');b.classList.toggle('empty',!S.inv[t]);if(em)em.textContent=S.inv[t]}}
