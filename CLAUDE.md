@@ -4,7 +4,7 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 
 ## Commands
 
-- `pnpm install` — pnpm is the package manager (`node_modules/.pnpm`). `package-lock.json` is stale.
+- `pnpm install` — pnpm is the package manager (`pnpm-lock.yaml`).
 - `pnpm dev` — Vite on http://localhost:3000 (strict port; only one dev server per project).
 - `pnpm typecheck` — `tsc -p .` (TypeScript 7, no emit).
 - `pnpm build` — typecheck, then `vite build` → `dist/`.
