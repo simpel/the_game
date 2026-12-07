@@ -1,0 +1,71 @@
+// Dev menu: spawn any enemy, coins, goals. For profiles with role 'dev' and on localhost.
+// A run that used it is not posted to the leaderboard.
+import { emit } from '../core/events';
+import { S } from '../core/state';
+import type { EnemyType } from '../core/types';
+import { ENEMIES } from '../enemies';
+import { spawnAtEntry } from '../enemies/spawn';
+import { onKill } from '../sim/progression';
+import { $ } from './dom';
+
+let allowedByProfile = false;
+export const setDevRole = (isDev: boolean): void => void (allowedByProfile = isDev);
+export const devAllowed = (): boolean => allowedByProfile || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+
+function act(fn: () => void): void {
+  if (S.phase !== 'play') return;
+  S.devUsed = true;
+  fn();
+  emit('changed');
+}
+
+function spawn(type: EnemyType): void {
+  act(() => {
+    if (type === 'swarm') S.queue.push('swarm', 'swarm', 'swarm');
+    spawnAtEntry(type);
+  });
+}
+
+function render(): void {
+  const bar = $('devBar');
+  bar.innerHTML = '<span class="lbl">spawn</span>';
+  for (const def of Object.values(ENEMIES)) {
+    if (def.type === 'mini') continue;
+    const b = document.createElement('button');
+    b.innerHTML = `<i style="background:${def.color}"></i>${def.type}`;
+    b.onclick = () => spawn(def.type);
+    bar.appendChild(b);
+  }
+  bar.insertAdjacentHTML('beforeend', '<span class="lbl">game</span>');
+  const button = (label: string, fn: () => void) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = () => act(fn);
+    bar.appendChild(b);
+  };
+  button('+10 coins', () => (S.coins += 10));
+  button('goal', () => {
+    S.kills = S.goal - 1;
+    onKill();
+  });
+  button('+5 lives', () => {
+    S.lives += 5;
+    S.maxLives = Math.max(S.maxLives, S.lives);
+  });
+  button('clear', () => S.enemies.forEach((e) => (e.hp = 0)));
+}
+
+export function toggleDev(): void {
+  const on = $('devBar').hidden;
+  if (on) render();
+  $('devBar').hidden = !on;
+  document.body.classList.toggle('dev', on);
+  $('devBtn').classList.toggle('on', on);
+}
+
+export function refreshDevButton(): void {
+  $('devBtn').hidden = !devAllowed();
+  if (!devAllowed() && !$('devBar').hidden) toggleDev();
+}
+
+$('devBtn').onclick = toggleDev;

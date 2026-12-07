@@ -1,0 +1,27 @@
+// One simulation step. No DOM here: the UI follows through events (core/events.ts).
+import { S, roadLength } from '../core/state';
+import { clearDead, tickEnemies } from '../enemies/lifecycle';
+import { spawnEnemy, tickSpawning } from '../enemies/spawn';
+import { abandonIdleDig } from '../enemies/digger/tunnels';
+import { tickCombat } from './combat';
+import { tickEffects } from './effects';
+
+/** Things that animate even while the game is frozen (road drawing out, effects fading). */
+export function tickAlways(dt: number): void {
+  const L = roadLength();
+  S.drawnLength = Math.min(L, S.drawnLength + dt * Math.max(8, (L - S.drawnLength) * 3));
+  tickEffects(dt);
+}
+
+export function step(dt: number): void {
+  S.time += dt;
+  S.depotHit = Math.max(0, S.depotHit - dt * 3);
+  if (S.phase === 'play') tickSpawning(dt);
+  if (S.activeDig?.done) S.activeDig = null;
+  abandonIdleDig();
+  tickEnemies(dt);
+  if (S.phase === 'play') tickCombat(dt);
+  clearDead();
+}
+
+export { spawnEnemy };

@@ -1,0 +1,162 @@
+// Shared data shapes. Everything the simulation keeps lives in `State` (see core/state.ts).
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export type TowerType = 'gun' | 'burst' | 'frost' | 'long' | 'quake';
+export type TowerBranch = 'reach' | 'power' | 'speed';
+export type DepotBranch = 'walls' | 'guard' | 'field';
+export type Branch = TowerBranch | DepotBranch;
+
+export type EnemyType =
+  | 'grunt' | 'fast' | 'swarm' | 'armor' | 'tank' | 'split' | 'mend' | 'mini' | 'boss' | 'gunner' | 'digger';
+
+/** An upgrade in progress: the tower holds fire until `left` reaches 0. */
+export interface UpgradeJob {
+  branch: Branch;
+  left: number;
+  duration: number;
+}
+
+export interface Tower {
+  kind: 'tower';
+  type: TowerType;
+  x: number;
+  y: number;
+  cooldown: number;
+  cooldownMax: number;
+  kick: number; // recoil, 1 right after a shot, decays to 0
+  level: number;
+  upgrades: Record<TowerBranch, number>;
+  spent: number; // coins put into upgrades (half comes back when removed)
+  angle: number;
+  born: number; // S.time when placed / last upgraded (pop-in animation)
+  job: UpgradeJob | null;
+  jam: number; // seconds left jammed by a gunner
+}
+
+export interface Depot {
+  kind: 'depot';
+  x: 0;
+  y: 0;
+  level: number;
+  spent: number;
+  upgrades: Record<DepotBranch, number>;
+  cooldown: number;
+  born: number;
+  job: UpgradeJob | null;
+}
+
+export type Upgradable = Tower | Depot;
+
+/**
+ * A digger tunnel joining road index `entry` (upstream) to road index `exit` (closer to the depot).
+ * `points` = [road[entry], ...cells, road[exit]]; the first `dug` cells are open.
+ */
+export interface Tunnel {
+  entry: number;
+  exit: number;
+  cells: Point[];
+  points: Point[];
+  dug: number;
+  progress: number; // fraction of the next cell dug
+  done: boolean;
+  born: number;
+  lastWorked?: number;
+  takenCount: number; // enemies alternate between tunnel and road
+}
+
+export interface Enemy {
+  type: EnemyType;
+  hp: number;
+  maxHp: number;
+  /** Position along the road, in cells from the depot (falls as the enemy advances). */
+  dist: number;
+  tunnel: Tunnel | null;
+  tunnelPos: number; // position along tunnel.points while in a tunnel
+  remaining: number; // cells left to the depot, whichever way it goes
+  speed: number;
+  slow: number; // seconds left slowed
+  x: number;
+  y: number;
+  angle: number;
+  age: number;
+  flash: number;
+  armor: number;
+  regen: number;
+  digging: boolean;
+  gone: boolean; // reached the depot (no death effects)
+  popped: boolean; // death effects done
+  tunnelChoice: Map<Tunnel, boolean>;
+  shootCooldown?: number;
+  aim?: number;
+}
+
+export type Effect =
+  | { kind: 'ring'; x: number; y: number; r0: number; r1: number; color: string; t: number; life: number }
+  | { kind: 'shard'; x: number; y: number; vx: number; vy: number; rot: number; color: string; size: number; t: number; life: number }
+  | { kind: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; width: number; t: number; life: number }
+  | { kind: 'pop'; x: number; y: number; color: string; t: number; life: number };
+
+/** A straight shot. Enemy gunners fire jam shots at towers. */
+export type Bullet = {
+  x: number;
+  y: number;
+  px: number;
+  py: number;
+  speed: number;
+  color: string;
+  done: boolean;
+} & ({ target: Enemy; damage: number } | { target: Tower; jam: number });
+
+/** A lobbed burst shell: lands after `duration` and hurts everything within `area`. */
+export interface Shell {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  t: number;
+  duration: number;
+  damage: number;
+  area: number;
+  color: string;
+  done: boolean;
+}
+
+export interface Perk {
+  label: string;
+  sub: string;
+  icon: 'ring' | 'tempo' | 'coins';
+  coins?: number;
+  apply(): void;
+}
+
+export interface Offer {
+  roadGain: number;
+  perks: Perk[];
+}
+
+export type TerrainKind = 'lake' | 'mtn';
+/** One half-cell terrain sample: kind and level (1..3), or 0 for open ground. */
+export type TerrainSample = { kind: TerrainKind; level: number } | 0;
+export interface Disc {
+  x: number;
+  y: number;
+  r: number;
+}
+export interface TerrainObject {
+  kind: TerrainKind;
+  discs: Disc[];
+  outlines?: Point[][][]; // per level, closed loops (cached)
+}
+
+/** Where towers may go. Set-like so drag code can temporarily allow a tower's own cell. */
+export interface BuildSpots {
+  extra: Set<string>;
+  ok(x: number, y: number): boolean;
+  has(key: string): boolean;
+  add(key: string): void;
+  delete(key: string): void;
+}

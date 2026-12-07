@@ -1,0 +1,13 @@
+// Tower registry: one folder per tower type, each exporting its TowerDef.
+import type { TowerType } from '../core/types';
+import { burst } from './burst';
+import { frost } from './frost';
+import { gun } from './gun';
+import { long } from './long';
+import { quake } from './quake';
+import type { TowerDef } from './types';
+
+export const TOWERS: Record<TowerType, TowerDef> = { gun, burst, frost, long, quake };
+
+/** Shop and tray order. */
+export const TOWER_ORDER: TowerType[] = ['gun', 'burst', 'frost', 'long', 'quake'];

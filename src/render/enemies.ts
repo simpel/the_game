@@ -1,0 +1,65 @@
+import { S } from '../core/state';
+import type { Enemy } from '../core/types';
+import { clamp } from '../core/util';
+import { ENEMIES } from '../enemies';
+import { TOWERS } from '../towers';
+import { ctx } from './canvas';
+
+const easeBack = (k: number) => 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);
+
+/**
+ * Health is how much of the body is still solid: it erodes from the rear, and the body shrinks a little.
+ * The body turns with `e.angle`, which eases round every corner (see enemies/movement.ts).
+ */
+export function drawEnemy(e: Enemy): void {
+  const def = ENEMIES[e.type];
+  const health = clamp(e.hp / e.maxHp, 0, 1);
+  // pop in, except at the road's end where they slide out from under it instead
+  const grow = e.age < 0.3 && !(e.dist > S.road.length - 2 && !e.tunnel) ? easeBack(e.age / 0.3) : 1;
+  const scale = def.size * grow * (0.82 + 0.18 * health);
+  const wobble = e.flash * 0.12;
+
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  ctx.rotate(e.angle + Math.sin(e.age * 40) * wobble + (def.spin?.(e) ?? 0));
+  ctx.scale(scale * (1 + wobble), scale * (1 - wobble * 0.6));
+
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = def.color;
+  def.shape(ctx);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0.3 - 0.6 * health, -0.4, 0.6 * health + 0.01, 0.8);
+  ctx.clip();
+  ctx.fillStyle = def.color;
+  def.shape(ctx);
+  ctx.fill();
+  ctx.restore();
+
+  def.decorate?.(ctx, e);
+  if (def.armor) {
+    ctx.lineWidth = 0.05;
+    ctx.strokeStyle = '#2f3d45';
+    def.shape(ctx);
+    ctx.stroke();
+  }
+  if (e.flash > 0) {
+    ctx.globalAlpha = e.flash * 0.75;
+    ctx.fillStyle = '#fff';
+    def.shape(ctx);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  if (e.slow > 0) {
+    ctx.lineWidth = 0.045;
+    ctx.strokeStyle = TOWERS.frost.color;
+    def.shape(ctx);
+    ctx.stroke();
+  }
+  ctx.restore();
+  def.drawOver?.(ctx, e);
+}
+

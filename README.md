@@ -3,13 +3,13 @@
 Minimal tower defense.
 
 ```sh
-npm install
-npm run dev     # Vite, http://localhost:3000
-npm run build   # -> dist/
+pnpm install
+pnpm dev         # Vite, http://localhost:3000
+pnpm build     # -> dist/
 ```
 
-- Stack: Vite, `@supabase/supabase-js`, GSAP (UI motion only, `src/motion.js`; canvas animates on the game clock). No CDN.
-- Code: `src/game.js` (game), `src/motion.js` (DOM animations), `src/style.css`.
+- Stack: Vite, TypeScript, `@supabase/supabase-js`, GSAP (UI motion only, `src/ui/motion.ts`; canvas animates on the game clock). No CDN.
+- Code: `src/` by concern: `core` (state, types, events), `world` (road, terrain), `towers/<type>/`, `enemies/<type>/`, `sim`, `render`, `ui`, `input`, `online`, `app`. See `src/CLAUDE.md`.
 
 Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0.0.1:3000).
 
@@ -21,13 +21,15 @@ Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0
 - Drag to pan, pinch / wheel to zoom, ‖ or P to pause
 - Enemies stream in continuously; filling the kill goal gives a power-up and grows the road
 - Diggers tunnel a new shortcut whenever none is being dug, steering around tower coverage toward the depot
+- Quake towers cave in tunnels within range and hit diggers hard
+- Lakes and mountains: the road goes round both, diggers tunnel through mountains, nothing crosses a lake
 - Gunners shoot nearby towers and jam them for a moment
 - Upgrades take a few seconds (ring around the tower); the tower holds fire meanwhile
 - Score = road length
 
 ## Online (Supabase)
 
-- Project `frlbhtyapcqzmfqdrumu`. Client config: `SB_URL` / `SB_KEY` in `src/game.js` (publishable key; RLS enforces access).
+- Project `frlbhtyapcqzmfqdrumu`. Client config: `SB_URL` / `SB_KEY` in `src/online/client.ts` (publishable key; RLS enforces access).
 - Schema: `supabase/migrations/` (`profiles` incl. `role`, `runs`, triggers). Idempotent.
 - Dev menu (spawn any enemy, coins, goal, lives, clear): shown on localhost and for profiles with `role = 'dev'` — `update public.profiles set role = 'dev' where id = '<user id>';`. Runs that used it are not posted.
 - Auth: email magic link. Add the hosted URL to Auth → URL Configuration → Redirect URLs.
