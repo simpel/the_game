@@ -18,7 +18,7 @@ Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0
 - Drag towers from the tray onto the map; drag a placed tower to move it; tap it to upgrade (reach, power or velocity) or remove
 - Tap the depot to upgrade it: walls (+4 lives), guard gun, slow field
 - The map starts zoomed out; tap near the road to zoom in and edit, tap empty ground to zoom back out. A toggle slides in on the right: build (+) or delete (bin: tap a tower to remove it). The corner button zooms back out
-- Drag to pan, pinch / wheel to zoom, ‖ or P to pause
+- Drag to pan, pinch / wheel to zoom, ‖ or P to pause, speaker button or M to mute
 - Enemies stream in continuously; filling the kill goal gives a power-up and grows the road
 - Diggers tunnel a new shortcut whenever none is being dug, steering around tower coverage toward the depot
 - Quake towers cave in tunnels within range and hit diggers hard

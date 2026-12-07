@@ -1,4 +1,5 @@
 import { PALETTE } from '../config/palette';
+import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Enemy } from '../core/types';
 import { hurt } from '../enemies/damage';
@@ -20,6 +21,7 @@ function tickDepot(dt: number): void {
       if (e.hp > 0 && Math.hypot(e.x, e.y) < st.guardRange && (!target || e.remaining < target.remaining)) target = e;
     if (target) {
       d.cooldown = 1 / st.guardRate;
+      emit('fire', 'guard');
       const a = Math.atan2(target.y, target.x);
       S.bullets.push({
         x: Math.cos(a) * 0.45, y: Math.sin(a) * 0.45, px: 0, py: 0, speed: 16, color: PALETTE.ink, done: false,
@@ -41,7 +43,9 @@ function tickTowers(dt: number): void {
       t.jam -= dt; // hit by a gunner: jammed for a moment
       continue;
     }
+    const before = t.cooldown;
     TOWERS[t.type].act(t, towerStats(t), dt);
+    if (t.cooldown > before) emit('fire', t.type); // every tower resets its cooldown when it fires
   }
 }
 
@@ -52,6 +56,7 @@ function tickShells(dt: number): void {
     s.done = true;
     for (const e of S.enemies) if (e.hp > 0 && Math.hypot(e.x - s.x1, e.y - s.y1) < s.area) hurt(e, s.damage);
     ring(s.x1, s.y1, 0.15, s.area, s.color, 0.35);
+    emit('impact');
   }
   S.shells = S.shells.filter((s) => !s.done);
 }
@@ -75,6 +80,7 @@ function tickBullets(dt: number): void {
     if ('jam' in b) {
       if (S.towers.includes(b.target)) {
         b.target.jam = Math.max(b.target.jam, b.jam);
+        emit('jammed');
         spark(tx, ty, b.color);
       }
     } else if (b.target.hp > 0) {

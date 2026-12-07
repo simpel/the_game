@@ -45,6 +45,7 @@ export function clearDead(): void {
     S.effects.push({ kind: 'pop', x: e.x, y: e.y, color: def.color, t: 0, life: 0.35 });
     shards(e.x, e.y, def.color, 6, def.size);
     def.onDeath?.(e);
+    emit('kill', e.type);
     if (S.phase === 'play') onKill();
   }
   S.enemies = S.enemies.filter((e) => e.hp > 0);

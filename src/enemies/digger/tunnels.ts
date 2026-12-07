@@ -195,6 +195,7 @@ export function collapseTunnelsNear(x: number, y: number, range: number): boolea
     const open = tunnel.done ? tunnel.cells.length : tunnel.dug;
     const first = tunnel.cells.slice(0, open).findIndex((c) => Math.hypot(c.x - x, c.y - y) <= range);
     if (first < 0) continue;
+    if (!caved) emit('caveIn');
     caved = true;
     const mid = tunnel.cells[first];
     ring(mid.x, mid.y, 0.2, 1.2, '#b8a688', 0.6);
@@ -224,11 +225,13 @@ export function digAt(e: Enemy, dt: number): void {
   while (dig.progress >= 1 && !dig.done) {
     dig.progress -= 1;
     dig.dug++;
+    emit('dug');
     refreshBuildSpots();
     if (dig.dug >= dig.cells.length) {
       dig.done = true;
       S.activeDig = null;
       emit('banner', 'Shortcut open', 'enemies now cut through');
+      emit('tunnelOpen');
       const m = dig.points[Math.floor(dig.points.length / 2)];
       ring(m.x, m.y, 0.3, 2, '#b8a688', 0.8);
     }

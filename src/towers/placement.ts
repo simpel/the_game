@@ -11,6 +11,7 @@ export function buyTower(type: TowerType): boolean {
   if (S.phase !== 'play' || S.coins < cost) return false;
   S.coins -= cost;
   S.inventory[type]++;
+  emit('bought');
   emit('changed');
   return true;
 }
@@ -27,6 +28,7 @@ export function placeTower(x: number, y: number, type: TowerType): Tower | null 
   S.towerAt.set(k, t);
   S.inventory[type]--;
   refreshBuildSpots();
+  emit('placed');
   emit('changed');
   return t;
 }
@@ -40,6 +42,7 @@ export function moveTower(t: Tower, x: number, y: number): boolean {
   t.born = S.clock;
   S.towerAt.set(k, t);
   refreshBuildSpots();
+  emit('placed');
   return true;
 }
 
@@ -50,5 +53,6 @@ export function removeTower(t: Tower): void {
   S.inventory[t.type]++;
   S.coins += Math.floor(t.spent / 2);
   refreshBuildSpots();
+  emit('removed');
   emit('changed');
 }

@@ -10,6 +10,7 @@ import { bindDrag } from '../input/drag';
 import { bindKeyboard } from '../input/keyboard';
 import { enterEdit, overview, setMode } from '../input/modes';
 import { bindPointer } from '../input/pointer';
+import { bindAudio } from '../audio';
 import { bindAccount } from '../online/account';
 import { showBoard } from '../online/board';
 import { initOnline, submitRun } from '../online/client';
@@ -83,6 +84,7 @@ function update(dt: number): void {
 export function start(): void {
   Overlay.init();
   on('gameOver', gameOver);
+  bindAudio();
   bindPointer();
   bindDrag();
   bindKeyboard(newGame);

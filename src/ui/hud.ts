@@ -7,7 +7,8 @@ import { renderAccountButton } from '../online/account';
 import { TOWER_ORDER, TOWERS } from '../towers';
 import { refreshDevButton } from './devMenu';
 import { $ } from './dom';
-import { PAUSE_ICON, PLAY_ICON } from './icons';
+import { isMuted, setMuted } from '../audio';
+import { PAUSE_ICON, PLAY_ICON, SOUND_OFF_ICON, SOUND_ON_ICON } from './icons';
 import * as motion from './motion';
 import { removePicked, renderPopover } from './popover';
 import { refreshShop } from './shop';
@@ -39,6 +40,7 @@ export function refreshHud(): void {
   pause.innerHTML = S.paused ? PLAY_ICON : PAUSE_ICON;
   pause.classList.toggle('on', S.paused);
   refreshDevButton();
+  renderSoundButton();
 
   const toggle = $('modeTog');
   motion.toggleShow(toggle, view.edit && S.phase === 'play');
@@ -54,6 +56,13 @@ export function refreshHud(): void {
     : '';
   if (text) hint.textContent = text;
   hint.style.opacity = text ? 1 : 0;
+}
+
+function renderSoundButton(): void {
+  const b = $('soundBtn');
+  b.innerHTML = isMuted() ? SOUND_OFF_ICON : SOUND_ON_ICON;
+  b.setAttribute('aria-label', isMuted() ? 'Sound off (tap to turn on)' : 'Sound on (tap to mute)');
+  b.classList.toggle('on', isMuted());
 }
 
 function setShownLength(n: number): void {
@@ -91,6 +100,12 @@ on('changed', refreshHud);
 on('banner', showBanner);
 on('depotHit', () => navigator.vibrate?.(30));
 $('pauseBtn').onclick = togglePause;
+export function toggleMute(): void {
+  setMuted(!isMuted());
+  renderSoundButton();
+}
+
+$('soundBtn').onclick = toggleMute;
 $('modeBuild').onclick = () => setMode('build');
 $('modeDel').onclick = () => setMode('delete');
 $('pickBtn').onclick = removePicked;

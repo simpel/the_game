@@ -17,6 +17,7 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 | `ui/` | DOM: `hud` (refreshes on `changed`), `shop`, `popover`, `tray`, `overlay`, `devMenu`, `view.ts` (pick, drag, edit mode) |
 | `input/` | `pointer` (canvas gestures), `drag` (towers), `modes` (overview ⇄ edit), `keyboard` |
 | `online/` | Supabase client, account sheet, leaderboard |
+| `audio/` | synthesized sound (Web Audio, no files): `engine.ts` (context, limiter, mute, throttle), `sounds.ts` (one recipe per moment), `index.ts` (event → sound) |
 | `app/game.ts` | `newGame`, game over, frame loop, `window.game` dev handle |
 
 ## Adding a type
@@ -32,7 +33,7 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 ## Simulation
 
 - `S` is reassigned by `resetState()`; import it, never copy it.
-- The sim emits `changed`, `banner`, `depotHit`, `gameOver` (`core/events.ts`); the UI listens.
+- The sim emits `changed`, `banner`, `depotHit`, `gameOver`, plus sound moments (`fire`, `kill`, `impact`, `placed`, `goal`, `dug`, …) in `core/events.ts`; the UI and audio listen. A tower counts as having fired when `act` raised its cooldown, so new tower types get a `fire` event for free (give them a recipe in `audio/sounds.ts` `fireSounds`).
 - `app/game.ts` freezes `step` while the shop, account sheet or popover is open, a tower is dragged, or paused. `tickAlways` (road drawing out, effects) still runs.
 - Two clocks: `S.time` stops with the simulation; `S.clock` always runs. Build feedback that must play while paused (tower pop-ins, the range ring after placing) uses `S.clock`.
 
@@ -62,6 +63,11 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 - All diggers work the one active dig and take `DIG_ARMOR` damage while digging. A dig left unworked for `DIG_IDLE` s with no digger alive caves in.
 - A tower placed on a planned cell re-routes the dig (`rerouteAround`), and is refused if no route is left.
 - Quake towers (`towers/quake`) call `collapseTunnelsNear`: dug cells in range cave in, and the tunnel past them is lost.
+
+## Sound
+
+- Audio starts on the first tap or key (browser rule). Mute (button or M) is saved in localStorage.
+- Sounds come from sim events, so they stop with the simulation. `allow(name, gap)` throttles each sound; notes come from one pentatonic scale so overlaps stay pleasant.
 
 ## Style
 

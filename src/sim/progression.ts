@@ -35,6 +35,7 @@ export function goalReached(): void {
   S.coins += 2;
   if (S.offer) S.pendingOffers++; // one offer at a time; the rest wait their turn
   else S.offer = makeOffer();
+  emit('goal');
   emit('changed');
 }
 
@@ -46,6 +47,7 @@ export function takePerk(perk: Perk): void {
   if (S.offersTaken % 10 === 0) S.queue.unshift('boss');
   perk.apply();
   growRoad(gain);
+  emit('roadGrew');
   refreshBuildSpots();
   record.submit(roadLength());
   S.offer = null;

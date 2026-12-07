@@ -16,3 +16,5 @@ export const PAUSE_ICON = `<svg width="14" height="14" viewBox="0 0 14 14" fill=
 
 /** Tower swatch as used in tray, shop and cards (shapes come from style.css .sh.*). */
 export const towerSwatch = (shape: string, color: string): string => `<i class="sh ${shape}" style="background:${color}"></i>`;
+export const SOUND_ON_ICON = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z" fill="currentColor"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9"/></svg>`;
+export const SOUND_OFF_ICON = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z" fill="currentColor"/><path d="M11 6l4 4M15 6l-4 4"/></svg>`;

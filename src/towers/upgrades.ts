@@ -37,5 +37,6 @@ export function tickUpgrade(t: Upgradable, dt: number): void {
   }
   const color = t.kind === 'depot' ? PALETTE.ink : TOWERS[t.type].color;
   S.effects.push({ kind: 'ring', x: t.x, y: t.y, r0: 0.3, r1: 0.8, color, t: 0, life: 0.4 });
+  emit('upgradeDone');
   emit('changed');
 }
