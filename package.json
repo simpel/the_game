@@ -2,6 +2,16 @@
   "name": "road",
   "private": true,
   "scripts": {
-    "dev": "npx --yes serve -l 3000 ."
-  }
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "gsap": "^3.15.1"
+  },
+  "type": "module"
 }

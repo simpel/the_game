@@ -3,8 +3,13 @@
 Minimal tower defense.
 
 ```sh
-npm run dev   # http://localhost:3000  (or: python3 -m http.server 3000)
+npm install
+npm run dev     # Vite, http://localhost:3000
+npm run build   # -> dist/
 ```
+
+- Stack: Vite, `@supabase/supabase-js`, GSAP (UI motion only, `src/motion.js`; canvas animates on the game clock). No CDN.
+- Code: `src/game.js` (game), `src/motion.js` (DOM animations), `src/style.css`.
 
 Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0.0.1:3000).
 
@@ -22,7 +27,7 @@ Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0
 
 ## Online (Supabase)
 
-- Project `frlbhtyapcqzmfqdrumu`. Client config: `SB_URL` / `SB_KEY` in `index.html` (publishable key; RLS enforces access).
+- Project `frlbhtyapcqzmfqdrumu`. Client config: `SB_URL` / `SB_KEY` in `src/game.js` (publishable key; RLS enforces access).
 - Schema: `supabase/migrations/` (`profiles` incl. `role`, `runs`, triggers). Idempotent.
 - Dev menu (spawn any enemy, coins, goal, lives, clear): shown on localhost and for profiles with `role = 'dev'` — `update public.profiles set role = 'dev' where id = '<user id>';`. Runs that used it are not posted.
 - Auth: email magic link. Add the hosted URL to Auth → URL Configuration → Redirect URLs.
