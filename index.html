@@ -620,8 +620,8 @@ function draw(){
   const inView=(x,y,m=1)=>x>v0.x-m&&x<v1.x+m&&y>v0.y-m&&y<v1.y+m;
 
   // build spots
-  if((S.drag&&S.drag.moving)||(S.edit&&S.mode==='build')){   // zoomed in to build (or dragging): show where towers can go
-    ctx.fillStyle=PAL.dot;
+  if((S.drag&&S.drag.moving)||S.edit){   // zoomed in (or dragging): build spots; red in delete mode
+    ctx.fillStyle=S.edit&&S.mode==='del'&&!S.drag?'#e9a093':PAL.dot;
     for(const k of S.elig){const i=k.indexOf(','),x=+k.slice(0,i),y=+k.slice(i+1);if(inView(x,y)){ctx.beginPath();ctx.arc(x,y,.07,0,Math.PI*2);ctx.fill()}}
   }
   // tunnels (shortcuts): dug part solid dirt, planned part dotted
