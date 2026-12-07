@@ -21,6 +21,8 @@ create index if not exists runs_user_idx on public.runs (user_id, created_at des
 alter table public.profiles enable row level security;
 alter table public.runs     enable row level security;
 
+-- start from nothing; grant only what the client needs
+revoke all on public.profiles, public.runs from anon, authenticated;
 grant select on public.profiles to anon, authenticated;
 grant select, insert on public.runs to authenticated;
 
@@ -34,7 +36,6 @@ create policy "profiles insert" on public.profiles for insert to authenticated
 create policy "profiles update" on public.profiles for update to authenticated
   using (id = (select auth.uid())) with check (id = (select auth.uid()));
 -- best_road is only written by the trigger below
-revoke insert, update on public.profiles from anon, authenticated;
 grant insert (id, display_name) on public.profiles to authenticated;
 grant update (display_name)     on public.profiles to authenticated;
 

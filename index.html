@@ -99,7 +99,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="aOut">
     <h2>Save your road</h2><p style="margin-bottom:14px">Get a sign-in link or code by email.</p>
     <div id="aEmail" class="sheet" style="width:100%"><input id="email" class="in" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"><button class="pill" id="sendBtn">Send</button></div>
-    <div id="aCode" class="sheet" style="width:100%" hidden><input id="code" class="in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" style="letter-spacing:.3em"><button class="pill" id="verifyBtn">Verify</button><button class="pill ghost" id="backBtn">Use another email</button></div>
+    <div id="aCode" class="sheet" style="width:100%" hidden><input id="code" class="in" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="code from email" style="letter-spacing:.3em"><button class="pill" id="verifyBtn">Verify</button><button class="pill ghost" id="backBtn">Use another email</button></div>
   </div>
   <div id="aIn" hidden>
     <span class="lbl">your name on the board</span>
@@ -421,7 +421,8 @@ let last=performance.now();
 function loop(ts){const dt=clamp((ts-last)/1000,0,.05);last=ts;update(dt);draw();requestAnimationFrame(loop)}
 /* ---------- online (Supabase) ---------- */
 const SB_URL='https://frlbhtyapcqzmfqdrumu.supabase.co';
-const SB_KEY=''; // publishable / anon key (safe to ship; access is enforced by RLS)
+const OTP_CODE=false; // true once the magic-link email template includes {{ .Token }} (needs custom SMTP on the free tier)
+const SB_KEY='sb_publishable_2L4RBlsSfe4kMGsZfzOPrA_z5BpZL6A'; // publishable / anon key (safe to ship; access is enforced by RLS)
 let sb=null,user=null,profile=null;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function msg(t){$('msg').textContent=t||''}
@@ -482,7 +483,8 @@ $('sendBtn').onclick=async()=>{
   msg('Sending…');
   const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
   if(error)return msg(error.message);
-  $('aEmail').hidden=true;$('aCode').hidden=false;msg('Check your inbox — tap the link or enter the code');
+  $('aEmail').hidden=true;$('aCode').hidden=false;$('code').hidden=$('verifyBtn').hidden=!OTP_CODE;
+  msg(OTP_CODE?'Check your inbox — tap the link or enter the code':'Check your inbox and tap the link');
 };
 $('verifyBtn').onclick=async()=>{
   msg('Checking…');
