@@ -77,11 +77,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 #msg{min-height:18px;font-size:13px;color:var(--muted)}
 .tb{touch-action:none}
 #parts{display:inline-flex;align-items:center;gap:5px;margin-top:8px}
-#pop{position:fixed;left:0;top:0;transform:translate(-50%,calc(-100% - 10px));display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;
-  background:var(--card);border-radius:999px;box-shadow:0 4px 16px rgba(60,50,40,.16);animation:fade .15s}
+#pop{position:fixed;left:0;top:0;transform:translate(-50%,calc(-100% - 10px));display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;width:max-content;max-width:calc(100vw - 16px);
+  background:var(--card);border-radius:18px;box-shadow:0 4px 16px rgba(60,50,40,.16);animation:fade .15s}
 #pop[hidden]{display:none}
-#upCost{font-size:12px;font-weight:600;margin-right:4px;min-width:22px;text-align:center}
-.pb.br{color:var(--ink);gap:4px}
+#upCost{text-align:center;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:2px 0 0}
+#upCost b{color:var(--ink)}
+.pb.br,#pickBtn{color:var(--ink);gap:3px;width:66px;height:78px;border-radius:12px;padding:8px 2px;justify-content:flex-start}
+#pickBtn svg{margin:2px 0}
+#pickBtn b{font-size:12px}#pickBtn small{font-size:10px;font-weight:500;color:var(--muted)}
+.pb.br b{font-size:12px}.pb.br svg{height:18px;flex:none}.pb.br small{white-space:nowrap;font-size:10px;font-weight:500;color:var(--muted)}
 .pips{display:flex;gap:2px}.pips i{width:4px;height:4px;border-radius:50%;background:var(--edge)}.pips i.on{background:var(--ink)}
 .pb{width:44px;height:44px;border-radius:50%;border:none;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:600;line-height:1}
 .pb:disabled{opacity:.35}
@@ -106,8 +110,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
 </div>
 
-<div id="pop" hidden><span id="upCost"></span><span id="brs" style="display:flex;gap:6px"></span>
-  <button class="pb" id="pickBtn" aria-label="Remove tower (back to tray)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#3a3a40" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
+<div id="pop" hidden><span id="upCost"></span><div style="display:flex;gap:6px"><span id="brs" style="display:flex;gap:6px"></span>
+  <button class="pb" id="pickBtn" aria-label="Remove tower (back to tray)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#3a3a40" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg><b>Remove</b><small>back to tray</small></button></div>
 </div>
 <div id="banner"><b id="bannerT"></b><span class="lbl" id="bannerS"></span></div>
 <div id="hint" class="lbl">drag a tower onto the map</div>
@@ -149,6 +153,9 @@ const TYPES={
 const ORDER=['gun','burst','frost','long'];
 // three upgrade branches per tower; each up to BR_MAX; the n-th upgrade on a tower costs n◆
 const BRANCH=['reach','power','speed'],DEPOT_BR=['walls','guard','field'],BR_MAX=3,upCost=t=>t.lv;
+// [name, what the next level gives (first level, later levels)]
+const BR_TXT={reach:['Reach','+16% range'],power:['Power','+55% dmg'],speed:['Velocity','+30% rate'],
+  walls:['Walls','+4 lives'],guard:['Gun',['adds a gun','+range +dmg']],field:['Slow',['slows near','+radius']]};
 const BR_ICON={
   reach:['reach',`<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="7" stroke-dasharray="2.6 2.2"/><circle cx="9" cy="9" r="2" fill="currentColor" stroke="none"/></svg>`],
   power:['power',`<svg width="18" height="18" viewBox="0 0 18 18"><path d="M10.5 1.5 4 10h4.2L7 16.5 14 7.6H9.6z" fill="currentColor"/></svg>`],
@@ -320,10 +327,11 @@ function openPop(t){S.pick=t;S.focus=null;renderPop()}
 function closePop(){if(S)S.pick=null;$('pop').hidden=true}
 function renderPop(){
   const t=S.pick;if(!t)return closePop();
-  const brs=t.depot?DEPOT_BR:BRANCH,c=upCost(t),full=brs.every(b=>t.up[b]>=BR_MAX);$('upCost').textContent=full?'max':c+'◆';
+  const brs=t.depot?DEPOT_BR:BRANCH,c=upCost(t),full=brs.every(b=>t.up[b]>=BR_MAX);$('upCost').innerHTML=full?'fully upgraded':S.parts<c?`next upgrade <b>${c}◆</b> · you have ${S.parts}`:`upgrade · <b>${c}◆</b>`;
   const box=$('brs');box.innerHTML='';
   for(const b of brs){const n=t.up[b],el=document.createElement('button');el.className='pb br';el.setAttribute('aria-label','Upgrade '+BR_ICON[b][0]);
-    el.innerHTML=BR_ICON[b][1]+'<span class="pips">'+Array.from({length:BR_MAX},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')+'</span>';
+    const tx=BR_TXT[b],sub=n>=BR_MAX?'max':Array.isArray(tx[1])?tx[1][n?1:0]:tx[1];
+    el.innerHTML=BR_ICON[b][1]+`<b>${tx[0]}</b><small>${sub}</small>`+'<span class="pips">'+Array.from({length:BR_MAX},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')+'</span>';
     el.disabled=n>=BR_MAX||S.parts<c;el.onclick=()=>upgrade(b);box.appendChild(el)}
   $('pickBtn').hidden=!!t.depot;$('pop').hidden=false;
 }
