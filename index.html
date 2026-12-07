@@ -692,8 +692,10 @@ addEventListener('pointerup',e=>endDrag(e,false));
 addEventListener('pointercancel',e=>endDrag(e,true));
 $('again').onclick=newGame;
 // Overview (whole map) ⇄ edit (zoomed in, with build/delete toggle), like the map/edit split in city builders
+// manual zoom (pinch / wheel) also switches between overview and edit
+function syncEdit(){if(!S||S.phase!=='play')return;const e=cam.z>fitTarget().z*1.25;if(e!==S.edit){S.edit=e;if(e)S.mode='build';else closePop();ui()}}
 function overview(){if(!S)return;S.edit=false;closePop();fit(false);ui()}
-function enterEdit(w){S.edit=true;S.mode='build';const z=clamp(Math.max(cam.z*1.7,60),ZMIN,ZMAX);camAnim={from:{...cam},to:{x:w.x,y:w.y,z},t:0};ui()}
+function enterEdit(w){S.edit=true;S.mode='build';const z=clamp(Math.max(cam.z*1.7,fitTarget().z*1.7,60),ZMIN,ZMAX);camAnim={from:{...cam},to:{x:w.x,y:w.y,z},t:0};ui()}
 function setMode(m){S.mode=m;closePop();ui()}
 $('fit').onclick=overview;$('modeBuild').onclick=()=>setMode('build');$('modeDel').onclick=()=>setMode('del');
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape'&&!$('offer').hidden){$('offer').hidden=true;ui();return}if(e.key==='p'||e.key==='Escape'){togglePause();return}if(e.key==='u'&&$('offer').hidden){openOffer();return}if(!$('offer').hidden&&'123'.includes(e.key)){const c=$('cards').children[+e.key-1];if(c)c.click();return}if(e.key===' '||e.key==='Enter'){if(S.phase==='over')newGame()}});
@@ -701,10 +703,11 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='
 /* ---------- camera & input ---------- */
 const toWorld=(sx,sy)=>({x:(sx-W/2)/cam.z+cam.x,y:(sy-H/2)/cam.z+cam.y});
 const toScreen=(x,y)=>({x:(x-cam.x)*cam.z+W/2,y:(y-cam.y)*cam.z+H/2});
-function fit(instant,minZ=ZMIN){
+function fitTarget(minZ=ZMIN){
   let x0=0,x1=0,y0=0,y1=0;for(const p of S.path){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
   const pad=2.5,z=clamp(Math.min(W/(x1-x0+pad*2),(H-200)/(y1-y0+pad*2)),minZ,56);
-  const to={x:(x0+x1)/2,y:(y0+y1)/2,z};
+  return{x:(x0+x1)/2,y:(y0+y1)/2,z}}
+function fit(instant,minZ=ZMIN){const to=fitTarget(minZ);
   if(instant){Object.assign(cam,to);camAnim=null}else camAnim={from:{...cam},to,t:0};
 }
 const ptrs=new Map();let gest=null;
@@ -730,13 +733,14 @@ function endPtr(e,cancel){
   if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
   if(gest&&gest.type==='pan'&&!gest.moved&&!cancel&&ptrs.size===0)tap(e.clientX,e.clientY);
   if(gest&&gest.type==='tower'&&!S.drag&&!cancel&&ptrs.size===0){if(S.pick===gest.t)closePop();else openPop(gest.t)}
+  if(gest&&gest.type==='pinch')syncEdit();
   if(ptrs.size===1){const p=[...ptrs.values()][0];gest={type:'pan',sx:p.x,sy:p.y,cx:cam.x,cy:cam.y,moved:true}}
   else if(ptrs.size===0)gest=null;
 }
 cv.addEventListener('pointerup',e=>endPtr(e,false));
 cv.addEventListener('pointercancel',e=>endPtr(e,true));
 cv.addEventListener('wheel',e=>{e.preventDefault();camAnim=null;const w=toWorld(e.clientX,e.clientY);
-  cam.z=clamp(cam.z*Math.exp(-e.deltaY*.0015),ZMIN,ZMAX);cam.x=w.x-(e.clientX-W/2)/cam.z;cam.y=w.y-(e.clientY-H/2)/cam.z},{passive:false});
+  cam.z=clamp(cam.z*Math.exp(-e.deltaY*.0015),ZMIN,ZMAX);cam.x=w.x-(e.clientX-W/2)/cam.z;cam.y=w.y-(e.clientY-H/2)/cam.z;syncEdit()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 const TAP_PX=24; // finger radius (px)
 function tap(sx,sy){
