@@ -1,18 +1,19 @@
-// One frame, back to front: ground → terrain → build spots → tunnels → road → ranges → shots and effects
-// → enemies → depot → towers. Shots start under their tower and land under their target.
+// One frame, back to front: ground → terrain → build spots → tunnels → road → depot ground → long shadows
+// → ranges → shots and effects → enemies → depot → towers. Shots start under their tower and land under their target.
 import { CORNER_RADIUS_PX } from '../config/tuning';
 import { PALETTE } from '../config/palette';
 import { S } from '../core/state';
 import { view } from '../ui/view';
 import { cam, toWorld } from './camera';
 import { ctx, screen } from './canvas';
-import { drawDepot } from './depot';
+import { depotShadow, drawDepot, drawDepotGround, drawDepotWalls } from './depot';
 import { drawEffects, drawShots } from './effects';
-import { drawEnemy } from './enemies';
+import { drawEnemy, enemyShadow } from './enemies';
 import { drawBuildSpots, drawRanges } from './overlays';
 import { clipToRoadEnd, drawRoad } from './road';
+import { beginShadows, endShadows } from './shadows';
 import { drawTerrain } from './terrain';
-import { drawTower } from './towers';
+import { drawTower, towerShadow } from './towers';
 import { drawTunnels } from './tunnels';
 
 export function draw(): void {
@@ -32,8 +33,17 @@ export function draw(): void {
   drawBuildSpots(v0, v1);
   drawTunnels();
   drawRoad(radius);
+  drawDepotGround();
+  drawDepotWalls(); // low enough to sit under the shadow layer: the house's shadow falls across it
+
+  // long shadows, over the ground and road, under everything standing
+  beginShadows();
+  depotShadow();
+  for (const t of S.towers) if (inView(t.x, t.y, 2) && view.drag?.from !== t) towerShadow(t);
+  for (const e of S.enemies) if (inView(e.x, e.y)) enemyShadow(e);
+  endShadows();
+
   drawRanges();
-  drawShots();
   drawEffects();
   const entry = S.road.length - 2; // enemies this close to the end may still be partly under it
   for (const e of S.enemies) {
@@ -48,6 +58,7 @@ export function draw(): void {
     ctx.restore();
   }
   drawDepot();
+  drawShots(); // over the house, so the roof gun's shots show from its barrel
 
   const drag = view.drag?.moving ? view.drag : null;
   for (const t of S.towers) if (inView(t.x, t.y) && drag?.from !== t) drawTower(t);

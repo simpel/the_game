@@ -78,7 +78,7 @@ const MIN_RUN = 4;
 /** How many cells the road's last stretch has run straight. */
 function currentRun(): number {
   const r = S.road;
-  if (r.length < 2) return MIN_RUN;
+  if (r.length < 2) return 0; // leaving the house: a full straight run first, so it doesn't turn right at the door
   const dx = r[r.length - 1].x - r[r.length - 2].x;
   const dy = r[r.length - 1].y - r[r.length - 2].y;
   let run = 1;
@@ -123,7 +123,8 @@ export function growRoad(n: number): boolean {
     };
     const tip = S.road[S.road.length - 1];
     const prev = S.road[S.road.length - 2];
-    if (walk(tip, prev ? [tip.x - prev.x, tip.y - prev.y] : [1, 0], 0, currentRun())) {
+    const start = prev ? ([tip.x - prev.x, tip.y - prev.y] as [number, number]) : ([...NEIGHBOURS_4[Math.floor(Math.random() * 4)]] as [number, number]);
+    if (walk(tip, start, 0, currentRun())) {
       for (const c of added) {
         S.road.push(c);
         S.roadSet.add(key(c.x, c.y));

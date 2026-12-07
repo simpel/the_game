@@ -1,9 +1,8 @@
-import { PALETTE } from '../config/palette';
 import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Enemy } from '../core/types';
-import { ring, shards } from '../sim/effects';
-import { onKill } from '../sim/progression';
+import { shards } from '../sim/effects';
+import { DEPOT_RADIUS, WALL_GAP, WALL_LEAK } from '../config/tuning';
 import { ENEMIES } from './index';
 import { advance, placeOnPath } from './movement';
 
@@ -20,18 +19,42 @@ export function tickEnemies(dt: number): void {
     advance(e, e.speed * (e.slow > 0 ? 0.5 : 1) * (inOwnTunnel ? 2 : 1) * dt);
     placeOnPath(e, dt);
     def.afterMove?.(e, dt);
-    if (e.remaining <= 1e-6 && e.hp > 0) reachDepot(e);
+    // a standing wall stops them short of the house, against its outer face
+    if (e.hp > 0 && e.remaining <= (S.wall > 0 ? DEPOT_RADIUS + WALL_GAP + 0.35 : 1e-6)) reachDepot(e);
   }
+}
+
+/** Share of lives lost: 0 at full lives, 1 at none. */
+export const danger = (): number => Math.min(1, Math.max(0, 1 - S.lives / S.maxLives));
+
+/** Once the shield is dented the base pulses an alarm, faster as it drops. */
+export function tickAlarm(dt: number): void {
+  const d = danger();
+  if (S.phase !== 'play' || d <= 0) {
+    S.alarmTimer = 0;
+    return;
+  }
+  S.alarmTimer -= dt;
+  if (S.alarmTimer > 0) return;
+  S.alarmTimer = 1.8 - 1.5 * d; // a slow pulse after the first hit, ~0.3 s on the last life
+  emit('alarm', d);
 }
 
 function reachDepot(e: Enemy): void {
   e.hp = 0;
   e.gone = true;
   if (S.phase !== 'play') return;
-  S.lives -= ENEMIES[e.type].damage;
-  S.depotHit = 1;
-  ring(0, 0, 0.3, 1.4, PALETTE.danger, 0.6);
-  emit('depotHit');
+  const dmg = ENEMIES[e.type].damage;
+  if (S.wall > 0) {
+    // the wall takes the hit and drops a step; the house behind it takes a little, and doesn't shake
+    S.wall = Math.max(0, S.wall - 1); // one step lower per hit, whatever hit it
+    S.lives -= dmg * WALL_LEAK;
+    shards(e.x, e.y, ENEMIES[e.type].color, 4, ENEMIES[e.type].size);
+  } else {
+    S.lives -= dmg;
+    S.depotHit = 1;
+  }
+  emit('depotHit', danger());
   emit('changed');
   if (S.lives <= 0) emit('gameOver');
 }
@@ -46,7 +69,7 @@ export function clearDead(): void {
     shards(e.x, e.y, def.color, 6, def.size);
     def.onDeath?.(e);
     emit('kill', e.type);
-    if (S.phase === 'play') onKill();
+    emit('changed'); // enemies left
   }
   S.enemies = S.enemies.filter((e) => e.hp > 0);
 }

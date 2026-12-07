@@ -2,16 +2,15 @@
 import { emit, on } from '../core/events';
 import { roadLength, S } from '../core/state';
 import { record } from '../core/storage';
-import { setMode } from '../input/modes';
 import { renderAccountButton } from '../online/account';
-import { TOWER_ORDER, TOWERS } from '../towers';
 import { refreshDevButton } from './devMenu';
 import { $ } from './dom';
 import { isMuted, setMuted } from '../audio';
 import { PAUSE_ICON, PLAY_ICON, SOUND_OFF_ICON, SOUND_ON_ICON } from './icons';
 import * as motion from './motion';
-import { removePicked, renderPopover } from './popover';
-import { refreshShop } from './shop';
+import { healPicked, removePicked, renderPopover } from './popover';
+import { fitCamera } from '../render/camera';
+import { enemiesLeft } from '../sim/waves';
 import { renderTray } from './tray';
 import { view } from './view';
 
@@ -24,16 +23,12 @@ export function refreshHud(): void {
   $('best').textContent = Math.max(record.best, len);
   renderAccountButton();
 
-  const canBuy = TOWER_ORDER.some((t) => S.coins >= TOWERS[t].cost);
-  const ready = !!S.offer && S.phase === 'play';
   const coinBtn = $('coinBtn');
-  motion.coins(coinBtn, $('coinN'), S.coins, ready);
-  motion.plusBadge($('coinPlus'), canBuy);
-  coinBtn.classList.toggle('ready', ready);
-  coinBtn.setAttribute('aria-label', `${S.coins} coins${ready ? ', upgrade ready' : ''}${canBuy ? ', can buy towers' : ''}`);
+  motion.coins($('coinN'), S.coins);
+  coinBtn.setAttribute('aria-label', `${S.coins} coins`);
+  renderWave();
 
   if (view.pick) renderPopover();
-  refreshShop();
   renderTray();
 
   const pause = $('pauseBtn');
@@ -42,20 +37,21 @@ export function refreshHud(): void {
   refreshDevButton();
   renderSoundButton();
 
-  const toggle = $('modeTog');
-  motion.toggleShow(toggle, view.edit && S.phase === 'play');
-  $('modeBuild').classList.toggle('on', view.mode === 'build');
-  $('modeDel').classList.toggle('on', view.mode === 'delete');
-  motion.knobTo(toggle.querySelector('.knob'), view.mode === 'delete');
-
   const hint = $('hint');
   const text =
-    view.edit && view.mode === 'delete' ? 'tap a tower to remove it'
-    : S.paused ? 'paused · build freely'
+    S.paused ? 'paused · build freely'
     : !S.towers.length && S.phase === 'play' ? 'drag a tower onto the map'
     : '';
   if (text) hint.textContent = text;
   hint.style.opacity = text ? 1 : 0;
+}
+
+/** The ring around the coins fills as the wave is beaten. */
+function renderWave(): void {
+  const fighting = S.waveState === 'wave' && S.phase === 'play';
+  const left = enemiesLeft();
+  const done = fighting ? 1 - left / Math.max(1, S.wavePeak, left) : 0;
+  $('goalFill').style.strokeDasharray = `${done * 100} 100`; // a style, so it wins over the stylesheet's 0
 }
 
 function renderSoundButton(): void {
@@ -98,6 +94,10 @@ function showBanner(title: string, sub = ''): void {
 
 on('changed', refreshHud);
 on('banner', showBanner);
+// the map grew: zoom out to show all of it, unless the player is busy building
+on('roadGrew', () => {
+  if (!view.edit && !view.drag) fitCamera();
+});
 on('depotHit', () => navigator.vibrate?.(30));
 $('pauseBtn').onclick = togglePause;
 export function toggleMute(): void {
@@ -106,6 +106,5 @@ export function toggleMute(): void {
 }
 
 $('soundBtn').onclick = toggleMute;
-$('modeBuild').onclick = () => setMode('build');
-$('modeDel').onclick = () => setMode('delete');
 $('pickBtn').onclick = removePicked;
+$('healBtn').onclick = healPicked;

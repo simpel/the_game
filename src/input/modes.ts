@@ -14,8 +14,7 @@ export function syncEdit(): void {
   const edit = cam.z > fitTarget().z * 1.25;
   if (edit === view.edit) return;
   view.edit = edit;
-  if (edit) view.mode = 'build';
-  else closePopover();
+  if (!edit) closePopover();
   emit('changed');
 }
 
@@ -28,14 +27,8 @@ export function overview(): void {
 
 export function enterEdit(at: Point): void {
   view.edit = true;
-  view.mode = 'build';
   const z = clamp(Math.max(cam.z * 1.7, fitTarget().z * 1.7, 60), minZoom(), ZOOM_MAX);
   moveCamera({ x: at.x, y: at.y, z });
   emit('changed');
 }
 
-export function setMode(mode: 'build' | 'delete'): void {
-  view.mode = mode;
-  closePopover();
-  emit('changed');
-}

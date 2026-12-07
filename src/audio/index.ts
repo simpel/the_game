@@ -14,13 +14,15 @@ export function bindAudio(): void {
   on('fire', (shooter) => sound.fireSounds[shooter]());
   on('impact', sound.impact);
   on('kill', sound.kill);
-  on('depotHit', sound.depotHit);
+  // a hit on the base makes no sound of its own: the alarm pulse (from tickAlarm) is the signal
+  on('alarm', sound.alarm);
   on('jammed', sound.jammed);
   on('placed', sound.placed);
   on('removed', sound.removed);
-  on('bought', sound.bought);
   on('upgradeDone', sound.upgradeDone);
   on('goal', sound.goal);
+  on('healed', sound.healed);
+  on('waveStart', sound.waveStart);
   on('roadGrew', sound.roadGrew);
   on('dug', sound.dug);
   on('tunnelOpen', sound.tunnelOpen);

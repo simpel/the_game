@@ -1,11 +1,11 @@
-// Dev menu: spawn any enemy, coins, goals. For profiles with role 'dev' and on localhost.
+// Dev menu: spawn any enemy, coins, waves. For profiles with role 'dev' and on localhost.
 // A run that used it is not posted to the leaderboard.
 import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { EnemyType } from '../core/types';
 import { ENEMIES } from '../enemies';
 import { spawnAtEntry } from '../enemies/spawn';
-import { onKill } from '../sim/progression';
+import { startWave } from '../sim/waves';
 import { $ } from './dom';
 
 let allowedByProfile = false;
@@ -44,9 +44,11 @@ function render(): void {
     bar.appendChild(b);
   };
   button('+10 coins', () => (S.coins += 10));
-  button('goal', () => {
-    S.kills = S.goal - 1;
-    onKill();
+  button('win wave', () => {
+    if (S.waveState === 'break') startWave();
+    S.toSpawn = 0;
+    S.queue = [];
+    S.enemies.forEach((e) => (e.hp = 0));
   });
   button('+5 lives', () => {
     S.lives += 5;

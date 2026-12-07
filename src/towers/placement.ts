@@ -6,27 +6,20 @@ import { rerouteAround } from '../enemies/digger/tunnels';
 import { refreshBuildSpots } from '../world/buildSpots';
 import { TOWERS } from './index';
 
-export function buyTower(type: TowerType): boolean {
-  const cost = TOWERS[type].cost;
-  if (S.phase !== 'play' || S.coins < cost) return false;
-  S.coins -= cost;
-  S.inventory[type]++;
-  emit('bought');
-  emit('changed');
-  return true;
-}
+export const canAfford = (type: TowerType): boolean => S.coins >= TOWERS[type].cost;
 
-/** Puts a tower from the tray on (x, y). Refused where it would leave the active dig no way through. */
+/** Buys a tower from the tray and puts it on (x, y). Refused without the coins, or where it would leave the active dig no way through. */
 export function placeTower(x: number, y: number, type: TowerType): Tower | null {
   const k = key(x, y);
-  if (!(S.inventory[type] > 0) || !rerouteAround(k)) return null;
+  if (S.phase !== 'play' || !canAfford(type) || !rerouteAround(k)) return null;
+  const cost = TOWERS[type].cost;
   const t: Tower = {
     kind: 'tower', type, x, y, cooldown: 0, cooldownMax: 1, kick: 0, level: 1,
-    upgrades: { reach: 0, power: 0, speed: 0 }, spent: 0, angle: -Math.PI / 2, born: S.clock, job: null, jam: 0,
+    upgrades: { reach: 0, power: 0, speed: 0 }, spent: cost, angle: -Math.PI / 2, born: S.clock, job: null, jam: 0,
   };
   S.towers.push(t);
   S.towerAt.set(k, t);
-  S.inventory[type]--;
+  S.coins -= cost;
   refreshBuildSpots();
   emit('placed');
   emit('changed');
@@ -46,12 +39,14 @@ export function moveTower(t: Tower, x: number, y: number): boolean {
   return true;
 }
 
-/** Back to the tray; half the coins spent on upgrades come back. */
+/** Half of everything paid for a tower: what removing it gives back. */
+export const refund = (t: Tower): number => Math.floor(t.spent / 2);
+
+/** Sells a tower: half of what it cost, upgrades included, comes back. */
 export function removeTower(t: Tower): void {
   S.towers = S.towers.filter((o) => o !== t);
   S.towerAt.delete(key(t.x, t.y));
-  S.inventory[t.type]++;
-  S.coins += Math.floor(t.spent / 2);
+  S.coins += refund(t);
   refreshBuildSpots();
   emit('removed');
   emit('changed');

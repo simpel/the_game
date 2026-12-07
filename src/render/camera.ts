@@ -62,6 +62,9 @@ export function moveCamera(to: Cam, instant = false): void {
   } else anim = { from: { ...cam }, to, t: 0 };
 }
 
+/** Where the camera is heading (or is, when it isn't moving). */
+export const cameraGoal = (): Cam => anim?.to ?? cam;
+
 export const fitCamera = (instant = false): void => moveCamera(fitTarget(), instant);
 export const stopCamera = (): void => void (anim = null);
 

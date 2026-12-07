@@ -1,7 +1,8 @@
 import type {
-  BuildSpots, Bullet, Depot, Effect, Enemy, EnemyType, Offer, Point, Shell, TerrainObject, TerrainSample,
-  TerrainKind, Tower, TowerType, Tunnel,
+  BuildSpots, Bullet, Depot, Effect, Enemy, EnemyType, Point, Shell, TerrainObject, TerrainSample,
+  TerrainKind, Tower, Tunnel,
 } from './types';
+import { FIRST_BREAK, START_COINS } from '../config/tuning';
 import { key } from './util';
 
 export interface State {
@@ -22,29 +23,34 @@ export interface State {
   towerAt: Map<string, Tower>;
   depot: Depot;
   buildSpots: BuildSpots;
-  inventory: Record<TowerType, number>;
   coins: number;
-  mods: { range: number; rate: number }; // global perks
 
   enemies: Enemy[];
   bullets: Bullet[];
   shells: Shell[];
   effects: Effect[];
   spawnTimer: number;
-  queue: EnemyType[]; // enemies due next (swarm followers, bosses)
+  queue: EnemyType[]; // enemies due next (swarm followers, bosses, newcomers)
   seen: Set<EnemyType>;
 
   lives: number;
   maxLives: number;
   depotHit: number; // 1 on a hit, decays (shake)
+  /** The house's wall: points left and its full strength (0 until Walls is bought). */
+  wall: number;
+  wallMax: number;
+  alarmTimer: number; // seconds to the next alarm while lives are low
 
-  kills: number;
-  goal: number;
-  goalFrom: number;
-  tier: number; // goals reached so far
-  offersTaken: number;
-  offer: Offer | null;
-  pendingOffers: number;
+  /** The current wave's number, or the last one's during a break (0 before the first). */
+  wave: number;
+  waveState: 'break' | 'wave';
+  /** Seconds of break left before the next wave starts by itself. */
+  breakLeft: number;
+  /** Enemies of this wave not yet spawned (the queue comes on top). */
+  toSpawn: number;
+  /** Most enemies this wave had left at once: the progress ring counts down from it. */
+  wavePeak: number;
+  tier: number; // waves cleared: enemies grow stronger and new types join with it
 
   tunnels: Tunnel[];
   tunnelCells: Set<string>;
@@ -78,28 +84,29 @@ export function resetState(): void {
     depot: {
       kind: 'depot', x: 0, y: 0, level: 1, spent: 0, cooldown: 0, born: 0, job: null,
       upgrades: { walls: 0, guard: 0, field: 0 },
+      gun: { x: 0, y: 0 }, angle: -Math.PI / 2, kick: 0,
     },
     buildSpots: { extra: new Set(), ok: () => false, has: () => false, add() {}, delete() {} },
-    inventory: { gun: 4, burst: 0, frost: 0, long: 0, quake: 0 },
-    coins: 0,
-    mods: { range: 1, rate: 1 },
+    coins: START_COINS,
     enemies: [],
     bullets: [],
     shells: [],
     effects: [],
-    spawnTimer: 2,
+    spawnTimer: 0,
     queue: [],
     seen: new Set(['grunt']),
     lives: 10,
     maxLives: 10,
     depotHit: 0,
-    kills: 0,
-    goal: 10,
-    goalFrom: 0,
+    wall: 0,
+    wallMax: 0,
+    alarmTimer: 0,
+    wave: 0,
+    waveState: 'break',
+    breakLeft: FIRST_BREAK,
+    toSpawn: 0,
+    wavePeak: 0,
     tier: 0,
-    offersTaken: 0,
-    offer: null,
-    pendingOffers: 0,
     tunnels: [],
     tunnelCells: new Set(),
     activeDig: null,

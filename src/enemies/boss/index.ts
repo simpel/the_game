@@ -4,7 +4,7 @@ import { ring } from '../../sim/effects';
 import { roundedBody } from '../shapes';
 import type { EnemyDef } from '../types';
 
-/** Every 10th upgrade brings one. Big, slow, armoured; worth coins and kills. */
+/** Every 10th wave brings one. Big, slow, armoured; worth coins. */
 export const boss: EnemyDef = {
   type: 'boss', color: '#8c3b4a', hp: 24, speed: 0.55, gap: 2, damage: 5, size: 2, armor: 0.6,
   shape: roundedBody(0.44, 0.4, 0.1),
@@ -20,7 +20,6 @@ export const boss: EnemyDef = {
   },
   onDeath(e) {
     S.coins += 5;
-    S.kills += 4;
     emit('banner', 'Boss down', '+5 coins');
     for (let i = 0; i < 3; i++) ring(e.x, e.y, 0.3, 1.5 + i * 0.7, this.color, 0.7, i * 0.12);
   },

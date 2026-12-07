@@ -1,13 +1,14 @@
 import { PALETTE } from '../config/palette';
+import { ROAD_BORDER, ROAD_SURFACE, ROAD_WIDTH } from '../config/tuning';
 import { S } from '../core/state';
 import { dedupe, widen } from '../geometry/polyline';
 import { roadOutline, roadPos } from '../world/road';
 import { ctx } from './canvas';
 import { addRoundedPolygon } from './softShapes';
 
-const EDGE = 0.82;
-const SURFACE = 0.64;
-const BORDER = (EDGE - SURFACE) / 2;
+const EDGE = ROAD_WIDTH;
+const SURFACE = ROAD_SURFACE;
+const BORDER = ROAD_BORDER;
 
 /** The road as drawn so far: an edge and a surface polygon, every corner soft. The far end has a border too. */
 export function drawRoad(radius: number): void {
@@ -23,15 +24,15 @@ export function drawRoad(radius: number): void {
   }
 }
 
-/** Clips drawing to the road side of its far end, so new enemies come out from under the border. */
-export function clipToRoadEnd(): void {
+/** Clips drawing to the road side of its far end, so new enemies (and their shadows) come out from under the border. */
+export function clipToRoadEnd(c: CanvasRenderingContext2D = ctx): void {
   const end = S.road[S.road.length - 1];
   const out = roadPos(S.road.length - 1).angle + Math.PI;
-  ctx.translate(end.x, end.y);
-  ctx.rotate(out);
-  ctx.beginPath();
-  ctx.rect(-1e4, -1e4, 1e4, 2e4); // everything behind the end line
-  ctx.rotate(-out);
-  ctx.translate(-end.x, -end.y);
-  ctx.clip();
+  c.translate(end.x, end.y);
+  c.rotate(out);
+  c.beginPath();
+  c.rect(-1e4, -1e4, 1e4, 2e4); // everything behind the end line
+  c.rotate(-out);
+  c.translate(-end.x, -end.y);
+  c.clip();
 }

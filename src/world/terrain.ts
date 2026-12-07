@@ -1,7 +1,8 @@
-// Lakes and mountains. Rare, calm, mostly large objects on a half-cell grid (two samples per road cell).
+// Lakes, mountains and grass. Rare, calm, mostly large objects on a half-cell grid (two samples per road cell).
 // The world is split into REGION×REGION-cell regions; a region holds at most one object, built from one or two
 // overlapping discs and kept well inside the region, so two objects (and so a lake and a mountain) never touch.
-// Rules: the road goes round both; diggers tunnel through mountains, not lakes; nothing is built on either.
+// Rules: the road goes round lakes and mountains; diggers tunnel through mountains, not lakes; nothing is built on
+// either. Grass is only a look: road, towers and enemies go over it as on any ground.
 import { OBJECT_CHANCE, REGION, TERRAIN_CLEAR } from '../config/tuning';
 import { S } from '../core/state';
 import type { Point, TerrainKind, TerrainObject, TerrainSample } from '../core/types';
@@ -37,7 +38,7 @@ export function regionObject(rx: number, ry: number): TerrainObject | null {
     const cx = (rx + 0.5) * REGION + (h(2) * 2 - 1) * room;
     const cy = (ry + 0.5) * REGION + (h(3) * 2 - 1) * room;
     if (Math.hypot(cx, cy) > TERRAIN_CLEAR + extent)
-      obj = { kind: h(9) < 0.5 ? 'lake' : 'mtn', discs: discs.map((d) => ({ x: cx + d.x, y: cy + d.y, r: d.r })) };
+      obj = { kind: h(9) < 0.3 ? 'lake' : h(9) < 0.6 ? 'mtn' : 'grass', discs: discs.map((d) => ({ x: cx + d.x, y: cy + d.y, r: d.r })) };
   }
   S.terrain.regions.set(k, obj);
   return obj;
@@ -91,7 +92,7 @@ export function terrainSample(gx: number, gy: number): TerrainSample {
   return v;
 }
 
-/** Terrain on road cell (x, y): blocked if any of its 9 samples is terrain ('lake' wins over 'mtn'). */
+/** Blocking terrain on road cell (x, y): if any of its 9 samples is lake or mountain ('lake' wins). Grass doesn't count. */
 export function terrainAt(x: number, y: number): TerrainKind | 0 {
   const k = key(x, y);
   const cached = S.terrain.cells.get(k);
@@ -100,7 +101,7 @@ export function terrainAt(x: number, y: number): TerrainKind | 0 {
   for (let dx = -1; dx <= 1; dx++)
     for (let dy = -1; dy <= 1; dy++) {
       const v = terrainSample(2 * x + dx, 2 * y + dy);
-      if (v && (v.kind === 'lake' || !t)) t = v.kind;
+      if (v && v.kind !== 'grass' && (v.kind === 'lake' || !t)) t = v.kind;
     }
   S.terrain.cells.set(k, t);
   return t;

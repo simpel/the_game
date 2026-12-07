@@ -50,9 +50,20 @@ export function kill(type: EnemyType): void {
   tone({ freq: note(Math.floor(Math.random() * 5) + 2), dur: 0.09, gain: 0.06 });
 }
 
-export function depotHit(): void {
-  tone({ freq: 196, to: 98, dur: 0.35, type: 'triangle', gain: 0.16 });
-  noise({ dur: 0.2, freq: 600, gain: 0.06 });
+/**
+ * One beat of the shield alarm, repeated by the simulation (see tickAlarm) faster as
+ * the shield drops. Louder, higher and sharper with danger: a soft blip → an urgent beep.
+ */
+export function alarm(danger: number): void {
+  if (!allow('alarm', 0.2)) return;
+  // a double beep (beep-beep), clearly above the battle even early on
+  const freq = 660 + danger * 330;
+  const gain = 0.1 + danger * 0.08;
+  const len = 0.09 - danger * 0.03;
+  for (const at of [0, len * 1.6]) {
+    tone({ freq, dur: len, type: 'triangle', gain, attack: 0.004, at });
+    tone({ freq: freq * 2, dur: len, type: 'sine', gain: gain * 0.35, attack: 0.004, at }); // edge so it cuts through
+  }
 }
 
 export const jammed = (): void => void (allow('jam', 0.15) && tone({ freq: 150, dur: 0.12, type: 'square', gain: 0.025 }));
@@ -67,9 +78,15 @@ export function removed(): void {
   tone({ freq: note(1), dur: 0.12, gain: 0.07, at: 0.06 });
 }
 
-export function bought(): void {
-  tone({ freq: note(5), dur: 0.08, type: 'triangle', gain: 0.06 });
-  tone({ freq: note(7), dur: 0.18, type: 'triangle', gain: 0.06, at: 0.07 });
+/** A wave sets off: two low notes, a call. */
+export function waveStart(): void {
+  tone({ freq: note(2) / 2, dur: 0.14, type: 'triangle', gain: 0.08 });
+  tone({ freq: note(0) / 2, dur: 0.3, type: 'triangle', gain: 0.08, at: 0.16 });
+}
+
+/** Lives back: a soft rising triad. */
+export function healed(): void {
+  [0, 2, 4].forEach((n, i) => tone({ freq: note(n + 4), dur: 0.18, type: 'sine', gain: 0.06, at: i * 0.07 }));
 }
 
 export function upgradeDone(): void {

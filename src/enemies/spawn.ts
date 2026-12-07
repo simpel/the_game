@@ -1,12 +1,11 @@
-import { emit } from '../core/events';
 import { ENTRY_HIDDEN } from '../config/tuning';
 import { S, roadLength } from '../core/state';
 import type { Enemy, EnemyType } from '../core/types';
 import { ENEMIES } from './index';
 import { placeOnPath } from './movement';
 
-/** Difficulty: each goal reached makes enemies a step stronger; time barely counts. */
-export const difficulty = (): number => 1 + S.tier * 0.85 + S.time / 400;
+/** Difficulty: each cleared wave makes enemies a step stronger. */
+export const difficulty = (): number => 1 + S.tier * 0.7;
 export function baseHp(): number {
   const w = difficulty();
   return 1.4 + w * 0.6 + w * w * 0.08;
@@ -26,15 +25,18 @@ export function spawnEnemy(type: EnemyType, hp: number, dist: number, age = 0): 
   return e;
 }
 
-/** Spawns `type` at the road's entry, announcing it the first time. */
+/** Spawns `type` at the road's entry (the wave banner already announced newcomers). */
 export function spawnAtEntry(type: EnemyType): Enemy {
   const def = ENEMIES[type];
-  if (type === 'boss') emit('banner', 'Boss', 'every 10th upgrade brings one');
-  else if (!S.seen.has(type)) {
-    S.seen.add(type);
-    if (def.name) emit('banner', 'New', def.name);
-  }
+  S.seen.add(type);
   return spawnEnemy(type, baseHp() * def.hp, roadLength() + ENTRY_HIDDEN);
+}
+
+/** Types that join the mix once `tier` waves are cleared. */
+export function newcomers(tier: number): EnemyType[] {
+  return Object.values(ENEMIES)
+    .filter((def) => def.intro?.tier === tier && tier > 0 && (def.available?.() ?? true))
+    .map((def) => def.type);
 }
 
 function pickType(): EnemyType {
@@ -46,22 +48,15 @@ function pickType(): EnemyType {
   return 'grunt';
 }
 
-/** Continuous spawning from the road's end, once the road has finished animating out. */
-export function tickSpawning(dt: number): void {
-  if (S.time < 3) return; // a short breather, then it starts by itself
-  if (S.drawnLength < roadLength() - 1e-3) return;
-  S.spawnTimer -= dt;
-  if (S.spawnTimer > 0) return;
-  let type: EnemyType;
-  let gap: number;
+/** Spawns the wave's next enemy (queued ones first); returns the gap until the one after. */
+export function spawnNext(): number {
   if (S.queue.length) {
-    type = S.queue.shift()!;
-    gap = 0.2;
-  } else {
-    type = pickType();
-    ENEMIES[type].onSpawn?.();
-    gap = ENEMIES[type].gap * Math.max(0.45, 1 - S.tier * 0.04) * (0.7 + Math.random() * 0.6);
+    spawnAtEntry(S.queue.shift()!);
+    return 0.35;
   }
+  const type = pickType();
+  S.toSpawn--;
+  ENEMIES[type].onSpawn?.();
   spawnAtEntry(type);
-  S.spawnTimer = gap;
+  return ENEMIES[type].gap * Math.max(0.45, 1 - S.tier * 0.04) * (0.7 + Math.random() * 0.6);
 }

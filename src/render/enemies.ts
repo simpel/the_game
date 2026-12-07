@@ -4,8 +4,29 @@ import { clamp } from '../core/util';
 import { ENEMIES } from '../enemies';
 import { TOWERS } from '../towers';
 import { ctx } from './canvas';
+import { clipToRoadEnd } from './road';
+import { castShapeShadow } from './shadows';
 
 const easeBack = (k: number) => 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);
+
+/** A low shadow under the body (none underground or before it has come out from under the road). */
+export function enemyShadow(e: Enemy): void {
+  if (e.tunnel) return;
+  // near the road's end it slides out from under the border: so does its shadow
+  const atEntry = e.dist > S.road.length - 2;
+  const def = ENEMIES[e.type];
+  const scale = def.size * (0.82 + 0.18 * clamp(e.hp / e.maxHp, 0, 1));
+  castShapeShadow(
+    (c) => {
+      c.translate(e.x, e.y);
+      c.rotate(e.angle + (def.spin?.(e) ?? 0));
+      c.scale(scale, scale);
+    },
+    def.shape,
+    0.14 * def.size,
+    atEntry ? clipToRoadEnd : undefined,
+  );
+}
 
 /**
  * Health is how much of the body is still solid: it erodes from the rear, and the body shrinks a little.

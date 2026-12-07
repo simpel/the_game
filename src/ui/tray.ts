@@ -1,46 +1,42 @@
-// The tray of towers at the bottom: drag one onto the map.
+// The tray of towers at the bottom: every type with its price. Drag one onto the map to buy it there.
 import { S } from '../core/state';
 import { TOWER_ORDER, TOWERS } from '../towers';
+import { canAfford } from '../towers/placement';
 import { startTrayDrag } from '../input/drag';
 import { $ } from './dom';
 import { towerSwatch } from './icons';
-import { view } from './view';
 
-let signature = '';
+let built = false;
 
 export function renderTray(): void {
   const tray: HTMLElement = $('tray');
-  if (view.drag) {
-    // mid-drag: update counts in place so the dragged button keeps its pointer
-    for (const b of tray.querySelectorAll<HTMLElement>('.tb')) {
-      const n = S.inventory[b.dataset.t as keyof typeof S.inventory];
-      b.classList.toggle('empty', !n);
-      const em = b.querySelector('em');
-      if (em) em.textContent = String(n);
+  if (!built) {
+    built = true;
+    tray.innerHTML = '';
+    for (const type of TOWER_ORDER) {
+      const def = TOWERS[type];
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      const b = document.createElement('button');
+      b.dataset.t = type;
+      b.className = 'tb';
+      b.innerHTML = towerSwatch(def.shape, def.color) + `<em>${def.cost}</em>`;
+      b.addEventListener('pointerdown', (e) => startTrayDrag(e, type));
+      slot.append(b);
+      tray.appendChild(slot);
     }
-    return;
   }
-  const sig = TOWER_ORDER.map((t) => S.inventory[t] + ':' + (S.coins >= TOWERS[t].cost)).join();
-  if (sig === signature) return;
-  signature = sig;
-  tray.innerHTML = '';
-  for (const type of TOWER_ORDER) {
+  // updated in place, so a button mid-drag keeps its pointer
+  for (const b of tray.querySelectorAll<HTMLElement>('.tb')) {
+    const type = b.dataset.t as keyof typeof TOWERS;
     const def = TOWERS[type];
-    const n = S.inventory[type];
-    const slot = document.createElement('div');
-    slot.className = 'slot';
-    const b = document.createElement('button');
-    b.dataset.t = type;
-    b.className = 'tb' + (n ? '' : ' empty');
-    b.setAttribute('aria-label', def.name);
-    b.innerHTML = towerSwatch(def.shape, def.color) + (n ? `<em>${n}</em>` : '');
-    b.addEventListener('pointerdown', (e) => startTrayDrag(e, type));
-    slot.append(b);
-    tray.appendChild(slot);
+    const ok = S.phase === 'play' && canAfford(type);
+    b.classList.toggle('poor', !ok);
+    b.setAttribute('aria-label', `${def.name}, ${def.cost} coins${ok ? '' : ' (not enough coins)'}`);
   }
 }
 
 /** New game: rebuild from scratch. */
 export function resetTray(): void {
-  signature = '';
+  built = false;
 }

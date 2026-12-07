@@ -1,12 +1,10 @@
 // Canvas gestures: pan, pinch and wheel zoom, taps, and press-and-drag on a placed tower.
-import { TAP_PX, ZOOM_MAX } from '../config/tuning';
+import { DEPOT_RADIUS, TAP_PX, ZOOM_MAX } from '../config/tuning';
 import { S } from '../core/state';
-import type { Point, Tower } from '../core/types';
+import type { Point, Tower, Upgradable } from '../core/types';
 import { clamp, key } from '../core/util';
-import { ring } from '../sim/effects';
-import { cam, minZoom, stopCamera, toWorld, zoomAt } from '../render/camera';
+import { cam, minZoom, moveCamera, stopCamera, toWorld, zoomAt } from '../render/camera';
 import { canvas } from '../render/canvas';
-import { removeTower } from '../towers/placement';
 import { closePopover, openPopover } from '../ui/popover';
 import { view } from '../ui/view';
 import { cancelTowerDrag, startTowerDrag } from './drag';
@@ -50,24 +48,36 @@ function editableNear(w: Point, r: number): boolean {
   return false;
 }
 
+/** Edit mode: opens the ring on a tower or the house and glides the camera to centre it (same zoom). */
+function pick(t: Upgradable): void {
+  moveCamera({ x: t.x, y: t.y, z: cam.z });
+  openPopover(t);
+}
+
+/** The house or tower under a tap, if any. */
+function itemAt(sx: number, sy: number): Upgradable | null {
+  const w = toWorld(sx, sy);
+  const reach = TAP_PX / cam.z;
+  if (Math.hypot(w.x, w.y) <= Math.max(DEPOT_RADIUS, reach) && !S.towerAt.has(key(Math.round(w.x), Math.round(w.y)))) return S.depot;
+  return towerNear(sx, sy);
+}
+
 function tap(sx: number, sy: number): void {
   if (S.phase !== 'play') return;
   const w = toWorld(sx, sy);
   if (view.pick) return closePopover();
-  const reach = TAP_PX / cam.z;
-  // overview: a tap near the road or a build spot zooms in there to edit
+  const item = itemAt(sx, sy);
+  // overview: a tap on the house or a tower zooms in on it with its menu already open;
+  // a tap near the road or a build spot just zooms in there
   if (!view.edit) {
-    if (editableNear(w, Math.max(1, reach))) enterEdit(w);
+    if (item) {
+      enterEdit({ x: item.x, y: item.y });
+      openPopover(item);
+    } else if (editableNear(w, Math.max(1, TAP_PX / cam.z))) enterEdit(w);
     return;
   }
-  if (view.mode === 'build' && Math.hypot(w.x, w.y) <= Math.max(0.6, reach) && !S.towerAt.has(key(Math.round(w.x), Math.round(w.y))))
-    return openPopover(S.depot);
-  const t = towerNear(sx, sy);
-  if (!t) return overview(); // edit: a tap on nothing zooms back out
-  if (view.mode === 'delete') {
-    removeTower(t);
-    ring(t.x, t.y, 0.4, 0.1, '#e05a47', 0.3);
-  } else openPopover(t);
+  if (!item) return overview(); // edit: a tap on nothing zooms back out
+  pick(item);
 }
 
 /** Canvas gestures: pan, pinch and wheel zoom, taps, and press-and-drag on a placed tower. */
@@ -77,7 +87,7 @@ export function bindPointer(): void {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     stopCamera();
     if (pointers.size === 1) {
-      const t = S.phase === 'play' && view.edit && view.mode === 'build' ? towerNear(e.clientX, e.clientY) : null;
+      const t = S.phase === 'play' && view.edit ? towerNear(e.clientX, e.clientY) : null;
       gesture = t
         ? { type: 'tower', tower: t, sx: e.clientX, sy: e.clientY }
         : { type: 'pan', sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
@@ -121,7 +131,7 @@ export function bindPointer(): void {
     if (g?.type === 'pan' && !g.moved && !cancel && pointers.size === 0) tap(e.clientX, e.clientY);
     if (g?.type === 'tower' && !view.drag && !cancel && pointers.size === 0) {
       if (view.pick === g.tower) closePopover();
-      else openPopover(g.tower);
+      else pick(g.tower);
     }
     if (g?.type === 'pinch') syncEdit();
     if (pointers.size === 1) {

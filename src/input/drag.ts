@@ -5,13 +5,12 @@ import { S } from '../core/state';
 import type { Tower, TowerType } from '../core/types';
 import { key } from '../core/util';
 import { toWorld } from '../render/camera';
-import { moveTower, placeTower } from '../towers/placement';
+import { TOWERS } from '../towers';
+import { canAfford, moveTower, placeTower } from '../towers/placement';
 import { $ } from '../ui/dom';
 import * as motion from '../ui/motion';
 import { closePopover } from '../ui/popover';
-import { openShop } from '../ui/shop';
 import { view } from '../ui/view';
-import { setMode } from './modes';
 
 /** The ghost floats above the finger and snaps to the nearest build spot. */
 function follow(sx: number, sy: number): void {
@@ -36,7 +35,6 @@ export function startTrayDrag(e: PointerEvent, type: TowerType): void {
   if (S.phase !== 'play') return;
   e.preventDefault();
   closePopover();
-  if (view.mode === 'delete') setMode('build');
   const button = e.currentTarget as HTMLElement;
   try {
     button.releasePointerCapture(e.pointerId);
@@ -63,9 +61,9 @@ function onMove(e: PointerEvent): void {
   const d = view.drag;
   if (!d || e.pointerId !== d.pointerId) return;
   if (!d.moving && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 8) {
-    if (!S.inventory[d.type]) {
+    if (!d.from && !canAfford(d.type)) {
       view.drag = null;
-      return;
+      return notEnough(d);
     }
     d.moving = true;
   }
@@ -84,14 +82,10 @@ function onEnd(e: PointerEvent, cancel: boolean): void {
     return;
   }
   if (!d.moving) {
-    // a tap on a tray button: empty slot opens the shop, otherwise a nudge to drag it
-    if (!S.inventory[d.type]) return openShop();
+    // a tap on a tray button: a nudge to drag it (or to save up for it)
+    if (!canAfford(d.type)) return notEnough(d);
     if (d.button) motion.wiggle(d.button);
-    const hint = $('hint');
-    hint.textContent = 'drag it onto the map';
-    hint.style.opacity = 1;
-    clearTimeout(hint._t);
-    hint._t = setTimeout(() => emit('changed'), 1500);
+    flashHint('drag it onto the map');
     return;
   }
   if (!cancel && d.cell) {
@@ -99,6 +93,20 @@ function onEnd(e: PointerEvent, cancel: boolean): void {
     if (t) view.focus = { tower: t, until: S.clock + 1.4 };
   }
   emit('changed');
+}
+
+function flashHint(text: string): void {
+  const hint = $('hint');
+  hint.textContent = text;
+  hint.style.opacity = 1;
+  clearTimeout(hint._t);
+  hint._t = setTimeout(() => emit('changed'), 1500);
+}
+
+function notEnough(d: { type: TowerType; button?: HTMLElement }): void {
+  if (d.button) motion.wiggle(d.button);
+  const need = TOWERS[d.type].cost - S.coins;
+  flashHint(`${need} more coin${need === 1 ? '' : 's'} for this one`);
 }
 
 /** Drags follow the pointer anywhere on the page (they start on the tray, outside the canvas). */

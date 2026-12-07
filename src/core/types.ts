@@ -30,7 +30,7 @@ export interface Tower {
   kick: number; // recoil, 1 right after a shot, decays to 0
   level: number;
   upgrades: Record<TowerBranch, number>;
-  spent: number; // coins put into upgrades (half comes back when removed)
+  spent: number; // coins paid for it, upgrades included (half comes back when removed)
   angle: number;
   born: number; // S.clock when placed / last upgraded (pop-in animation)
   job: UpgradeJob | null;
@@ -47,6 +47,10 @@ export interface Depot {
   cooldown: number;
   born: number;
   job: UpgradeJob | null;
+  /** The guard gun: it stands on the roof, so its shots start up there. `gun` is set by the house's look. */
+  gun: Point;
+  angle: number;
+  kick: number;
 }
 
 export type Upgradable = Tower | Depot;
@@ -125,20 +129,9 @@ export interface Shell {
   done: boolean;
 }
 
-export interface Perk {
-  label: string;
-  sub: string;
-  icon: 'ring' | 'tempo' | 'coins';
-  coins?: number;
-  apply(): void;
-}
 
-export interface Offer {
-  roadGain: number;
-  perks: Perk[];
-}
-
-export type TerrainKind = 'lake' | 'mtn';
+/** Lakes and mountains block the road and building; grass is just greener ground (no effect on play). */
+export type TerrainKind = 'lake' | 'mtn' | 'grass';
 /** One half-cell terrain sample: kind and level (1..3), or 0 for open ground. */
 export type TerrainSample = { kind: TerrainKind; level: number } | 0;
 export interface Disc {

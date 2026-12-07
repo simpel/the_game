@@ -8,7 +8,7 @@ import { planDig, threatMap } from '../enemies/digger/tunnels';
 import { baseHp, spawnAtEntry, spawnEnemy } from '../enemies/spawn';
 import { bindDrag } from '../input/drag';
 import { bindKeyboard } from '../input/keyboard';
-import { enterEdit, overview, setMode } from '../input/modes';
+import { enterEdit, overview } from '../input/modes';
 import { bindPointer } from '../input/pointer';
 import { bindAudio } from '../audio';
 import { bindAccount } from '../online/account';
@@ -16,15 +16,14 @@ import { showBoard } from '../online/board';
 import { initOnline, submitRun } from '../online/client';
 import { cam, fitCamera, tickCamera, toScreen } from '../render/camera';
 import { draw } from '../render/draw';
-import { goalReached } from '../sim/progression';
+import { startWave } from '../sim/waves';
 import { step, tickAlways } from '../sim/update';
-import { buyTower, placeTower } from '../towers/placement';
+import { placeTower } from '../towers/placement';
 import { startUpgrade } from '../towers/upgrades';
 import { $ } from '../ui/dom';
 import { resetHud, tickHud } from '../ui/hud';
 import { Overlay } from '../ui/overlay';
 import { closePopover, positionPopover } from '../ui/popover';
-import { openShop } from '../ui/shop';
 import { resetTray } from '../ui/tray';
 import { view } from '../ui/view';
 import { refreshBuildSpots } from '../world/buildSpots';
@@ -34,10 +33,9 @@ export function newGame(): void {
   resetState();
   growRoad(START_ROAD);
   refreshBuildSpots();
-  Object.assign(view, { pick: null, drag: null, edit: false, mode: 'build', focus: null, shownGoal: 0 });
+  Object.assign(view, { pick: null, drag: null, edit: false, focus: null });
   closePopover();
   Overlay.close('over');
-  Overlay.close('offer');
   fitCamera(true);
   resetTray();
   resetHud(roadLength());
@@ -47,21 +45,19 @@ export function newGame(): void {
 function gameOver(): void {
   if (S.phase === 'over') return;
   S.phase = 'over';
-  S.offer = null;
   closePopover();
-  Overlay.close('offer');
   record.submit(roadLength());
   $('big').textContent = roadLength();
   $('overBest').textContent = 'best ' + record.best;
   Overlay.open('over');
   emit('changed');
   // dev-assisted runs are not posted
-  (S.devUsed ? Promise.resolve() : submitRun(roadLength(), S.tier + 1)).then(showBoard);
+  (S.devUsed ? Promise.resolve() : submitRun(roadLength(), S.wave)).then(showBoard);
 }
 
 /** The simulation holds still while the player is choosing, dragging or reading. */
 const frozen = (): boolean =>
-  S.paused || Overlay.isOpen('offer') || Overlay.isOpen('acct') || !!view.drag?.moving || !!view.pick;
+  S.paused || Overlay.isOpen('acct') || !!view.drag?.moving || !!view.pick;
 
 let last = performance.now();
 function frame(now: number): void {
@@ -106,14 +102,11 @@ export function start(): void {
       spawnEnemy,
       baseHp,
       place: placeTower,
-      buyTower,
       startUpgrade,
-      goalReached,
+      startWave,
       update,
-      openShop,
       enterEdit,
       overview,
-      setMode,
       toScreen,
       planDig,
       threatMap,

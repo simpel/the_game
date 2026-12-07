@@ -1,17 +1,45 @@
+import { DEPOT_RADIUS, HEAL_COST, HEAL_LIVES, WALL_GAP } from '../config/tuning';
 // The upgrade popover above a picked tower or the depot.
 import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Upgradable } from '../core/types';
 import { clamp } from '../core/util';
-import { cam, toScreen } from '../render/camera';
+import { cameraGoal } from '../render/camera';
+import { house } from '../render/house';
 import { screen } from '../render/canvas';
-import { BRANCH_MAX, BRANCH_TEXT, DEPOT_BRANCHES, TOWER_BRANCHES, UPGRADE_COST } from '../towers/branches';
-import { removeTower } from '../towers/placement';
-import { startUpgrade } from '../towers/upgrades';
+import { BRANCH_MAX, BRANCH_TEXT, DEPOT_BRANCHES, TOWER_BRANCHES } from '../towers/branches';
+import { refund, removeTower } from '../towers/placement';
+import { canHeal, healDepot, needsHeal, startUpgrade, upgradeCost } from '../towers/upgrades';
 import { $ } from './dom';
 import { BRANCH_ICONS } from './icons';
 import * as motion from './motion';
 import { view } from './view';
+
+/**
+ * A menu button's parts: icon, price badge, label. The markup is rebuilt only when the icon, label
+ * or badge presence changes; a new price just updates the badge in place. Rebuilding mid-entrance
+ * would swap in fresh, un-animated parts (a flicker), and the animation's inline styles must not
+ * be copied, so we compare against what we wrote, not innerHTML.
+ */
+function setParts(btn: HTMLElement, icon: string, price: { text: string; cls: string } | null, name: string): void {
+  const shape = icon + (price ? '<em class="price"></em>' : '') + tag(name);
+  if (btn.dataset.shape !== shape) {
+    btn.dataset.shape = shape;
+    btn.innerHTML = shape;
+  }
+  const em = btn.querySelector('em.price');
+  if (!em || !price) return;
+  if (em.textContent !== price.text) em.textContent = price.text;
+  const cls = 'price' + (price.cls ? ' ' + price.cls : '');
+  if (em.className !== cls) em.className = cls;
+}
+
+// The icon from index.html, read once before any animation styles land on it.
+const icons = new Map<HTMLElement, string>();
+function iconOf(btn: HTMLElement): string {
+  if (!icons.has(btn)) icons.set(btn, btn.querySelector('svg')!.outerHTML);
+  return icons.get(btn)!;
+}
 
 export function openPopover(t: Upgradable): void {
   view.pick = t;
@@ -30,45 +58,132 @@ export function renderPopover(): void {
   if (!t) return closePopover();
   const branches = t.kind === 'depot' ? DEPOT_BRANCHES : TOWER_BRANCHES;
   const box = $('brs');
-  box.innerHTML = '';
-  for (const b of branches) {
+  // the same buttons are updated in place (this runs on every 'changed'), so the open animation isn't cut short
+  if (box.dataset.for !== branches.join()) {
+    box.innerHTML = '';
+    for (const b of branches) {
+      const btn = document.createElement('button');
+      btn.className = 'pb br';
+      btn.style.border = '2.5px solid transparent';
+      box.appendChild(btn);
+    }
+    box.dataset.for = branches.join();
+  }
+  branches.forEach((b, i) => {
+    const btn = box.children[i] as HTMLButtonElement;
     const n = (t.upgrades as Record<string, number>)[b];
-    const btn = document.createElement('button');
-    btn.className = 'pb br';
-    btn.setAttribute('aria-label', 'Upgrade ' + BRANCH_ICONS[b][0]);
     const next = BRANCH_TEXT[b].next;
     const label = Array.isArray(next) ? next[n ? 1 : 0] : next;
-    btn.innerHTML = BRANCH_ICONS[b][1] + (n >= BRANCH_MAX ? '<b>max</b>' : `<b>${label}</b>`);
+    const cost = upgradeCost(t, b);
+    // the price badge, the same as on the tray (grey when you can't afford it)
+    const price = n >= BRANCH_MAX ? null : { text: String(cost), cls: S.coins < cost ? 'poor' : '' };
+    setParts(btn, BRANCH_ICONS[b][1], price, BRANCH_TEXT[b].name); // the border shows the level
+    btn.setAttribute('aria-label', n >= BRANCH_MAX ? `${BRANCH_ICONS[b][0]} at max` : `Upgrade ${BRANCH_ICONS[b][0]}: ${label}, ${cost} coin${cost === 1 ? '' : 's'}`);
     const f = (n / BRANCH_MAX) * 100; // the border fills clockwise with this branch's level
-    btn.style.cssText = `border:2.5px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(var(--ink) 0 ${f}%,var(--edge) ${f}% 100%) border-box`;
-    btn.disabled = n >= BRANCH_MAX || S.coins < UPGRADE_COST || !!t.job;
+    btn.style.background = `linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(var(--ink) 0 ${f}%,var(--edge) ${f}% 100%) border-box`;
+    btn.disabled = n >= BRANCH_MAX || S.coins < cost || !!t.job;
     btn.onclick = () => {
       if (startUpgrade(t, b)) closePopover();
       emit('changed');
     };
-    box.appendChild(btn);
+  });
+  // the house: a heal button with its price (shown, greyed, even at full lives so it's easy to find)
+  const heal = $('healBtn');
+  heal.hidden = t.kind !== 'depot';
+  if (t.kind === 'depot') {
+    setParts(heal, iconOf(heal), { text: String(HEAL_COST), cls: S.coins < HEAL_COST ? 'poor' : '' }, 'Heal');
+    (heal as HTMLButtonElement).disabled = !canHeal();
+    heal.setAttribute('aria-label', !needsHeal() ? 'Heal (nothing to repair)' : `Heal ${HEAL_LIVES} lives for ${HEAL_COST} coins`);
   }
-  $('pickBtn').hidden = t.kind === 'depot';
+  const sell = $('pickBtn');
+  sell.hidden = t.kind === 'depot';
+  if (t.kind !== 'depot') {
+    // the coins you get back, bottom left so it doesn't read as a price
+    setParts(sell, iconOf(sell), { text: `+${refund(t)}`, cls: 'back' }, 'Sell');
+    sell.setAttribute('aria-label', `Sell tower for ${refund(t)} coins`);
+  }
   const pop = $('pop');
-  if (pop.hidden) {
-    pop.hidden = false;
-    positionPopover(); // before it is drawn, so it doesn't flash at its old spot
-    motion.popIn(pop);
-  }
+  const opening = pop.hidden;
+  pop.hidden = false;
+  positionPopover(opening); // before it is drawn, so nothing flashes at an old spot
+  if (opening) motion.menuIn(menuButtons(), side);
 }
 
-/** Keeps the popover above its tower as the camera moves. */
-export function positionPopover(): void {
+/** The label beside a button, on the side away from what was picked: just what it is. */
+const tag = (name: string): string => `<span class="tag">${name}</span>`;
+const TAG_WIDTH = 130; // room the labels need beside the arc, in px
+
+/** Half a menu button's width, in px (see #pop .pb in style.css). */
+const BUTTON = 28;
+const GAP = 10; // between buttons, and between the menu and what was picked
+const MARGIN = { side: 12, top: 72, bottom: 96 }; // screen edges, the HUD on top, the tray below
+
+const menuButtons = (): HTMLElement[] => [...$('brs').children, $('healBtn'), $('pickBtn')].filter((b) => !(b as HTMLElement).hidden) as HTMLElement[];
+
+/** How far the house reaches from its centre, in cells: its farthest corner, raised by its ground floor. */
+function houseReach(): number {
+  const look = house();
+  const far = Math.max(...look.ground.outline.map((q) => Math.hypot(q.x, q.y)));
+  // the wall rings the house further out (it is drawn while built or being built)
+  const walled = S.depot.upgrades.walls > 0 || S.depot.job?.branch === 'walls';
+  return Math.max(DEPOT_RADIUS, far + (walled ? WALL_GAP + 0.15 : look.ground.rise));
+}
+
+/** Which side the menu is on: 1 right, −1 left. Kept while open, so it doesn't jump as the camera moves. */
+let side = 1;
+
+/**
+ * The menu: the buttons on an arc beside the tower or house, centred on its right (its left if the
+ * right runs off screen). The arc is nudged to stay on screen, clear of the HUD and tray.
+ * Runs every frame, so it follows the camera.
+ */
+export function positionPopover(opening = false): void {
   const t = view.pick;
   if (!t) return;
-  const p = toScreen(t.x, t.y);
-  const el = $('pop');
-  const half = el.offsetWidth / 2;
-  el.style.left = clamp(p.x, half + 8, screen.width - half - 8) + 'px';
-  el.style.top = Math.max(el.offsetHeight + 20, p.y - 0.45 * cam.z) + 'px';
+  // where the item will be once the camera has centred it: the menu waits there, it doesn't chase the camera
+  const goal = cameraGoal();
+  const p = { x: (t.x - goal.x) * goal.z + screen.width / 2, y: (t.y - goal.y) * goal.z + screen.height / 2 };
+  const buttons = menuButtons();
+  const clearOf = (t.kind === 'depot' ? houseReach() : 0.4) * goal.z; // the house or tower, in px
+  const step = 2 * BUTTON + GAP; // centre to centre along the arc
+  // a wide, gentle arc: it spans at most ~70°, and stays well clear of what was picked
+  const R = Math.max(clearOf + GAP * 2 + BUTTON * 2, (step * (buttons.length - 1)) / ((70 * Math.PI) / 180));
+  const fits = (s: number) => {
+    const x = p.x + s * (R + BUTTON + TAG_WIDTH);
+    return x >= MARGIN.side && x <= screen.width - MARGIN.side;
+  };
+  if (opening) side = fits(1) || !fits(-1) ? 1 : -1;
+  const da = step / R;
+  const a0 = side > 0 ? 0 : Math.PI;
+  const at = buttons.map((_, i) => {
+    const a = a0 + side * (i - (buttons.length - 1) / 2) * da; // top to bottom on either side
+    return { x: Math.cos(a) * R, y: Math.sin(a) * R };
+  });
+  // nudge the whole arc onto the screen
+  const xs = at.map((q) => q.x);
+  const ys = at.map((q) => q.y);
+  const labelsL = side < 0 ? TAG_WIDTH : 0;
+  const labelsR = side > 0 ? TAG_WIDTH : 0;
+  const cx = clamp(p.x, MARGIN.side + BUTTON + labelsL - Math.min(...xs), screen.width - MARGIN.side - BUTTON - labelsR - Math.max(...xs));
+  const cy = clamp(p.y, MARGIN.top + BUTTON - Math.min(...ys), screen.height - MARGIN.bottom - BUTTON - Math.max(...ys));
+  const pop = $('pop');
+  pop.style.left = Math.round(cx) + 'px';
+  pop.style.top = Math.round(cy) + 'px';
+  pop.dataset.side = side > 0 ? 'right' : 'left';
+  buttons.forEach((b, i) => {
+    // left/top, not translate or transform: GSAP owns the transform for the entrance, and it would
+    // absorb a CSS translate into its own (the offset then counts twice until it clears)
+    b.style.left = `${Math.round(at[i].x) - BUTTON}px`; // rounded: CSS rejects 1e-15
+    b.style.top = `${Math.round(at[i].y) - BUTTON}px`;
+  });
 }
 
-/** "remove": the picked tower goes back to the tray. */
+/** Heals the house; the ring stays open so it can be tapped again. */
+export function healPicked(): void {
+  if (view.pick?.kind === 'depot') healDepot();
+}
+
+/** "sell": the picked tower goes, half its cost comes back. */
 export function removePicked(): void {
   const t = view.pick;
   if (!t || t.kind === 'depot') return;

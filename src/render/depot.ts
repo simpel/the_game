@@ -1,89 +1,332 @@
 import { PALETTE } from '../config/palette';
+import { DEPOT_RADIUS, WALL_GAP } from '../config/tuning';
+import type { Point } from '../core/types';
 import { S } from '../core/state';
 import { clamp } from '../core/util';
-import { depotStats } from '../towers/stats';
-import { view } from '../ui/view';
+import { depotStats, fieldRangeAt, guardBarrel } from '../towers/stats';
 import { ctx } from './canvas';
+import { addFloorPath, fillSweep, house, type Floor, type HouseLook } from './house';
+import { castOutlineShadow, castRingShadow, DIR, SHADOW_COLOR } from './shadows';
 
-const box = (x: number, y: number, w: number, h: number, r: number) => {
+/** Shadow length of the whole house on the ground, and of the upper floor on the roof below. */
+const HEIGHT = 1.9;
+const UPPER_SHADOW = 0.4;
+
+/**
+ * The house tears down as lives drop: four floors, each breaking down in three steps (twelve in all),
+ * the top floor first; healing builds it back. Heights ease toward their target on the always-running
+ * clock, so floors sink and rise, never pop. The ground floor always keeps its last third.
+ */
+const STEPS = 3;
+const intact = { game: null as unknown, k: [1, 1, 1, 1], at: 0 };
+function standing(): number[] {
+  if (intact.game !== S) Object.assign(intact, { game: S, k: [1, 1, 1, 1], at: S.clock });
+  const n = intact.k.length;
+  const hp = clamp(S.lives / S.maxLives, 0, 1);
+  const lost = Math.min(n * STEPS - 1, Math.floor((1 - hp) * n * STEPS + 1e-6)); // steps broken, top floor first
+  const ease = 1 - Math.exp(-Math.min(0.1, S.clock - intact.at) * 5);
+  intact.at = S.clock;
+  for (let i = 0; i < n; i++) {
+    const gone = clamp(lost - (n - 1 - i) * STEPS, 0, STEPS); // steps lost on floor i (0 = ground)
+    intact.k[i] += ((STEPS - gone) / STEPS - intact.k[i]) * ease;
+  }
+  return intact.k;
+}
+
+/** Wall height of the whole house as it stands. */
+const standingHeight = (look: HouseLook, k: number[]): number => look.floors.reduce((a, f, i) => a + f.rise * k[i], 0);
+
+/** A floor at `k` of its height. */
+const sunk = (f: Floor, k: number): Floor => ({ outline: f.outline, rise: f.rise * k });
+
+/**
+ * Upgrades on the house build themselves up instead of showing a progress bar. `building(b)` is how
+ * far an upgrade of branch b has got (0..1), or null when none is running.
+ */
+function building(b: string): number | null {
+  const job = S.depot.job;
+  return job?.branch === b ? clamp(1 - job.left / job.duration, 0, 1) : null;
+}
+const easeOut = (t: number): number => 1 - (1 - t) ** 3;
+const backOut = (t: number): number => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
+/** Progress f split into n stages done one after another; stage i's share of f, eased, 0..1. */
+const stage = (f: number, n: number, i: number, ease = easeOut): number => ease(clamp(f * n - i, 0, 1));
+
+export function depotShadow(): void {
+  const h = house();
+  const k = standing();
+  const full = h.floors.reduce((a, f) => a + f.rise, 0);
+  castOutlineShadow(h.ground.outline, h.corner, HEIGHT * (standingHeight(h, k) / full));
+  wallShadow(h);
+}
+
+/** The slow field round the house, on the ground under its shadow. */
+export function drawDepotGround(): void {
+  let field = depotStats().fieldRange;
+  const f = building('field');
+  if (f !== null) {
+    // the zone grows out to its next size (from the house's edge the first time)
+    const lvl = S.depot.upgrades.field;
+    const from = lvl ? fieldRangeAt(lvl) : DEPOT_RADIUS;
+    field = from + (fieldRangeAt(lvl + 1) - from) * easeOut(f);
+  }
+  if (!field) return;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
+  ctx.arc(0, 0, field, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(74,144,184,.1)'; // fill only, no border
+  ctx.fill();
+}
+
+/** One floor: its walls (the base swept up to the roof), then the roof. Leaves the context translated to the roof. */
+function drawFloor(f: Floor, look: HouseLook, roof: string): void {
+  ctx.fillStyle = look.side;
+  fillSweep(ctx, f.outline, look.corner, 0, -f.rise);
+  ctx.translate(0, -f.rise);
+  ctx.fillStyle = roof;
+  ctx.beginPath();
+  addFloorPath(ctx, f.outline, look.corner);
+  ctx.fill();
+}
+
+/**
+ * The gun is built like a tower: a stack of round floors, one per level, each a little smaller,
+ * dark, with a light eye that turns to its target. Each level also makes it wider. It stands on a
+ * flat light pad, its place on the roof.
+ */
+const GUN_FLOOR = 0.08;
+const GUN_SHRINK = 0.13;
+const GUN_SIDE = '#26262b';
+const gunRadius = (level: number): number => guardBarrel(level);
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** The gun's spot on the ground floor's roof (see house.ts), raised by that floor as it stands. */
+function roofSpot(look: HouseLook): Point {
+  return { x: look.gun.x, y: look.gun.y - look.ground.rise * standing()[0] };
+}
+
+/**
+ * The guard gun on the roof. Building it: the first time the pad appears, the first floor grows up
+ * and the eye opens; a later level widens the stack and grows its new floor on top.
+ */
+function drawGun(look: HouseLook): void {
+  const d = S.depot;
+  const f = building('guard');
+  const lvl = d.upgrades.guard;
+  if (!lvl && f === null) return;
+  const next = f === null ? lvl : lvl + 1;
+  const first = !lvl;
+  const pad = first && f !== null ? stage(f, 3, 0) : 1;
+  const grow = f === null ? 1 : first ? stage(f, 3, 1) : easeOut(f); // the newest floor's height
+  const eye = first && f !== null ? stage(f, 3, 2, backOut) : 1;
+  const r0 = first ? gunRadius(1) : lerp(gunRadius(lvl), gunRadius(next), f === null ? 1 : easeOut(f));
+
+  const spot = roofSpot(look);
+  const shake = Math.sin(S.time * 60) * 0.06 * S.depotHit;
+  const x0 = spot.x + shake;
+  // the pad: flat on the roof, a little wider than the gun at its biggest
+  if (pad > 0.01) {
+    const h = (gunRadius(3) + 0.05) * (0.6 + 0.4 * pad);
+    ctx.globalAlpha = pad;
+    ctx.fillStyle = PALETTE.road;
+    ctx.beginPath();
+    ctx.roundRect(x0 - h, spot.y - h, h * 2, h * 2, 0.07);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  d.gun = { x: spot.x, y: spot.y - GUN_FLOOR * next }; // the sim fires from the top
+  if (grow < 0.01 && first) return;
+  const ca = Math.cos(d.angle);
+  const sa = Math.sin(d.angle);
+  const k = d.kick;
+  const x = x0 - ca * k * 0.05;
+  let y = spot.y - sa * k * 0.05;
+  // a soft shadow on the pad
+  ctx.globalAlpha = 0.25;
+  ctx.fillStyle = SHADOW_COLOR;
+  ctx.beginPath();
+  ctx.arc(x + DIR.x * 0.07 * next, y + DIR.y * 0.07 * next, r0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  // the floors, bottom up: side swept up, then the top
+  let r = r0;
+  for (let i = 0; i < next; i++) {
+    const newest = i === next - 1 && f !== null;
+    const h = GUN_FLOOR * (newest ? grow : 1);
+    const rf = r0 * (1 - GUN_SHRINK * i) * (newest ? 0.7 + 0.3 * grow : 1);
+    ctx.fillStyle = GUN_SIDE;
+    for (let t = 0; t < h; t += 0.02) {
+      ctx.beginPath();
+      ctx.arc(x, y - t, rf, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    y -= h;
+    ctx.fillStyle = PALETTE.ink;
+    ctx.beginPath();
+    ctx.arc(x, y, rf, 0, Math.PI * 2);
+    ctx.fill();
+    r = rf;
+  }
+  // the eye, toward the target; a flash when it fires
+  if (eye > 0.01) {
+    ctx.fillStyle = PALETTE.road;
+    ctx.beginPath();
+    ctx.arc(x + ca * r * 0.42 * (1 - 0.35 * k), y + sa * r * 0.42 * (1 - 0.35 * k), r * 0.26 * eye, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (k > 0.55) {
+    ctx.globalAlpha = k;
+    ctx.fillStyle = '#fff6d8';
+    ctx.beginPath();
+    ctx.arc(x + ca * (r + 0.1), y + sa * (r + 0.1), 0.08 * k, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** The home base: a two-floor house picked anew each game (see house.ts), with its status floating above. */
+export function drawDepot(): void {
+  const look = house();
+  ctx.save();
+  ctx.translate(Math.sin(S.time * 60) * 0.06 * S.depotHit, 0);
+  const k = standing();
+  look.floors.forEach((f, i) => {
+    if (k[i] < 0.02) return;
+    if (i > 0) {
+      // this floor's shadow on the roof below (the context sits on that roof)
+      ctx.save();
+      ctx.beginPath();
+      addFloorPath(ctx, look.floors[i - 1].outline, look.corner);
+      ctx.clip();
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = SHADOW_COLOR;
+      const len = UPPER_SHADOW * k[i] * (f.rise / look.ground.rise);
+      fillSweep(ctx, f.outline, look.corner, DIR.x * len, DIR.y * len);
+      ctx.restore();
+    }
+    drawFloor(sunk(f, k[i]), look, look.roofs[i]);
+  });
+  ctx.restore();
+  drawGun(look);
+}
+
+/** Convex hull of a polygon (monotone chain), so walls and the progress line run round the house smoothly. */
+function hull(pts: Point[]): Point[] {
+  const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const half = (list: Point[]) => {
+    const h: Point[] = [];
+    for (const q of list) {
+      while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop();
+      h.push(q);
+    }
+    h.pop();
+    return h;
+  };
+  return [...half(p), ...half([...p].reverse())];
+}
+
+/** The house's hull pushed out by `d` cells from its centre, starting at its top point (12 o'clock). */
+function ringAround(look: HouseLook, d: number): Point[] {
+  const h = hull(look.ground.outline);
+  const c = { x: h.reduce((a, q) => a + q.x, 0) / h.length, y: h.reduce((a, q) => a + q.y, 0) / h.length };
+  const out = h.map((q) => {
+    const len = Math.hypot(q.x - c.x, q.y - c.y) || 1;
+    return { x: q.x + ((q.x - c.x) / len) * d, y: q.y + ((q.y - c.y) / len) * d };
+  });
+  const top = out.reduce((best, q, i) => (q.y < out[best].y ? i : best), 0);
+  return [...out.slice(top), ...out.slice(0, top)];
+}
+
+/** Corner rounding for the walls and the progress line, in cells. */
+const RING_CORNER = 0.3;
+const trace = (pts: Point[], dx = 0, dy = 0): void => {
+  ctx.beginPath();
+  addFloorPath(ctx, pts, RING_CORNER, dx, dy);
 };
 
-/** The home base: lives fill it from the bottom; its border fills with kills toward the next goal. */
-export function drawDepot(): void {
-  const field = depotStats().fieldRange;
-  if (field) {
-    ctx.beginPath();
-    ctx.arc(0, 0, field, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(74,144,184,.06)';
-    ctx.fill();
-    ctx.setLineDash([0.12, 0.12]);
-    ctx.lineDashOffset = -S.time * 0.3;
-    ctx.lineWidth = 0.03;
-    ctx.strokeStyle = 'rgba(74,144,184,.4)';
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
+/**
+ * The wall stays whole and loses height: every hit takes it one step lower (see WALL_PER_LEVEL).
+ * The height eases on the always-running clock, so it sinks, never pops; healing raises it again.
+ */
+const wallState = { game: null as unknown, k: 1, at: 0 };
+function wallStanding(): number {
+  if (wallState.game !== S) Object.assign(wallState, { game: S, k: 1, at: S.clock });
+  const target = S.wallMax ? clamp(S.wall / S.wallMax, 0, 1) : 0;
+  const ease = 1 - Math.exp(-Math.min(0.1, S.clock - wallState.at) * 6);
+  wallState.at = S.clock;
+  wallState.k += (target - wallState.k) * ease;
+  return wallState.k;
+}
 
+/**
+ * Walls round the house, taller and thicker per level, closed over the road (enemies stop at them).
+ * A stroked ring swept up from the ground: side colour, then the top in the roof colour; level 3
+ * adds battlements while the wall is unhurt.
+ */
+function wallShape(look: HouseLook) {
+  const now = S.depot.upgrades.walls;
+  const f = building('walls');
+  const k = wallStanding();
+  const fullAt = (l: number) => (l ? 0.05 + 0.045 * l : 0);
+  let lvl = now;
+  let rise = fullAt(now) * (S.wallMax ? k : 0);
+  let crenel = now >= 3 && k > 0.98 ? 1 : 0;
+  if (f !== null) {
+    // building: the wall rises to the next level in courses, one after another; battlements last
+    lvl = now + 1;
+    const courses = 4;
+    const n = lvl >= 3 ? courses + 1 : courses;
+    let done = 0;
+    for (let i = 0; i < courses; i++) done += stage(f, n, i);
+    rise += (fullAt(lvl) - rise) * (done / courses);
+    crenel = lvl >= 3 ? stage(f, n, courses, backOut) : 0;
+  }
+  if (!lvl || rise < 0.005) return null;
+  return { lvl, rise, crenel, ring: ringAround(look, WALL_GAP), width: 0.07 + 0.02 * lvl };
+}
+
+/** The wall's shadow, on the shared shadow layer: as long per unit of height as the house's, kept off the house. */
+function wallShadow(look: HouseLook): void {
+  const w = wallShape(look);
+  if (!w) return;
+  const full = look.floors.reduce((t, fl) => t + fl.rise, 0);
+  const len = Math.min(w.rise * (HEIGHT / full), WALL_GAP - 0.15);
+  castRingShadow((c, dx, dy) => addFloorPath(c, w.ring, RING_CORNER, dx, dy), w.width, len);
+}
+
+/**
+ * The wall, drawn with the ground (before the shadow layer goes down), so the house's shadow falls
+ * across it.
+ */
+export function drawDepotWalls(): void {
+  const look = house();
+  const w = wallShape(look);
+  if (!w) return;
+  const { rise, crenel, ring } = w;
   ctx.save();
-  const hit = S.depotHit;
-  ctx.translate(Math.sin(S.time * 60) * 0.06 * hit, 0);
-  ctx.scale(1 + 0.08 * hit, 1 + 0.08 * hit);
-  const lives = clamp(S.lives / S.maxLives, 0, 1);
-  ctx.fillStyle = '#e1dbd2';
-  box(-0.4, -0.34, 0.8, 0.8, 0.16);
-  ctx.fill();
-  ctx.fillStyle = '#cbc6bf';
-  box(-0.4, -0.4, 0.8, 0.8, 0.16);
-  ctx.fill();
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(-0.5, 0.4 - 0.8 * lives, 1, 0.8 * lives + 0.1);
-  ctx.clip();
-  ctx.fillStyle = PALETTE.ink;
-  box(-0.4, -0.4, 0.8, 0.8, 0.16);
-  ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = hit > 0.3 ? PALETTE.danger : PALETTE.road;
-  box(-0.12, -0.12, 0.24, 0.24, 0.05);
-  ctx.fill();
-  const job = S.depot.job;
-  if (job) {
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 0.04;
-    ctx.strokeStyle = PALETTE.road;
-    ctx.beginPath();
-    ctx.arc(0, 0, 0.25, -Math.PI / 2, -Math.PI / 2 + (1 - job.left / job.duration) * Math.PI * 2);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'butt'; // round caps would close the gaps between battlements
+  ctx.lineWidth = w.width;
+  // the side, swept up, then the top
+  ctx.strokeStyle = look.side;
+  for (let h = 0; h < rise; h += 0.015) {
+    trace(ring, 0, -h);
     ctx.stroke();
   }
-
-  // goal ring: follows the rounded-square contour from top centre, clockwise
-  view.shownGoal += (clamp((S.kills - S.goalFrom) / (S.goal - S.goalFrom), 0, 1) - view.shownGoal) * 0.15;
-  const ready = !!S.offer;
-  const R = 0.68 + (ready ? 0.04 * Math.sin(S.time * 6) : 0);
-  const h = 0.44 + (R - 0.68) * 0.5;
-  const cr = 0.2;
-  const perimeter = 8 * (h - cr) + 2 * Math.PI * cr;
-  const filled = ready ? 1 : view.shownGoal;
-  const contour = () => {
-    ctx.beginPath();
-    ctx.moveTo(0, -h);
-    ctx.arcTo(h, -h, h, h, cr);
-    ctx.arcTo(h, h, -h, h, cr);
-    ctx.arcTo(-h, h, -h, -h, cr);
-    ctx.arcTo(-h, -h, h, -h, cr);
-    ctx.closePath();
-  };
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 0.08;
-  ctx.strokeStyle = PALETTE.roadEdge;
-  contour();
+  ctx.strokeStyle = look.lowRoof;
+  trace(ring, 0, -rise);
   ctx.stroke();
-  if (filled > 0) {
-    ctx.strokeStyle = ready ? PALETTE.goalReady : PALETTE.goal;
-    ctx.setLineDash([filled * perimeter, perimeter + 1]);
-    contour();
+  // battlements: raised blocks along the top, only on a full-height wall
+  if (crenel > 0.01) {
+    const up = 0.05 * crenel;
+    ctx.setLineDash([0.09, 0.07]);
+    ctx.strokeStyle = look.side;
+    for (let h = 0; h < up; h += 0.012) {
+      trace(ring, 0, -rise - h);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = look.roof;
+    trace(ring, 0, -rise - up);
     ctx.stroke();
     ctx.setLineDash([]);
   }

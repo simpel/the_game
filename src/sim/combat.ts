@@ -13,6 +13,7 @@ function tickDepot(dt: number): void {
   const d = S.depot;
   const st = depotStats();
   d.cooldown = Math.max(0, d.cooldown - dt);
+  d.kick = Math.max(0, d.kick - dt * 7);
   if (d.upgrades.field)
     for (const e of S.enemies) if (e.hp > 0 && Math.hypot(e.x, e.y) < st.fieldRange) e.slow = Math.max(e.slow, 0.15);
   if (d.upgrades.guard && d.cooldown <= 0) {
@@ -22,9 +23,11 @@ function tickDepot(dt: number): void {
     if (target) {
       d.cooldown = 1 / st.guardRate;
       emit('fire', 'guard');
-      const a = Math.atan2(target.y, target.x);
+      const a = Math.atan2(target.y - d.gun.y, target.x - d.gun.x);
+      d.angle = a;
+      d.kick = 1;
       S.bullets.push({
-        x: Math.cos(a) * 0.45, y: Math.sin(a) * 0.45, px: 0, py: 0, speed: 16, color: PALETTE.ink, done: false,
+        x: d.gun.x + Math.cos(a) * st.guardBarrel, y: d.gun.y + Math.sin(a) * st.guardBarrel, px: 0, py: 0, speed: 16, color: PALETTE.ink, done: false,
         target, damage: st.guardDamage,
       });
     }

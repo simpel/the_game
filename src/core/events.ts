@@ -2,10 +2,13 @@
 import type { EnemyType, TowerType } from './types';
 
 interface GameEvents {
-  /** Something the HUD shows changed (coins, lives, inventory…). */
+  /** Something the HUD shows changed (coins, lives, wave…). */
   changed: [];
   banner: [title: string, sub?: string];
-  depotHit: [];
+  /** `danger`: share of lives lost, 0 (full) to 1 (none left). */
+  depotHit: [danger: number];
+  /** Repeats while lives are low; faster and higher as `danger` rises. */
+  alarm: [danger: number];
   gameOver: [];
 
   // moments worth a sound (src/audio)
@@ -18,10 +21,12 @@ interface GameEvents {
   jammed: [];
   placed: [];
   removed: [];
-  bought: [];
   upgradeDone: [];
-  /** A kill goal was reached: an offer is ready. */
+  /** The house was healed. */
+  healed: [];
+  /** A wave was cleared (coins paid, road grown). */
   goal: [];
+  waveStart: [];
   roadGrew: [];
   /** A digger dug one more cell. */
   dug: [];

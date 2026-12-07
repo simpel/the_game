@@ -21,11 +21,8 @@ export const view = {
   drag: null as Drag | null,
   /** Zoomed in to build (vs. the overview of the whole map). */
   edit: false,
-  mode: 'build' as 'build' | 'delete',
   /** A just-placed tower shows its range for a moment. */
   focus: null as { tower: Tower; until: number } | null,
-  /** Kill-goal ring progress as drawn (eases towards the real value). */
-  shownGoal: 0,
 };
 
 export const draggingOnMap = (): boolean => !!view.drag?.moving;

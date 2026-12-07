@@ -42,8 +42,9 @@ export function drawEffects(): void {
         ctx.stroke();
         break;
       case 'ring':
+        const r = f.r0 + (f.r1 - f.r0) * (1 - Math.pow(1 - k, 2));
         ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r0 + (f.r1 - f.r0) * (1 - Math.pow(1 - k, 2)), 0, Math.PI * 2);
+        ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
         ctx.lineWidth = 0.05;
         ctx.strokeStyle = f.color;
         ctx.stroke();
