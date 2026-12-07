@@ -609,8 +609,8 @@ function draw(){
     ctx.setLineDash([.12,.12]);ctx.lineDashOffset=-S.time*.3;ctx.lineWidth=.03;ctx.strokeStyle='rgba(74,144,184,.4)';ctx.stroke();ctx.setLineDash([])}
   ctx.save();const dh=S.depotHit;ctx.translate(Math.sin(S.time*60)*.06*dh,0);ctx.scale(1+.08*dh,1+.08*dh);
   const lf=clamp(S.lives/S.maxLives,0,1);
-  ctx.fillStyle='rgba(58,58,64,.08)';rr(-.4,-.34,.8,.8,.16);ctx.fill();
-  ctx.fillStyle='rgba(58,58,64,.2)';rr(-.4,-.4,.8,.8,.16);ctx.fill();              // worn-away part
+  ctx.fillStyle='#e1dbd2';rr(-.4,-.34,.8,.8,.16);ctx.fill();
+  ctx.fillStyle='#cbc6bf';rr(-.4,-.4,.8,.8,.16);ctx.fill();              // worn-away part
   ctx.save();ctx.beginPath();ctx.rect(-.5,.4-.8*lf,1,.8*lf+.1);ctx.clip();
   ctx.fillStyle=PAL.ink;rr(-.4,-.4,.8,.8,.16);ctx.fill();ctx.restore();              // lives: solid from the bottom up
   ctx.fillStyle=dh>.3?'#e05a47':'#fbfaf7';rr(-.12,-.12,.24,.24,.05);ctx.fill();
