@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Dodge</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0b10;overflow:hidden;touch-action:none}
+canvas{display:block;margin:auto;max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+<canvas id="c" width="480" height="720"></canvas>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+let state='menu',px,rocks,t,score,best=+localStorage.best||0,last=0,spawn,tx;
+const keys={};
+function reset(){px=W/2;tx=px;rocks=[];t=0;score=0;spawn=0;state='play'}
+addEventListener('keydown',e=>{keys[e.key]=1;if(state!=='play'&&(e.key===' '||e.key==='Enter'))reset()});
+addEventListener('keyup',e=>keys[e.key]=0);
+function pos(e){const r=cv.getBoundingClientRect();return(e.clientX-r.left)*W/r.width}
+cv.addEventListener('pointerdown',e=>{if(state!=='play')reset();tx=pos(e)});
+cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')tx=pos(e)});
+function loop(ts){
+  const dt=Math.min((ts-last)/1000,.05);last=ts;
+  if(state==='play'){
+    t+=dt;score+=dt*10;
+    if(keys.ArrowLeft||keys.a)tx-=500*dt;
+    if(keys.ArrowRight||keys.d)tx+=500*dt;
+    tx=Math.max(16,Math.min(W-16,tx));
+    px+=(tx-px)*Math.min(1,dt*15);
+    spawn-=dt;
+    if(spawn<=0){spawn=Math.max(.18,.7-t*.01);const r=10+Math.random()*22;
+      rocks.push({x:r+Math.random()*(W-2*r),y:-r,r,v:150+t*4+Math.random()*120})}
+    for(const k of rocks){k.y+=k.v*dt;
+      if(Math.hypot(k.x-px,k.y-(H-60))<k.r+12){state='over';best=Math.max(best,Math.floor(score));localStorage.best=best}}
+    rocks=rocks.filter(k=>k.y<H+40);
+  }
+  ctx.fillStyle='#0b0b10';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#e8e8f0';
+  for(const k of rocks){ctx.beginPath();ctx.arc(k.x,k.y,k.r,0,7);ctx.fill()}
+  if(state!=='menu'){ctx.fillStyle='#4ade80';ctx.beginPath();ctx.moveTo(px,H-80);ctx.lineTo(px+14,H-48);ctx.lineTo(px-14,H-48);ctx.fill()}
+  ctx.fillStyle='#e8e8f0';ctx.font='20px monospace';ctx.textAlign='left';
+  ctx.fillText(Math.floor(score),16,32);ctx.textAlign='right';ctx.fillText('best '+best,W-16,32);
+  ctx.textAlign='center';
+  if(state!=='play'){ctx.font='36px monospace';ctx.fillText(state==='over'?'Game over':'DODGE',W/2,H/2-10);
+    ctx.font='16px monospace';ctx.fillText('tap / space to start · ←→ or drag to move',W/2,H/2+25)}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
