@@ -607,10 +607,10 @@ function draw(){
   const ready=!!S.offer,R=.68+(ready?.04*Math.sin(S.time*6):0);
   ctx.lineCap='round';ctx.lineWidth=.08;
   // border follows the depot's rounded-square contour, starting top-centre and filling clockwise
-  const h=R*.82,cr=.24,P=8*(h-cr)+2*Math.PI*cr,gf=ready?1:S.shownGoal;
+  const h=.44+(R-.68)*.5,cr=.2,P=8*(h-cr)+2*Math.PI*cr,gf=ready?1:S.shownGoal;
   const contour=()=>{ctx.beginPath();ctx.moveTo(0,-h);ctx.arcTo(h,-h,h,h,cr);ctx.arcTo(h,h,-h,h,cr);ctx.arcTo(-h,h,-h,-h,cr);ctx.arcTo(-h,-h,h,-h,cr);ctx.closePath()};
   ctx.strokeStyle=PAL.edge;contour();ctx.stroke();
-  if(gf>0){ctx.strokeStyle=ready?'#5aa469':PAL.ink;ctx.setLineDash([gf*P,P+1]);contour();ctx.stroke();ctx.setLineDash([])}
+  if(gf>0){ctx.strokeStyle=ready?'#5aa469':'#8fc39a';ctx.setLineDash([gf*P,P+1]);contour();ctx.stroke();ctx.setLineDash([])}
   ctx.restore();
 
   // towers
