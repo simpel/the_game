@@ -195,9 +195,10 @@ const ENEMY={
   mend: {c:'#6aa56a',hp:1.4,sp:1.05,gap:.9, dmg:1,shape:'plus', size:1,   name:'menders — heal over time',regen:.07},
   mini: {c:'#3f8f86',hp:.3, sp:1.6, gap:0,  dmg:1,shape:'dot',  size:.6},
   boss: {c:'#8c3b4a',hp:24, sp:.55, gap:2,  dmg:5,shape:'boss', size:2,   armor:.6},
+  gunner:{c:'#c0603a',hp:1.2,sp:1,  gap:1,  dmg:1,shape:'gunner',size:1,  name:'gunners — they jam your towers',shoot:{range:2.6,every:2.2,jam:1.6}},
   digger:{c:'#9a7b55',hp:1.3,sp:.95,gap:1.1,dmg:1,shape:'drill',size:1.05,name:'diggers — tunnel shortcuts'},
 };
-const INTRO={fast:1,swarm:2,armor:3,digger:3,tank:4,split:5,mend:7}; // tier (goals reached) at which each type joins
+const INTRO={fast:1,swarm:2,armor:3,digger:3,tank:4,split:5,gunner:6,mend:7}; // tier (goals reached) at which each type joins
 const N4=[[1,0],[-1,0],[0,1],[0,-1]];
 const K=(x,y)=>x+','+y;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -346,13 +347,16 @@ function renderPop(){
     el.innerHTML=BR_ICON[b][1]+(n>=BR_MAX?'<b>max</b>':`<b>${fx}</b>`);
     const f=n/BR_MAX*100;   // border fills clockwise with this branch's level; full = maxed
     el.style.cssText=`border:2.5px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(var(--ink) 0 ${f}%,var(--edge) ${f}% 100%) border-box`;
-    el.disabled=n>=BR_MAX||S.parts<c;el.onclick=()=>upgrade(b);box.appendChild(el)}
+    el.disabled=n>=BR_MAX||S.parts<c||!!t.busy;el.onclick=()=>upgrade(b);box.appendChild(el)}
   $('pickBtn').hidden=!!t.depot;$('pop').hidden=false;
 }
-function upgrade(b){const t=S.pick;if(!t||t.up[b]>=BR_MAX||S.parts<upCost(t))return;
-  S.parts-=upCost(t);t.spent+=upCost(t);t.up[b]++;t.lv++;t.born=S.time;
-  if(b==='walls'){S.maxLives+=4;S.lives+=4}
-  S.fx.push({k:'ring',x:t.x,y:t.y,r0:.3,r1:.8,c:t.depot?PAL.ink:TYPES[t.type].color,t:0,life:.4});closePop();ui()}
+// upgrades take time; a tower doesn't fire while it's being upgraded
+const upTime=t=>2+t.lv*.6;
+function upgrade(b){const t=S.pick;if(!t||t.busy||t.up[b]>=BR_MAX||S.parts<upCost(t))return;
+  S.parts-=upCost(t);t.spent+=upCost(t);t.busy={b,left:upTime(t),dur:upTime(t)};closePop();ui()}
+function upgradeTick(t,dt){if(!t.busy)return;t.busy.left-=dt;if(t.busy.left>0)return;
+  const b=t.busy.b;t.busy=null;t.up[b]++;t.lv++;t.born=S.time;if(b==='walls'){S.maxLives+=4;S.lives+=4}
+  S.fx.push({k:'ring',x:t.x,y:t.y,r0:.3,r1:.8,c:t.depot?PAL.ink:TYPES[t.type].color,t:0,life:.4});ui()}
 function pickUp(){const t=S.pick;if(!t||t.depot)return;
   S.towers=S.towers.filter(o=>o!==t);S.tmap.delete(K(t.x,t.y));S.inv[t.type]++;S.parts+=Math.floor(t.spent/2);
   recalcElig();closePop();ui()}
@@ -362,28 +366,45 @@ $('pickBtn').onclick=pickUp;
    A shortcut joins road index i (upstream) to road index j (closer to the depot) through cells.
    pts = [path[i], ...cells, path[j]]; `dug` cells are open. Diggers walk to the dig front and extend it;
    every digger joins the one active dig, so more diggers = faster. Done shortcuts are used by everyone. */
-const DIG_MIN_ROAD=30,DIG_RATE=.8,DIG_MIN_SAVE=6;
+const DIG_MIN_ROAD=30,DIG_RATE=.6,DIG_MIN_SAVE=6;
 function digBlocked(k){return S.tmap.has(k)||S.pathSet.has(k)||S.tunnel.has(k)}
-function bfs(from,to,extraBlock){
-  const goal=K(to.x,to.y),start=K(from.x,from.y),prev=new Map([[start,null]]),q=[from];
-  const lim=Math.abs(from.x-to.x)+Math.abs(from.y-to.y)+8;
-  while(q.length){const c=q.shift();
-    for(const[dx,dy]of N4){const x=c.x+dx,y=c.y+dy,k=K(x,y);if(prev.has(k))continue;
-      if(k===goal){prev.set(k,K(c.x,c.y));const out=[];let p=K(c.x,c.y);while(p&&p!==start){const[a,b]=p.split(',').map(Number);out.unshift({x:a,y:b});p=prev.get(p)}return out}
+// threat map: how many towers cover each cell (frost counts less, it doesn't kill)
+function threatMap(){const m=new Map();
+  for(const t of S.towers){const R=stats(t).range,w=TYPES[t.type].slow?.4:1,r=Math.ceil(R);
+    for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++)if(dx*dx+dy*dy<=R*R){const k=K(t.x+dx,t.y+dy);m.set(k,(m.get(k)||0)+w)}}
+  if(S.base.up.guard){const R=baseStats().gR,r=Math.ceil(R);for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++)if(dx*dx+dy*dy<=R*R){const k=K(dx,dy);m.set(k,(m.get(k)||0)+1)}}
+  return m}
+const THREAT_COST=1.5;   // one covered cell is worth this many extra steps of tunnelling to avoid
+// cheapest tunnel from→to (Dijkstra), steering around tower coverage
+function digRoute(from,to,threat,extraBlock){
+  const goal=K(to.x,to.y),start=K(from.x,from.y),cost=new Map([[start,0]]),prev=new Map([[start,null]]),h=[[0,from.x,from.y]];
+  const lim=Math.abs(from.x-to.x)+Math.abs(from.y-to.y)+12;
+  const push=e=>{h.push(e);let i=h.length-1;while(i){const p=(i-1)>>1;if(h[p][0]<=h[i][0])break;[h[p],h[i]]=[h[i],h[p]];i=p}};
+  const pop=()=>{const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;
+    if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return top};
+  while(h.length){const[c0,cx,cy]=pop(),ck=K(cx,cy);if(c0>cost.get(ck))continue;
+    for(const[dx,dy]of N4){const x=cx+dx,y=cy+dy,k=K(x,y);
+      if(k===goal){const out=[];let p=ck;while(p&&p!==start){const[a,b]=p.split(',').map(Number);out.unshift({x:a,y:b});p=prev.get(p)}return out}
       if(digBlocked(k)||(extraBlock&&extraBlock.has(k)))continue;
       if(Math.abs(x-from.x)+Math.abs(y-from.y)+Math.abs(x-to.x)+Math.abs(y-to.y)>lim)continue;
-      prev.set(k,K(c.x,c.y));q.push({x,y})}}
+      const nc=c0+1+THREAT_COST*(threat.get(k)||0);if(nc>=(cost.has(k)?cost.get(k):1e9))continue;
+      cost.set(k,nc);prev.set(k,ck);push([nc,x,y])}}
   return null}
 const spanned=(i,j)=>S.shortcuts.some(s=>!(i<=s.j||j>=s.i));
-function planDig(){
-  const p=S.path,n=p.length-1,cand=[];
-  for(let i=n-2;i>=DIG_MIN_SAVE+2;i--)for(let j=3;j<i-DIG_MIN_SAVE-1;j++){        // never tunnel straight into the depot
-    const m=Math.abs(p[i].x-p[j].x)+Math.abs(p[i].y-p[j].y),save=(i-j)-m;
-    if(m>=2&&save>=DIG_MIN_SAVE&&!spanned(i,j))cand.push({i,j,save})}
-  cand.sort((a,b)=>b.save-a.save);
+// Diggers want the tunnel that skips the most tower coverage (and road) on the way to the depot.
+function planDig(maxI=1e9){
+  const p=S.path,n=Math.min(p.length-1,Math.floor(maxI)+2),cand=[],threat=threatMap();
+  const pre=[0];for(let k=1;k<=n;k++)pre[k]=pre[k-1]+(threat.get(K(p[k].x,p[k].y))||0);   // coverage along the road
+  const value=(save,gain)=>save+THREAT_COST*gain;
+  for(let i=n-2;i>=6;i--)for(let j=4;j<i-3;j++){                                   // j≥4: they surface a few cells short of the depot
+    const m=Math.abs(p[i].x-p[j].x)+Math.abs(p[i].y-p[j].y),save=(i-j)-m,gain=pre[i-1]-pre[j];
+    if(m>=2&&save>=1&&value(save,gain)>0)cand.push({i,j,est:value(save,gain)-(spanned(i,j)?100:0)})}   // overlapping only as a last resort
+  cand.sort((a,b)=>b.est-a.est);
   let bestSc=null;
-  for(const c of cand.slice(0,25)){const cells=bfs(p[c.i],p[c.j]);if(!cells||!cells.length)continue;
-    const save=(c.i-c.j)-(cells.length+1);if(save>=DIG_MIN_SAVE&&(!bestSc||save>bestSc.save))bestSc={i:c.i,j:c.j,cells,save}}
+  for(const c of cand.slice(0,30)){const cells=digRoute(p[c.i],p[c.j],threat);if(!cells||!cells.length)continue;
+    const save=(c.i-c.j)-(cells.length+1);if(save<1)continue;
+    const gain=(pre[c.i-1]-pre[c.j])-cells.reduce((s,q)=>s+(threat.get(K(q.x,q.y))||0),0),v=value(save,gain);
+    const vv=v-(spanned(c.i,c.j)?100:0);if(v>0&&(!bestSc||vv>bestSc.v))bestSc={i:c.i,j:c.j,cells,save,v:vv}}
   if(!bestSc)return null;
   const sc={i:bestSc.i,j:bestSc.j,cells:bestSc.cells,dug:0,prog:0,done:false};
   sc.pts=[p[sc.i],...sc.cells,p[sc.j]];
@@ -395,7 +416,7 @@ function blockDig(k){
   const idx=sc.cells.findIndex(c=>K(c.x,c.y)===k);if(idx<sc.dug)return idx<0;   // dug cells are open road
   const front=sc.dug?sc.cells[sc.dug-1]:S.path[sc.i];
   for(const c of sc.cells.slice(sc.dug))S.tunnel.delete(K(c.x,c.y));
-  const rest=bfs(front,S.path[sc.j],new Set([k]));
+  const rest=digRoute(front,S.path[sc.j],threatMap(),new Set([k]));
   const keep=rest||sc.cells.slice(sc.dug);
   sc.cells=[...sc.cells.slice(0,sc.dug),...keep];sc.pts=[S.path[sc.i],...sc.cells,S.path[sc.j]];
   for(const c of sc.cells)S.tunnel.add(K(c.x,c.y));
@@ -437,8 +458,13 @@ function update(dt){
   for(const e of S.enemies){
     e.slow-=dt;e.age+=dt;e.flash=Math.max(0,e.flash-dt*6);
     if(e.regen&&e.hp>0)e.hp=Math.min(e.max,e.hp+e.max*e.regen*dt);
-    if(e.t==='digger'&&!S.dig&&!e.route&&e.d>DIG_MIN_SAVE+2)S.dig=planDig();
+    if(e.t==='digger'&&!S.dig&&!e.route&&S.time>=(S.digRetry||0)){S.dig=planDig(e.d);if(!S.dig)S.digRetry=S.time+.5}
     e.digging=false;
+    const SH=ENEMY[e.t].shoot;
+    if(SH&&e.hp>0&&S.phase==='play'){e.scd=(e.scd??SH.every*.5)-dt;let tg=null,bd=SH.range;
+      for(const t of S.towers){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<bd){bd=d;tg=t}}
+      e.aim=tg?Math.atan2(tg.y-e.y,tg.x-e.x):e.a;
+      if(tg&&e.scd<=0){e.scd=SH.every;S.bullets.push({x:e.x,y:e.y,px:e.x,py:e.y,tg,jam:SH.jam,sp:7,c:ENEMY[e.t].c})}}
     moveEnemy(e,e.sp*(e.slow>0?.5:1)*dt,dt);
     enemyPos(e);
     if(e.digging&&S.dig===e.route){const sc=e.route;sc.prog+=DIG_RATE*dt;
@@ -454,8 +480,11 @@ function update(dt){
     if(B.up.field)for(const e of S.enemies)if(e.hp>0&&Math.hypot(e.x,e.y)<bs.fR)e.slow=Math.max(e.slow,.15);
     if(B.up.guard&&B.cd<=0){let tg=null;for(const e of S.enemies)if(e.hp>0&&Math.hypot(e.x,e.y)<bs.gR&&(!tg||e.rem<tg.rem))tg=e;
       if(tg){B.cd=1/bs.gRate;const a=Math.atan2(tg.y,tg.x);S.bullets.push({x:Math.cos(a)*.45,y:Math.sin(a)*.45,tg,dmg:bs.gDmg,c:PAL.ink,px:0,py:0})}}
+    upgradeTick(S.base,dt);
     for(const t of S.towers){
       const T=TYPES[t.type],st=stats(t),R=st.range;t.cd=Math.max(0,t.cd-dt);
+      if(t.busy){upgradeTick(t,dt);continue}
+      if(t.jam>0){t.jam-=dt;continue}                 // hit by a gunner: jammed for a moment
       if(T.slow){
         if(t.cd>0)continue;let hit=0;
         for(const e of S.enemies)if(e.hp>0&&Math.hypot(e.x-t.x,e.y-t.y)<R){e.slow=st.slow;hurt(e,st.dmg);hit=1}
@@ -474,8 +503,8 @@ function update(dt){
       for(const e of S.enemies)if(e.hp>0&&Math.hypot(e.x-s.x1,e.y-s.y1)<s.area)hurt(e,s.dmg);
       S.fx.push({k:'ring',x:s.x1,y:s.y1,r0:.15,r1:s.area,c:s.c,t:0,life:.35})}}
     S.shells=S.shells.filter(s=>!s.done);
-    for(const b of S.bullets){const tx=b.tg.x,ty=b.tg.y,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy),step=16*dt;b.px=b.x;b.py=b.y;
-      if(d<=step||d<.12){b.done=1;if(b.tg.hp>0){hurt(b.tg,b.dmg);spark(tx,ty,b.c)}}else{b.x+=dx/d*step;b.y+=dy/d*step}}
+    for(const b of S.bullets){const tx=b.tg.x,ty=b.tg.y,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy),step=(b.sp||16)*dt;b.px=b.x;b.py=b.y;
+      if(d<=step||d<.12){b.done=1;if(b.jam){if(S.towers.includes(b.tg)){b.tg.jam=Math.max(b.tg.jam||0,b.jam);spark(tx,ty,b.c)}}else if(b.tg.hp>0){hurt(b.tg,b.dmg);spark(tx,ty,b.c)}}else{b.x+=dx/d*step;b.y+=dy/d*step}}
     S.bullets=S.bullets.filter(b=>!b.done);
   }
   for(const e of S.enemies)if(e.hp<=0&&!e.gone&&!e.popped){e.popped=1;const E=ENEMY[e.t];
@@ -512,8 +541,9 @@ function drawTower(t){
   else ctx.arc(x,y+r*.15,r*.22,0,Math.PI*2);
   ctx.fill();
   if(k>.55&&!T.slow){ctx.globalAlpha*=k;ctx.fillStyle='#fff6d8';ctx.beginPath();ctx.arc(t.x+ca*(r+.1),t.y+sa*(r+.1),.08*k,0,Math.PI*2);ctx.fill();ctx.globalAlpha/=k}
-  // reload ring
-  if(t.cd>0&&t.cdMax){const f=1-t.cd/t.cdMax,R=r+.11;
+  if(t.jam>0){ctx.globalAlpha*=.55;ctx.fillStyle='#8a857d';shapePath(T.shape,x,y,r);ctx.fill();ctx.globalAlpha/=.55}
+  // upgrade progress ring (only while upgrading)
+  if(t.busy){const f=1-t.busy.left/t.busy.dur,R=r+.11;
     ctx.lineCap='round';ctx.lineWidth=.035;
     ctx.strokeStyle='rgba(58,50,40,.1)';ctx.beginPath();ctx.arc(t.x,t.y,R,0,Math.PI*2);ctx.stroke();
     ctx.strokeStyle=T.color;ctx.beginPath();ctx.arc(t.x,t.y,R,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke()}
@@ -528,6 +558,7 @@ function enemyShape(s){
   else if(s==='plate')ctx.roundRect?ctx.roundRect(-.21,-.15,.42,.3,.04):ctx.rect(-.21,-.15,.42,.3);
   else if(s==='hex'){for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.lineTo(Math.cos(a)*.18,Math.sin(a)*.18)}ctx.closePath()}
   else if(s==='boss'){ctx.roundRect?ctx.roundRect(-.22,-.2,.44,.4,.1):ctx.rect(-.22,-.2,.44,.4)}
+  else if(s==='gunner'){ctx.arc(0,0,.15,0,Math.PI*2)}
   else if(s==='drill'){ctx.moveTo(.26,0);ctx.lineTo(.06,-.15);ctx.lineTo(-.18,-.15);ctx.quadraticCurveTo(-.24,-.15,-.24,-.09);ctx.lineTo(-.24,.09);ctx.quadraticCurveTo(-.24,.15,-.18,.15);ctx.lineTo(.06,.15);ctx.closePath()}
   else{const a=.07,b=.19;ctx.moveTo(-a,-b);ctx.lineTo(a,-b);ctx.lineTo(a,-a);ctx.lineTo(b,-a);ctx.lineTo(b,a);ctx.lineTo(a,a);ctx.lineTo(a,b);ctx.lineTo(-a,b);ctx.lineTo(-a,a);ctx.lineTo(-b,a);ctx.lineTo(-b,-a);ctx.lineTo(-a,-a);ctx.closePath()}
 }
@@ -545,6 +576,7 @@ function drawEnemy(e){
   if(e.flash>0){ctx.globalAlpha=e.flash*.75;ctx.fillStyle='#fff';enemyShape(E.shape);ctx.fill();ctx.globalAlpha=1}
   if(e.slow>0){ctx.lineWidth=.045;ctx.strokeStyle=TYPES.frost.color;enemyShape(E.shape);ctx.stroke()}
   ctx.restore();
+  if(e.t==='gunner'&&e.hp>0){const a=e.aim??e.a;ctx.strokeStyle=E.c;ctx.lineWidth=.07;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(a)*.27,e.y+Math.sin(a)*.27);ctx.stroke()}
   if(e.t==='boss'){const r=.62+.05*Math.sin(e.age*4);ctx.lineWidth=.05;ctx.strokeStyle='rgba(140,59,74,.45)';ctx.setLineDash([.14,.1]);
     ctx.beginPath();ctx.arc(e.x,e.y,r,e.age*.8,e.age*.8+Math.PI*2);ctx.stroke();ctx.setLineDash([])}
 }
@@ -615,6 +647,8 @@ function draw(){
   ctx.save();ctx.beginPath();ctx.rect(-.5,.4-.8*lf,1,.8*lf+.1);ctx.clip();
   ctx.fillStyle=PAL.ink;rr(-.4,-.4,.8,.8,.16);ctx.fill();ctx.restore();              // lives: solid from the bottom up
   ctx.fillStyle=dh>.3?'#e05a47':'#fbfaf7';rr(-.12,-.12,.24,.24,.05);ctx.fill();
+  if(S.base.busy){const f=1-S.base.busy.left/S.base.busy.dur;ctx.lineCap='round';ctx.lineWidth=.04;ctx.strokeStyle='#fbfaf7';
+    ctx.beginPath();ctx.arc(0,0,.25,-Math.PI/2,-Math.PI/2+f*Math.PI*2);ctx.stroke()}
   // upgrade ring: fills with kills toward the next goal
   S.shownGoal+=(clamp((S.kills-S.goalFrom)/(S.goal-S.goalFrom),0,1)-S.shownGoal)*.15;
   const ready=!!S.offer,R=.68+(ready?.04*Math.sin(S.time*6):0);

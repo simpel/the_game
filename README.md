@@ -15,6 +15,9 @@ Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0
 - The map starts zoomed out; tap near the road to zoom in and edit, tap empty ground to zoom back out. A toggle slides in on the right: build (+) or delete (bin: tap a tower to remove it). The corner button zooms back out
 - Drag to pan, pinch / wheel to zoom, ‖ or P to pause
 - Enemies stream in continuously; filling the kill goal gives a power-up and grows the road
+- Diggers tunnel a new shortcut whenever none is being dug, steering around tower coverage toward the depot
+- Gunners shoot nearby towers and jam them for a moment
+- Upgrades take a few seconds (ring around the tower); the tower holds fire meanwhile
 - Score = road length
 
 ## Online (Supabase)
