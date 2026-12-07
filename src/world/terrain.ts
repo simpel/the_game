@@ -1,18 +1,45 @@
-// Lakes, mountains and grass. Rare, calm, mostly large objects on a half-cell grid (two samples per road cell).
-// The world is split into REGION×REGION-cell regions; a region holds at most one object, built from one or two
-// overlapping discs and kept well inside the region, so two objects (and so a lake and a mountain) never touch.
+// Lakes, mountains and grass. Rare, calm, mostly large objects. Each is one octagon: a box with its corners cut at
+// 45°, so at most 8 sides, straight or diagonal like the road. Its deeper levels (deep water, ridge and snow,
+// woods) are octagons of their own, each kept clear inside the one around it. The world is split into REGION×REGION-cell regions; a region holds at most
+// one object, kept well inside the region, so two objects (and so a lake and a mountain) never touch.
 // Rules: the road goes round lakes and mountains; diggers tunnel through mountains, not lakes; nothing is built on
 // either. Grass is only a look: road, towers and enemies go over it as on any ground.
 import { OBJECT_CHANCE, REGION, TERRAIN_CLEAR } from '../config/tuning';
 import { S } from '../core/state';
-import type { Point, TerrainKind, TerrainObject, TerrainSample } from '../core/types';
-import { key, NEIGHBOURS_4 } from '../core/util';
-import { contours } from '../geometry/contours';
+import type { Octagon, Point, TerrainKind, TerrainObject, TerrainSample } from '../core/types';
+import { key } from '../core/util';
 
 /** Deterministic per-game random number in [0, 1). */
 function hash(x: number, y: number): number {
   const v = Math.sin(x * 127.1 + y * 311.7 + S.seed * 0.001) * 43758.5453;
   return v - Math.floor(v);
+}
+
+const snap = (v: number) => Math.round(v * 2) / 2; // half-cell grid, like the samples
+const snapUp = (v: number) => Math.ceil(v * 2 - 1e-9) / 2;
+
+/**
+ * A deeper level inside octagon `p`, with a shape of its own: each side moved in by its own amount (so it sits
+ * off-centre) and its own corner cuts, raised where needed so it keeps clear of `p` all round. `r` rolls 0..1.
+ * Null once it would be too small to see.
+ */
+function innerOf(p: Octagon, r: (n: number) => number): Octagon | null {
+  const base = Math.max(0.5, (Math.min(p.x1 - p.x0, p.y1 - p.y0) / 2) * 0.32);
+  const [dl, dt, dr, db] = [0, 1, 2, 3].map((n) => Math.max(0.5, snap(base * (0.5 + r(n)))));
+  const o: Octagon = { x0: p.x0 + dl, y0: p.y0 + dt, x1: p.x1 - dr, y1: p.y1 - db, cut: [0, 0, 0, 0] };
+  const w = o.x1 - o.x0;
+  const h = o.y1 - o.y0;
+  if (w < 1 || h < 1) return null;
+  const gap = Math.min(dl, dt, dr, db); // the narrowest ring along the straight sides; the cut corners keep at least that
+  const max = Math.min(w, h) / 2;
+  // the least cut that keeps this corner `gap` inside the parent's cut (measured across the 45° line)
+  const need = [p.cut[0] - dl - dt, p.cut[1] - dr - dt, p.cut[2] - dr - db, p.cut[3] - dl - db].map((c) => c + gap * Math.SQRT2);
+  for (let k = 0; k < 4; k++) {
+    const c = Math.max(snapUp(need[k]), snap(max * (0.15 + r(4 + k) * 0.8)));
+    if (c > max) return null; // no room for a corner that clear
+    o.cut[k] = Math.max(0, c);
+  }
+  return o;
 }
 
 /** The object in region (rx, ry), if any. */
@@ -25,27 +52,40 @@ export function regionObject(rx: number, ry: number): TerrainObject | null {
   let obj: TerrainObject | null = null;
   if (h(1) < OBJECT_CHANCE) {
     const big = h(4) ** 2; // most are medium, a few are very big
-    const r = 1.8 + big * 5.2;
-    const discs = [{ x: 0, y: 0, r }];
-    if (h(5) < 0.6) {
-      // a second, smaller lobe for a calmer, less round silhouette
-      const a = h(6) * Math.PI * 2;
-      const d = r * (0.35 + h(7) * 0.25);
-      discs.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: r * (0.55 + h(8) * 0.25) });
-    }
-    const extent = Math.max(...discs.map((d) => Math.hypot(d.x, d.y) + d.r));
-    const room = Math.max(0, REGION / 2 - 1.5 - extent); // keeps every object off the region border
+    const r = 2.2 + big * 6;
+    const hw = r * (0.75 + h(5) * 0.5); // a little wider or taller than round
+    const hh = r * (0.75 + h(6) * 0.5);
+    const room = Math.max(0, REGION / 2 - 1.5 - Math.max(hw, hh)); // keeps every object off the region border
     const cx = (rx + 0.5) * REGION + (h(2) * 2 - 1) * room;
     const cy = (ry + 0.5) * REGION + (h(3) * 2 - 1) * room;
-    if (Math.hypot(cx, cy) > TERRAIN_CLEAR + extent)
-      obj = { kind: h(9) < 0.3 ? 'lake' : h(9) < 0.6 ? 'mtn' : 'grass', discs: discs.map((d) => ({ x: cx + d.x, y: cy + d.y, r: d.r })) };
+    if (Math.hypot(cx, cy) > TERRAIN_CLEAR + Math.hypot(hw, hh)) {
+      const box = { x0: snap(cx - hw), x1: snap(cx + hw), y0: snap(cy - hh), y1: snap(cy + hh) };
+      const m = Math.min(box.x1 - box.x0, box.y1 - box.y0) / 2;
+      // each corner cut from a quarter to almost all of the shorter half-side: from boxy to nearly round
+      const cut = [7, 8, 10, 11].map((n) => snap(m * (0.25 + h(n) * 0.7))) as Octagon['cut'];
+      const outer: Octagon = { ...box, cut };
+      const levels = [outer];
+      for (let l = 1; l < 3; l++) {
+        const o = innerOf(levels[l - 1], (n) => h(20 + l * 10 + n));
+        if (!o) break;
+        levels.push(o);
+      }
+      obj = { kind: h(9) < 0.3 ? 'lake' : h(9) < 0.6 ? 'mtn' : 'grass', levels };
+    }
   }
   S.terrain.regions.set(k, obj);
   return obj;
 }
 
-/** Raw sample at half-grid point (gx, gy) = world (gx/2, gy/2). Level by how deep inside the discs it is. */
-function rawSample(gx: number, gy: number): TerrainSample {
+/** Is world point (x, y) inside the octagon? */
+function inside(o: Octagon, x: number, y: number): boolean {
+  if (x < o.x0 || x > o.x1 || y < o.y0 || y > o.y1) return false;
+  const [tl, tr, br, bl] = o.cut;
+  return x - o.x0 + (y - o.y0) >= tl && o.x1 - x + (y - o.y0) >= tr && o.x1 - x + (o.y1 - y) >= br && x - o.x0 + (o.y1 - y) >= bl;
+}
+
+/** Sample at half-grid point (gx, gy) = world (gx/2, gy/2): the object's kind, and how many of its levels hold it. */
+export function terrainSample(gx: number, gy: number): TerrainSample {
   const k = key(gx, gy);
   const cached = S.terrain.raw.get(k);
   if (cached !== undefined) return cached;
@@ -58,37 +98,13 @@ function rawSample(gx: number, gy: number): TerrainSample {
     for (let j = -1; j <= 1; j++) {
       const o = regionObject(rx + i, ry + j);
       if (!o) continue;
-      let f = 0; // 1 at a disc's centre, 0 at its rim
-      for (const d of o.discs) f = Math.max(f, 1 - Math.hypot(x - d.x, y - d.y) / d.r);
-      if (f > 0) {
-        v = { kind: o.kind, level: 1 + (f > 0.4 ? 1 : 0) + (f > 0.72 ? 1 : 0) };
+      const level = o.levels.filter((l) => inside(l, x, y)).length;
+      if (level) {
+        v = { kind: o.kind, level };
         break;
       }
     }
   S.terrain.raw.set(k, v);
-  return v;
-}
-
-/** Sample with spurs removed: a level only counts where at least two neighbours share it (calm outlines). */
-export function terrainSample(gx: number, gy: number): TerrainSample {
-  const k = key(gx, gy);
-  const cached = S.terrain.smooth.get(k);
-  if (cached !== undefined) return cached;
-  const raw = rawSample(gx, gy);
-  let v: TerrainSample = 0;
-  if (raw) {
-    let level = raw.level;
-    for (; level > 0; level--) {
-      let n = 0;
-      for (const [dx, dy] of NEIGHBOURS_4) {
-        const o = rawSample(gx + dx, gy + dy);
-        if (o && o.kind === raw.kind && o.level >= level) n++;
-      }
-      if (n >= 2) break;
-    }
-    v = level ? { kind: raw.kind, level } : 0;
-  }
-  S.terrain.smooth.set(k, v);
   return v;
 }
 
@@ -107,22 +123,23 @@ export function terrainAt(x: number, y: number): TerrainKind | 0 {
   return t;
 }
 
-/** An object's outline loops for levels 1..3 (computed once). */
+/** The octagon's corners, clockwise from the top-left cut; a cut of 0 leaves a square corner (one point). */
+function octagonPoints(o: Octagon): Point[] {
+  const [tl, tr, br, bl] = o.cut;
+  const pts: Point[] = [
+    { x: o.x0, y: o.y0 + tl }, { x: o.x0 + tl, y: o.y0 },
+    { x: o.x1 - tr, y: o.y0 }, { x: o.x1, y: o.y0 + tr },
+    { x: o.x1, y: o.y1 - br }, { x: o.x1 - br, y: o.y1 },
+    { x: o.x0 + bl, y: o.y1 }, { x: o.x0, y: o.y1 - bl },
+  ];
+  return pts.filter((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    return Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > 1e-6; // drop doubles where a cut is 0 or meets the next
+  });
+}
+
+/** An object's outline per level (one loop each, at most 8 sides), computed once. */
 export function objectOutlines(o: TerrainObject): Point[][][] {
-  if (o.outlines) return o.outlines;
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const d of o.discs) {
-    x0 = Math.min(x0, d.x - d.r);
-    x1 = Math.max(x1, d.x + d.r);
-    y0 = Math.min(y0, d.y - d.r);
-    y1 = Math.max(y1, d.y + d.r);
-  }
-  const [gx0, gx1, gy0, gy1] = [Math.floor(x0 * 2) - 2, Math.ceil(x1 * 2) + 2, Math.floor(y0 * 2) - 2, Math.ceil(y1 * 2) + 2];
-  o.outlines = [0, 1, 2].map((i) =>
-    contours((gx, gy) => {
-      const v = terrainSample(gx, gy);
-      return !!v && v.kind === o.kind && v.level > i;
-    }, gx0, gx1, gy0, gy1),
-  );
+  o.outlines ??= o.levels.map((l) => [octagonPoints(l)]);
   return o.outlines;
 }

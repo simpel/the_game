@@ -147,14 +147,21 @@ export interface Shell {
 export type TerrainKind = 'lake' | 'mtn' | 'grass';
 /** One half-cell terrain sample: kind and level (1..3), or 0 for open ground. */
 export type TerrainSample = { kind: TerrainKind; level: number } | 0;
-export interface Disc {
-  x: number;
-  y: number;
-  r: number;
+/**
+ * A calm terrain shape: a box with its four corners cut at 45° (so at most 8 sides, straight or diagonal).
+ * `cut` is how far each corner's cut runs along both sides: top-left, top-right, bottom-right, bottom-left.
+ */
+export interface Octagon {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  cut: [number, number, number, number];
 }
 export interface TerrainObject {
   kind: TerrainKind;
-  discs: Disc[];
+  /** One octagon per level (1..3), each inset from the one before; deeper levels may be missing. */
+  levels: Octagon[];
   outlines?: Point[][][]; // per level, closed loops (cached)
 }
 

@@ -8,7 +8,7 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 |---|---|
 | `core/` | `state.ts` (the one state object `S`, `resetState`), `types.ts`, `events.ts` (sim → UI), `storage.ts`, `util.ts` |
 | `config/` | `palette.ts` (colours), `tuning.ts` (every gameplay/feel number) |
-| `geometry/` | pure polyline and marching-squares helpers |
+| `geometry/` | pure polyline helpers |
 | `world/` | `road.ts` (growth, positions), `terrain.ts` (lakes, mountains, grass), `buildSpots.ts` |
 | `towers/` | registry `index.ts`, one folder per type exporting a `TowerDef`; `stats`, `placement`, `upgrades`, `branches`, `targeting` |
 | `enemies/` | registry `index.ts`, one folder per type exporting an `EnemyDef`; `spawn`, `movement`, `lifecycle`, `damage`; diggers' tunnels in `digger/tunnels.ts` |
@@ -83,10 +83,11 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 
 ## Terrain
 
-- Half-cell grid. The world is split into `REGION`-cell regions; some hold one lake, mountain or grass area (1–2 discs, heavy-tailed size, some very big), kept off the region border so objects never touch.
-- Levels 1–3 from disc depth: lakes shallow→deep, mountains base→ridge→snow, grass meadow→woods. Thin spurs are dropped.
-- `terrainAt(x, y)` is the cell-level answer for blocking terrain ('lake' | 'mtn' | 0); grass is only a look and never blocks. Road avoids lakes and mountains; diggers tunnel through mountains, not lakes; nothing is built on either.
-- Drawn from marching-squares outlines (straight or 45° sides, soft corners), cached per object.
+- The world is split into `REGION`-cell regions; some hold one lake, mountain or grass area (heavy-tailed size, some very big), kept off the region border so objects never touch.
+- Every object is one octagon (`Octagon`: a box with its four corners cut at 45°, on the half-cell grid), so at most 8 sides, straight or diagonal like the road. Width, height and each corner cut are rolled per object, from boxy to nearly round.
+- Levels 1–3 are octagons of their own (`innerOf`): each side moved in by its own amount (so a level sits off-centre) and its own corner cuts, raised where needed to stay clear inside the level around it. Lakes shallow→deep, mountains base→ridge→snow, grass meadow→woods. Small objects have fewer levels.
+- `terrainSample` (half-cell points) counts how many levels hold a point; `terrainAt(x, y)` is the cell-level answer for blocking terrain ('lake' | 'mtn' | 0): any of the cell's 9 samples. Grass never blocks. Road avoids lakes and mountains; diggers tunnel through mountains, not lakes; nothing is built on either.
+- Drawn as the octagon outlines with soft corners (`objectOutlines`, cached per object).
 
 ## Diggers and quakes
 

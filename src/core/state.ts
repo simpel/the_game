@@ -79,7 +79,6 @@ export interface State {
   rng: ReturnType<typeof streams>;
   terrain: {
     raw: Map<string, TerrainSample>;
-    smooth: Map<string, TerrainSample>;
     cells: Map<string, TerrainKind | 0>;
     regions: Map<string, TerrainObject | null>;
   };
@@ -157,7 +156,7 @@ export function resetState(): void {
     digRetryAt: 0,
     seed,
     rng: streams(seed),
-    terrain: { raw: new Map(), smooth: new Map(), cells: new Map(), regions: new Map() },
+    terrain: { raw: new Map(), cells: new Map(), regions: new Map() },
   };
 }
 
