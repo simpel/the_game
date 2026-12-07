@@ -114,7 +114,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="bar"><div id="tray" style="display:flex;gap:12px"></div>
 </div>
 
-<div id="offer" hidden><span class="lbl" id="cleared"></span><div id="cards"></div></div>
+<div id="offer" hidden><div id="cards"></div></div>
 <div id="over" class="ov" hidden><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><ol id="lb" hidden></ol><button class="pill ghost" id="postBtn" hidden>Sign in to post your road</button><button class="pill" id="again">Again</button></div>
 <div id="acct" class="ov" hidden><div class="sheet">
   <div id="aOut">
@@ -262,12 +262,11 @@ function onKill(){
 }
 function goalReached(){
   S.tier++;S.goalFrom=S.goal;S.shownGoal=0;S.goal+=8+S.tier*4;S.parts+=2;
-  if(S.offer){S.pending++;showOfferLabel();ui();return}   // one offer at a time; the rest wait their turn
+  if(S.offer){S.pending++;ui();return}   // one offer at a time; the rest wait their turn
   showOffer();
 }
-function showOfferLabel(){$('cleared').textContent='upgrade ready'+(S.pending?' · '+S.pending+' more':'')+(matchMedia('(hover:hover)').matches?' · 1–3 to pick':'')}
 function showOffer(){
-  const g=3+Math.min(5,Math.floor(S.tier/2));S.offer={g,perks:pickPerks()};showOfferLabel();
+  const g=3+Math.min(5,Math.floor(S.tier/2));S.offer={g,perks:pickPerks()};
   const box=$('cards');box.innerHTML='';
   for(const p of S.offer.perks){
     const b=document.createElement('button');b.className='card';
