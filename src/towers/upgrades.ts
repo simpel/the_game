@@ -1,5 +1,5 @@
 import { PALETTE } from '../config/palette';
-import { HEAL_COST, HEALTH_UP, REPAIR_PER_COIN, WALL_PER_LEVEL } from '../config/tuning';
+import { HEAL_COST, HEALTH_UP, REPAIR_PER_COIN, UPGRADE_GROWTH, WALL_PER_LEVEL } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Branch, Tower, Upgradable } from '../core/types';
@@ -9,12 +9,12 @@ import { TOWERS } from './index';
 const level = (t: Upgradable, b: Branch): number => (t.upgrades as Record<Branch, number>)[b];
 
 /**
- * A branch's next level, priced by what the tower cost: half its price per level, rounded up
- * (Dot 1·2·3, Burst 2·3·5, Long 2·4·6), so maxing a big tower is a choice against building another.
- * The house keeps 1, 2, 3.
+ * An upgrade's price: the tower's own cost (the house counts as 2) × UPGRADE_GROWTH per upgrade it already has (`level` starts at 1), rounded
+ * up, so each one costs clearly more than the last (Dot 2·4·6·10·16…) and a deep tower is a choice against building
+ * another. `level` counts every branch, so spreading upgrades doesn't dodge the climb.
  */
 export const upgradeCost = (t: Upgradable, b: Branch): number =>
-  wallRebuild(t, b) ? level(t, b) : t.kind === 'depot' ? level(t, b) + 1 : Math.ceil((TOWERS[t.type].cost * (level(t, b) + 1)) / 2);
+  wallRebuild(t, b) ? level(t, b) : Math.ceil((t.kind === 'depot' ? 2 : TOWERS[t.type].cost) * Math.pow(UPGRADE_GROWTH, t.level - 1));
 
 /** The house's wall is torn down (every step lost): the next Walls buy builds it up again at its level, for that level's price. */
 export const wallTorn = (): boolean => S.depot.upgrades.walls > 0 && S.wall <= 0;

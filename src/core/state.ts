@@ -1,6 +1,6 @@
 import type {
   BuildSpots, Bullet, Depot, Effect, Enemy, EnemyType, Point, Shell, TerrainObject, TerrainSample,
-  TerrainKind, Tower, Tunnel,
+  TerrainKind, Tower, TowerType, Tunnel,
 } from './types';
 import { FIRST_BREAK, LIVES, START_COINS } from '../config/tuning';
 import { key } from './util';
@@ -15,6 +15,8 @@ export interface State {
   /** Simulation steps per frame: 1 normal, 2 fast. */
   speed: number;
   devUsed: boolean; // runs that used the dev menu are not posted
+  /** Counted for the account's stats; posted with the run. */
+  stats: RunStats;
 
   /** The road from the depot (index 0) to the enemy entry (last index). */
   road: Point[];
@@ -86,6 +88,17 @@ export interface State {
   };
 }
 
+/** What a run did, for the account's stats. */
+export interface RunStats {
+  kills: number;
+  /** Towers placed, by type. */
+  placed: Partial<Record<TowerType, number>>;
+  /** Waves cleared with nothing reaching the house. */
+  clean: number;
+  /** Seconds survived (`S.time`), set at game over. */
+  secs: number;
+}
+
 /** One enemy still to spawn, and which wave it belongs to. */
 export interface PlanEntry {
   type: EnemyType;
@@ -113,6 +126,7 @@ export function resetState(): void {
     paused: false,
     speed: 1,
     devUsed: false,
+    stats: { kills: 0, placed: {}, clean: 0, secs: 0 },
     road: [{ x: 0, y: 0 }],
     roadSet: new Set([key(0, 0)]),
     drawnLength: 0,

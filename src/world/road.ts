@@ -43,6 +43,15 @@ export function roadPos(d: number): PathPos {
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, angle: Math.atan2(a.y - b.y, a.x - b.x) };
 }
 
+/**
+ * World length of one unit of `d` at `d`. A cut corner is a diagonal of 1/√2 cells but takes one unit of `d`,
+ * so movement has to divide its step by this or enemies would crawl through turns.
+ */
+export function pathScale(d: number): number {
+  const c = Math.round(d);
+  return isTurn(c) && Math.abs(d - c) <= 0.5 ? Math.SQRT1_2 : 1;
+}
+
 /** The road's centre line from the depot up to `D` cells out. */
 export function roadOutline(D: number): Point[] {
   const r = S.road;

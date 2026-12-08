@@ -2,7 +2,7 @@ import { TURN_RATE } from '../config/tuning';
 import { S } from '../core/state';
 import type { Enemy, Tunnel } from '../core/types';
 import { pointAlong } from '../geometry/polyline';
-import { roadPos } from '../world/road';
+import { pathScale, roadPos } from '../world/road';
 
 /** At a fork, enemies alternate between the tunnel and the road (diggers always take their dig). */
 function takesTunnel(e: Enemy, tunnel: Tunnel): boolean {
@@ -26,7 +26,7 @@ function nextTunnel(e: Enemy): Tunnel | null {
 
 /** Moves `e` by `step` cells along road and tunnels. Diggers stop at the dig front and dig. */
 export function advance(e: Enemy, step: number): void {
-  for (let guard = 0; guard < 6 && step > 1e-9; guard++) {
+  for (let guard = 0; guard < 24 && step > 1e-9; guard++) {
     if (e.tunnel) {
       const t = e.tunnel;
       const end = t.done ? t.points.length - 1 : t.dug; // diggers stop at the dig front
@@ -48,13 +48,17 @@ export function advance(e: Enemy, step: number): void {
     }
     const t = nextTunnel(e);
     const stop = t ? t.entry : 0;
-    if (e.dist - step > stop) {
-      e.dist -= step;
+    // Move in pieces that stay inside one stretch (straight or a cut corner), whose world length per unit of dist differs.
+    const k = pathScale(e.dist - 1e-6);
+    const lim = Math.max(stop, Math.ceil(e.dist - 0.5 - 1e-9) - 0.5);
+    if (e.dist - step / k > lim) {
+      e.dist -= step / k;
       step = 0;
       break;
     }
-    step -= e.dist - stop;
-    e.dist = stop;
+    step -= (e.dist - lim) * k;
+    e.dist = lim;
+    if (lim > stop) continue;
     if (!t) break;
     e.tunnel = t;
     e.tunnelPos = 0;

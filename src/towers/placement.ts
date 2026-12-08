@@ -21,6 +21,7 @@ export function placeTower(x: number, y: number, type: TowerType): Tower | null 
   S.towers.push(t);
   S.towerAt.set(k, t);
   S.coins -= cost;
+  S.stats.placed[type] = (S.stats.placed[type] ?? 0) + 1;
   refreshBuildSpots();
   emit('placed');
   emit('changed');

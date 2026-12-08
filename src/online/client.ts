@@ -1,6 +1,7 @@
 // Supabase: sign-in by email and the road leaderboard. Offline play works without it.
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { emit } from '../core/events';
+import type { RunStats } from '../core/state';
 import { record, store } from '../core/storage';
 import { setDevRole } from '../ui/devMenu';
 
@@ -67,6 +68,7 @@ interface SavedRun {
   road: number;
   wave: number;
   at: string; // when it was played, kept as the run's created_at
+  stats?: RunStats;
 }
 
 const RUNS_KEY = 'guestRuns';
@@ -101,15 +103,17 @@ function flushRuns(): Promise<void> {
     const { sb, user, profile } = online;
     const runs = savedRuns().filter((r) => r.road >= 0 && r.road <= 10000 && r.wave >= 1 && r.wave <= 1000);
     if (!sb || !user || !runs.length) return; // guests keep their runs until they sign in
-    const { error } = await sb.from('runs').insert(runs.map((r) => ({ road: r.road, wave: r.wave, created_at: r.at })));
+    let { error } = await sb.from('runs').insert(runs.map((r) => ({ road: r.road, wave: r.wave, created_at: r.at, stats: r.stats ?? null })));
+    // the stats column comes with a migration: until it is applied, post the runs without them
+    if (error) ({ error } = await sb.from('runs').insert(runs.map((r) => ({ road: r.road, wave: r.wave, created_at: r.at }))));
     if (error) return;
     store.removeItem(RUNS_KEY);
     if (profile) profile.best_road = Math.max(profile.best_road, ...runs.map((r) => r.road));
   })().finally(() => (flushing = null)));
 }
 
-export async function submitRun(road: number, wave: number): Promise<void> {
-  saveRun({ road, wave, at: new Date().toISOString() });
+export async function submitRun(road: number, wave: number, stats?: RunStats): Promise<void> {
+  saveRun({ road, wave, at: new Date().toISOString(), stats });
   await flushRuns();
 }
 
@@ -132,4 +136,31 @@ export async function fetchBoard(): Promise<BoardRow[] | null> {
     rows.push({ id: user.id, display_name: profile.display_name, best_road: profile.best_road, rank: (count ?? 0) + 1 });
   }
   return rows;
+}
+
+/** One of the signed-in player's finished runs. */
+export interface MyRun {
+  road: number;
+  wave: number;
+  at: string;
+  stats: RunStats | null;
+}
+
+/** The signed-in player's latest runs (newest first) and leaderboard rank, or null when offline / signed out. */
+export async function fetchMine(): Promise<{ runs: MyRun[]; rank: number; total: number } | null> {
+  const { sb, user, profile } = online;
+  if (!sb || !user) return null;
+  const q = (cols: string) => sb.from('runs').select(cols, { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(200);
+  let res = await q('road,wave,created_at,stats');
+  if (res.error) res = await q('road,wave,created_at'); // before the stats migration
+  if (res.error || !res.data) return null;
+  const runs = (res.data as unknown as { road: number; wave: number; created_at: string; stats?: RunStats | null }[]).map((r) => ({
+    road: r.road, wave: r.wave, at: r.created_at, stats: r.stats ?? null,
+  }));
+  let rank = 0;
+  if (profile && profile.best_road > 0) {
+    const { count } = await sb.from('profiles').select('id', { count: 'exact', head: true }).gt('best_road', profile.best_road);
+    rank = (count ?? 0) + 1;
+  }
+  return { runs, rank, total: res.count ?? runs.length };
 }

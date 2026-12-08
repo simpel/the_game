@@ -3,6 +3,7 @@ import { $, pending } from '../ui/dom';
 import { Overlay } from '../ui/overlay';
 import { showBoard } from './board';
 import { OTP_CODE, online, onUserChange } from './client';
+import { renderYou } from './you';
 
 const msg = (t = ''): void => void ($('msg').textContent = t);
 /** The start scene's account button: who you are, or an invitation to sign in. */
@@ -19,7 +20,7 @@ function renderAccount(): void {
   $('aIn').hidden = !user;
   if (user && profile) {
     $('nameIn').value = profile.display_name;
-    $('aStats').textContent = 'best road ' + profile.best_road;
+    void renderYou();
   }
 }
 

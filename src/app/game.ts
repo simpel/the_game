@@ -54,12 +54,13 @@ function gameOver(): void {
   closePopover();
   closeMenus();
   record.submit(roadLength());
+  S.stats.secs = Math.round(S.time);
   $('big').textContent = roadLength();
-  $('overBest').textContent = `best ${record.best} · seed ${S.seed}`;
+  $('overBest').textContent = `your best ${record.best}`;
   Overlay.open('over');
   emit('changed');
   // dev-assisted runs are not posted
-  (S.devUsed ? Promise.resolve() : submitRun(roadLength(), S.wave)).then(showBoard);
+  (S.devUsed ? Promise.resolve() : submitRun(roadLength(), S.wave, S.stats)).then(showBoard);
 }
 
 /** The simulation holds still while the player is choosing, dragging or reading. */

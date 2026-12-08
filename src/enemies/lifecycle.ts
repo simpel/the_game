@@ -74,6 +74,7 @@ export function clearDead(): void {
     S.effects.push({ kind: 'pop', x: e.x, y: e.y, color: def.color, t: 0, life: 0.35 });
     shards(e.x, e.y, def.color, 6, def.size);
     def.onDeath?.(e);
+    S.stats.kills++;
     emit('kill', e.type);
     emit('changed'); // enemies left
   }

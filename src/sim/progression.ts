@@ -8,7 +8,7 @@ import { refreshBuildSpots } from '../world/buildSpots';
 import { growRoad } from '../world/road';
 
 /** Coins paid for clearing wave `n`. */
-export const waveCoins = (n: number): number => 3 + n;
+export const waveCoins = (n: number): number => 3 + Math.round(n / 2);
 /** Pay multiplier for clearing `k` waves at once: 1 alone, +STACK_MULT per extra wave, at most STACK_CAP. */
 export const stackMult = (k: number): number => Math.min(STACK_CAP, 1 + STACK_MULT * Math.max(0, k - 1));
 /** Extra coins for clearing waves `from`..`to` together rather than one by one. */
@@ -32,7 +32,10 @@ export function wavesCleared(): void {
   let gain = 0;
   for (let n = from; n <= S.wave; n++) {
     coins += waveCoins(n);
-    if (!S.leaked) clean += CLEAN_BONUS; // nothing reached the house: good play pays
+    if (!S.leaked) {
+      clean += CLEAN_BONUS; // nothing reached the house: good play pays
+      S.stats.clean++;
+    }
     const g = roadGain();
     gain += g;
     S.tier++;

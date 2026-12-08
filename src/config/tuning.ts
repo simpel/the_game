@@ -23,7 +23,7 @@ export const RUSH_SHARE = 0.7; // …and this share of them are its theme type
 export const BREATHER_SIZE = 0.85; // a breather has fewer enemies…
 export const BREATHER_HP = 0.8; // …and softer ones
 // Playing well pays: a wave with nothing reaching the house, and calling a wave before the break ends.
-export const CLEAN_BONUS = 2;
+export const CLEAN_BONUS = 1;
 export const EARLY_EVERY = 3; // sending a wave in a break promises +1 coin per this many seconds of break left…
 // Stacking waves (sending one on top of a running wave) multiplies the pay of every wave on the map once all are
 // cleared: ×(1 + STACK_MULT per extra wave), at most STACK_CAP. Nothing is paid until then (lost if you fall).
@@ -47,6 +47,7 @@ export const LIVES = 100; // the house's health at the start; the floors show it
 export const HIT_SCALE = 10; // an enemy's `damage` counts this many times at the house (it was 1 per life, out of 10)
 export const HEALTH_UP = 10; // the house's health upgrade adds this much, with no ceiling…
 export const HEAL_COST = 2; // …for this many coins (each one after costs one more)
+export const UPGRADE_GROWTH = 1.7; // each upgrade a tower already has multiplies the next one's price by this: exponential
 export const WALL_PER_LEVEL = 3; // wall steps each Walls level adds; every hit takes one
 export const WALL_LEAK = 0.25; // share of a hit the house still takes while the wall stands
 export const WALL_GAP = 0.85; // cells between the house and its wall (room for the wall's shadow); enemies stop at the wall

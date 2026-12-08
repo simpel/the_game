@@ -168,7 +168,8 @@ export function drawTower(t: TowerLook): void {
     ctx.fill();
     ctx.globalAlpha /= 0.55;
   }
-  if (t.job) drawProgressRing(t.x, t.y, r + 0.11, 1 - t.job.left / t.job.duration, def.color);
+  // a ring on the ground round the foot (the widest floor, and the diamond's points), clear of the body even though the floors rise above it
+  if (t.job) drawProgressRing(t.x, t.y, r0 * 1.2 + 0.14, 1 - t.job.left / t.job.duration, def.color);
   for (let i = 1; i < t.level; i++) {
     ctx.fillStyle = PALETTE.ink;
     ctx.beginPath();

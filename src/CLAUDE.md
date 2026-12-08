@@ -41,7 +41,7 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 
 Design goal: fair, never boring, and good decisions visibly pay (see `docs/balance-levers.md`).
 
-- Runs are seeded (`core/rng.ts`): `S.seed` (or `?seed=` in the URL) drives terrain, `S.rng.road` (road growth) and `S.rng.waves` (wave rolls, spawn gaps). Cosmetic randomness stays `Math.random`. Game over shows the seed.
+- Runs are seeded (`core/rng.ts`): `S.seed` (or `?seed=` in the URL) drives terrain, `S.rng.road` (road growth) and `S.rng.waves` (wave rolls, spawn gaps). Cosmetic randomness stays `Math.random`.
 - `S.waveState` is `'break'` or `'wave'`. Only the first break has a countdown (`FIRST_BREAK`, to place the first towers); after that `WAVE_BREAK` is 0, so the next wave starts as soon as the new road has drawn out. Banners queue (`BANNER_GAP` in `ui/hud.ts`) so the cleared banner isn't cut off by the next wave's.
 - Waves are rolled ahead: `planWave(n)` → `S.next`, at the wave's own tier (n − 1). Launching a wave appends its enemies to `S.plan` (`PlanEntry`: type, wave, HP factor); `spawnNext` takes from `S.queue` (swarm followers) first, then `S.plan`, and sets `S.spawnTier`/`S.waveHp` from the entry, so a wave sent early still spawns at its own strength.
 - The curve is a sawtooth: base size `WAVE_BASE + WAVE_GROWTH·n`; every `RUSH_EVERY`th wave a rush (bigger, mostly one known type), a boss every `BOSS_EVERY`th, and a breather after either (fewer, softer: `S.waveHp`). Newcomers open their wave.
@@ -49,7 +49,7 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 - Next wave (`sendWave`: N key or the time menu) works any time: in a break it promises one coin per `EARLY_EVERY` s left (added to `S.premium`); during a wave it stacks, and every wave on the map is paid ×`stackMult(k)` (+`STACK_MULT` per extra wave, at most `STACK_CAP`) when the map is cleared. `sendPremium()` is the extra the next send would add (the badge). Nothing is paid until the map is cleared (lost if you fall). The break timer and dev menu call `startWave`.
 - Map cleared → `wavesCleared()` settles every wave since `S.tier` (several if stacked): `waveCoins(n)` each, `CLEAN_BONUS` each if nothing reached the house (`S.leaked`), the stack bonus (`stackBonus`), the break premium, and road growth; one banner.
 - Time button (`ui/timeMenu.ts`): a gold pie grows through the break like a clock (`tickClock`, per frame) and, during a wave, shows what is left of the running wave(s) (`enemiesLeft() / S.wavePeak`), shrinking as enemies fall; its centre the wave number (the coming one during a break; dark while paused), a badge the early-send coins; tapping it opens Pause · Play · Fast · Next wave. Fast is `S.speed = 2`: `update()` runs `step` twice per frame. Keys: P/Esc pause, F fast, N next wave.
-- Coins are the only currency. Towers: dragged out of the tray, `placeTower` charges `cost`. Tower upgrades: `upgradeCost` = ceil(tower cost × (level + 1) / 2); the house's are level + 1. House health (`S.lives`): starts at `LIVES` (100); an enemy reaching it takes its `damage` × `HIT_SCALE`. The house menu's health upgrade (`healDepot`; towers repair instead, see Tower health) adds `HEALTH_UP` for `healCost()` = `HEAL_COST` + upgrades bought this run, with no ceiling: past 100 it is a stronger house. `S.maxLives` stays the start value, the reference for the floors and the alarm. Every price shows as the same gold badge, grey when you can't afford it.
+- Coins are the only currency. Towers: dragged out of the tray, `placeTower` charges `cost`. Upgrades: `upgradeCost` = ceil(tower cost × `UPGRADE_GROWTH`^(level − 1)), `level` counting every branch (Dot 2·4·6·10·17…); the house counts as cost 2. Income is deliberately tight: `waveCoins` = 3 + n/2, `CLEAN_BONUS` 1. House health (`S.lives`): starts at `LIVES` (100); an enemy reaching it takes its `damage` × `HIT_SCALE`. The house menu's health upgrade (`healDepot`; towers repair instead, see Tower health) adds `HEALTH_UP` for `healCost()` = `HEAL_COST` + upgrades bought this run, with no ceiling: past 100 it is a stronger house. `S.maxLives` stays the start value, the reference for the floors and the alarm. Every price shows as the same gold badge, grey when you can't afford it.
 - `t.spent` counts everything paid for a tower; selling gives back half.
 
 ## Tower and house menu
@@ -72,7 +72,7 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 
 - `growRoad(n)`: self-avoiding DFS; never crosses itself, avoids terrain, keeps `ROAD_MIN_RUN` straight cells before a turn and then keeps going straight with `ROAD_STRAIGHT` chance per cell (long runs, few turns).
 - Turns are cut at 45°: `roadPos(d)` and `roadOutline(D)` share that geometry, so enemies walk the drawn road.
-- Drawn as one polygon (`widen` + `addRoundedPolygon`) so every corner gets the same soft radius.
+- Drawn as one polygon (`widen` + `addRoundedPolygon`) with per-corner radii: the outside of a turn is wider by the road width so the road keeps its width round bends.
 - New road animates out (`S.drawnLength`) before enemies spawn from its end.
 
 ## Enemies
