@@ -103,7 +103,7 @@ This part works and should be leaned on:
 | Lever | Where | Now |
 |---|---|---|
 | Road gain per wave | `roadGain` | 3 → 8 cells |
-| Build reach | `BUILD_REACH` | 10 cells |
+| Build reach | `BUILD_REACH` | 3 cells |
 | Terrain density | `OBJECT_CHANCE`, `REGION` | 55% of regions |
 | Depot clear zone | `DEPOT_CLEAR` | 3.5 |
 

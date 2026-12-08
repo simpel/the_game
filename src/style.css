@@ -12,6 +12,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #hud{position:fixed;top:max(16px,env(safe-area-inset-top));left:20px;right:20px;display:flex;justify-content:center;align-items:flex-start;pointer-events:none}
 /* coins and the wave clock sit centred; the cog keeps the right corner */
 #hud #cogBtn{position:absolute;right:0;top:0}
+#hud #leaveBtn{position:absolute;left:0;top:0}
+#leave .msg{margin:6px 0 14px;color:var(--muted);font-size:15px}
+#leave .pill{width:210px;margin:0}
 
 #bar{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:12px;pointer-events:none}
 .tb{pointer-events:auto;width:54px;height:54px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 10px rgba(60,50,40,.12);position:relative;display:grid;place-items:center;transition:box-shadow .18s,opacity .18s}

@@ -62,10 +62,12 @@ function tap(sx: number, sy: number): void {
   const w = toWorld(sx, sy);
   const item = itemAt(sx, sy);
   if (view.pick) {
-    // a menu is open: another tower or the house switches to it, anything else just closes it
+    // a menu is open: another tower or the house switches to it (same zoom, the camera just moves),
+    // a tap on nothing deselects and zooms back out
     const was = view.pick;
     closePopover();
-    if (item && item !== was) focusItem(item);
+    if (!item) return overview();
+    if (item !== was) focusItem(item);
     return;
   }
   // overview: a tap on the house or a tower zooms in on it with its menu already open;

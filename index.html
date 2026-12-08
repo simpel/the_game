@@ -47,6 +47,7 @@
 
 <div id="hud">
   <div class="btns"><div id="coinBtn" class="ib" role="status" aria-label="Coins"><span id="coinN">0</span></div><button id="timeBtn" class="ib" aria-label="Time" aria-haspopup="true" aria-expanded="false"><svg class="pie" viewBox="0 0 44 44" aria-hidden="true"><circle id="clockFill" cx="22" cy="22" r="11" pathLength="100"/></svg><span id="timeIcon"></span><em id="timeBadge" class="price" hidden></em></button></div>
+  <button id="leaveBtn" class="ib" aria-label="Leave game"><i data-lucide="chevron-left"></i></button>
   <button id="cogBtn" class="ib" aria-label="Settings" aria-haspopup="true" aria-expanded="false"></button>
 </div>
 
@@ -72,6 +73,7 @@
 </div>
 
 <div id="start" class="ov" data-modal hidden><div id="title">Road</div><span class="lbl">hold the road · best <span id="startBest">0</span></span><button class="pill" id="playBtn">Play</button><button class="pill" id="scoresBtn" hidden>Leaderboard</button><button class="pill" id="startAcct" hidden><span id="startAcctLabel">Sign in</span></button></div>
+<div id="leave" class="ov" data-modal hidden><span class="lbl">leave game?</span><p class="msg">This run will be lost.</p><button class="pill" id="leaveYes">Leave</button><button class="pill ghost" id="leaveNo">Stay</button></div>
 <div id="over" class="ov" data-modal hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><button class="pill" id="again">Again</button></div>
 <div id="board" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">Leaderboard</span><ol id="lb"></ol></div>
 <div id="acct" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><div class="sheet">

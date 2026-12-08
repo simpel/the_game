@@ -5,7 +5,7 @@ import { emit, on } from '../core/events';
 import { S } from '../core/state';
 import type { Point, Upgradable } from '../core/types';
 import { clamp } from '../core/util';
-import { cam, fitCamera, fitTarget, minZoom, moveCamera } from '../render/camera';
+import { cam, cameraGoal, fitCamera, fitTarget, minZoom, moveCamera } from '../render/camera';
 import { closePopover, MENU_MARGIN, menuSpan, openPopover } from '../ui/popover';
 import { view } from '../ui/view';
 
@@ -39,7 +39,7 @@ const editZoom = (): number => clamp(Math.max(cam.z * 1.7, fitTarget().z * 1.7, 
  * labels) are centred on screen together; from the overview it zooms in as well.
  */
 export function focusItem(t: Upgradable): void {
-  const z = view.edit ? cam.z : editZoom();
+  const z = view.edit ? cameraGoal().z : editZoom(); // switching items keeps the zoom it was heading for
   view.edit = true;
   moveCamera({ x: t.x, y: t.y, z }); // first centred on the item, so the menu lays out where it will be
   openPopover(t);

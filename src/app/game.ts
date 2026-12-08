@@ -65,7 +65,7 @@ function gameOver(): void {
 
 /** The simulation holds still while the player is choosing, dragging or reading. */
 const frozen = (): boolean =>
-  S.paused || Overlay.isOpen('start') || Overlay.isOpen('acct') || !!view.drag?.moving || !!view.pick;
+  S.paused || Overlay.isOpen('start') || Overlay.isOpen('acct') || Overlay.isOpen('leave') || !!view.drag?.moving || !!view.pick;
 
 let last = performance.now();
 function frame(now: number): void {
@@ -97,6 +97,14 @@ export function start(): void {
   bindTimeMenu();
   bindSettingsMenu();
   $('again').onclick = newGame;
+  // leave a run: ask first, then a fresh map waits behind the menu
+  $('leaveBtn').onclick = () => Overlay.open('leave');
+  $('leaveNo').onclick = () => Overlay.close('leave');
+  $('leaveYes').onclick = () => {
+    Overlay.close('leave');
+    newGame();
+    Overlay.toMenu();
+  };
   // every screen's top-left button: a fresh map waits behind the menu
   for (const b of document.querySelectorAll<HTMLElement>('.back'))
     b.onclick = () => {
