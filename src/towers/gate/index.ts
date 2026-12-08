@@ -75,7 +75,7 @@ export function standAt(t: Pick<Upgradable, 'x' | 'y'> & { type?: string }): Poi
 /** The gate's centre on its tunnel, and the unit vector across the tunnel there. */
 function across(t: Pick<Tower, 'x' | 'y' | 'type'>): { x: number; y: number; nx: number; ny: number } {
   const g = gateCell(t as Tower);
-  const p = g ? tunnelSpot(g.tunnel, g.i) : { x: t.x, y: t.y, angle: 0 };
+  const p = g ? tunnelSpot(g.tunnel, g.i) : { x: t.x, y: t.y, angle: Math.PI / 2 };
   return { x: p.x, y: p.y, nx: -Math.sin(p.angle), ny: Math.cos(p.angle) };
 }
 
@@ -109,6 +109,13 @@ const near = (p: Point, q: Point, d: number): boolean => Math.hypot(p.x - q.x, p
 /** Cells kept clear round a gate for its post (whether or not it has guns yet), so no tower is built into it. */
 export function gateReserved(x: number, y: number): boolean {
   return S.towers.some((g) => g.type === 'gate' && near(gunMount(g), { x, y }, 0.75));
+}
+
+/** Is there anywhere to put a gate: a dug tunnel cell off the road and clear of the house? (The tray shows it only then.) */
+export function gateAvailable(): boolean {
+  return S.tunnels.some((t) =>
+    t.cells.some((c, i) => cellOpen(t, i) && !S.roadSet.has(key(c.x, c.y)) && c.x * c.x + c.y * c.y > DEPOT_CLEAR * DEPOT_CLEAR),
+  );
 }
 
 /**

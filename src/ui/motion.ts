@@ -149,3 +149,14 @@ export function banner(el) {
     .fromTo(el, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: 'back.out(1.8)' })
     .to(el, { autoAlpha: 0, y: -10, duration: 0.4, ease: 'power1.in' }, '+=1.1');
 }
+
+/** A tray slot slides in from the right, opening its place in the row (the row's 12px gap included). */
+export function slideIn(el: HTMLElement) {
+  gsap.killTweensOf(el);
+  gsap.fromTo(el, { width: 0, marginLeft: -12, x: 60, autoAlpha: 0 }, { width: 'auto', marginLeft: 0, x: 0, autoAlpha: 1, duration: 0.55, ease: 'back.out(1.3)', clearProps: 'all' });
+}
+/** And back out to the right, closing its place; `done` once it is gone. */
+export function slideOut(el: HTMLElement, done: () => void) {
+  gsap.killTweensOf(el);
+  gsap.to(el, { width: 0, marginLeft: -12, x: 60, autoAlpha: 0, duration: 0.35, ease: 'power2.in', onComplete: () => { done(); gsap.set(el, { clearProps: 'all' }); } });
+}

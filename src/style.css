@@ -27,7 +27,9 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 #devBar button i{width:10px;height:10px;border-radius:50%}
 #devBar .lbl{color:#8d8a84;align-self:center;padding:0 4px}
 .slot{position:relative}
-.tb.poor i{opacity:.4}
+.tb.poor i,.tb.poor .ti{opacity:.4}
+.ti{width:40px;height:40px;display:block;pointer-events:none}
+.slot[hidden]{display:none}
 .tb.poor em{background:var(--muted)}
 .tb em{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:#d9a531;transition:background .18s;color:#fff;font-style:normal;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 6px}
 #hint{position:fixed;left:0;right:0;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 76px);text-align:center;pointer-events:none;transition:opacity .4s}

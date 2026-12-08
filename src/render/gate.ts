@@ -14,7 +14,7 @@ const TURRET = '#3f454e';
 /** Where a gate stands and which way its tunnel runs there (a drag ghost off any tunnel: flat, facing right). */
 export function gatePose(t: Pick<TowerLook, 'x' | 'y'>): { x: number; y: number; angle: number } {
   const g = gateCell(t as never);
-  return g ? tunnelSpot(g.tunnel, g.i) : { x: t.x, y: t.y, angle: 0 };
+  return g ? tunnelSpot(g.tunnel, g.i) : { x: t.x, y: t.y, angle: Math.PI / 2 }; // off any tunnel (a ghost, the tray): the wall lies flat
 }
 
 const armorOf = (t: TowerLook): number => t.upgrades?.armor ?? 0;
