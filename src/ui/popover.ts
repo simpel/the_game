@@ -121,7 +121,7 @@ export function renderPopover(): void {
   sell.hidden = t.kind === 'depot';
   if (t.kind !== 'depot') {
     // the coins you get back, bottom left so it doesn't read as a price
-    setParts(sell, iconOf(sell), { n: refund(t), prefix: '+', cls: 'back' }, 'Sell');
+    setParts(sell, iconOf(sell), { n: refund(t), prefix: '+', cls: 'refund' }, 'Sell');
     sell.setAttribute('aria-label', `Sell tower for ${refund(t)} coins`);
   }
   const pop = $('pop');
