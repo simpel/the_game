@@ -1,0 +1,13 @@
+# The one Coolify Docker Compose resource for Road. CI builds and pushes the image to GHCR
+# (.github/workflows/ci.yml) and sets IMAGE_TAG to the git SHA; the server never builds.
+# In Coolify, put the domain on `web` with the container port: https://<domain>:80
+services:
+  web:
+    image: ghcr.io/simpel/the_game:${IMAGE_TAG:?set IMAGE_TAG to a git SHA}
+    restart: unless-stopped
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

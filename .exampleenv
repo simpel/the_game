@@ -1,0 +1,4 @@
+# Copy to .env (gitignored). Only the Coolify tunnel reads it; the game itself needs no env.
+# Coolify tunnel (tools/server/coolify-tunnel.sh, `pnpm coolify`): the server's IP and the local port.
+# COOLIFY_HOST=
+# COOLIFY_PORT=8000

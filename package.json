@@ -1,11 +1,16 @@
 {
   "name": "road",
   "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc -p . && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "docker:build": "docker build -t road .",
+    "docker:run": "docker run --rm -p 8080:80 road",
+    "coolify": "tools/server/coolify-tunnel.sh"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
@@ -15,6 +20,5 @@
     "@supabase/supabase-js": "^2.120.0",
     "gsap": "^3.15.1",
     "number-flow": "^0.6.2"
-  },
-  "type": "module"
+  }
 }
