@@ -46,11 +46,12 @@ export const ROAD_BORDER = (ROAD_WIDTH - ROAD_SURFACE) / 2; // one side's dark e
 /** Centre to the house's outer edge (half its width). */
 export const DEPOT_RADIUS = (2.2 * ROAD_WIDTH) / 2; // the house: room for four floors that step in clearly
 export const LIVES = 100; // the house's health at the start; the floors show it (all standing at this or more)
-export const HIT_SCALE = 10; // an enemy's `damage` counts this many times at the house (it was 1 per life, out of 10)
+export const HIT_SCALE = 10; // an enemy's `damage` counts this many times at the house, × its health share (a wounded enemy hits softer)
 export const HEALTH_UP = 10; // the house's health upgrade adds this much, with no ceiling…
 export const HEAL_COST = 2; // …for this many coins (each one after costs one more)
 export const UPGRADE_GROWTH = 1.7; // each upgrade a tower already has multiplies the next one's price by this: exponential
-export const WALL_PER_LEVEL = 3; // wall steps each Walls level adds; every hit takes one
+export const WALL_PER_LEVEL = 60; // wall points each Walls level adds
+export const WALL_HIT = 4; // wall points a hit takes per point of the enemy's `damage`, × its health share (a full grunt: 4, so 15 per level)
 export const WALL_LEAK = 0.25; // share of a hit the house still takes while the wall stands
 export const WALL_GAP = 0.85; // cells between the house and its wall (room for the wall's shadow); enemies stop at the wall
 export const ALARM_AT = 0.4; // below this share of lives left, the base sounds an alarm that speeds up as lives drop

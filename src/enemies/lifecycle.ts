@@ -2,7 +2,7 @@ import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Enemy } from '../core/types';
 import { shards } from '../sim/effects';
-import { DEPOT_RADIUS, HIT_SCALE, WALL_GAP, WALL_LEAK } from '../config/tuning';
+import { DEPOT_RADIUS, HIT_SCALE, WALL_GAP, WALL_HIT, WALL_LEAK } from '../config/tuning';
 import { poundGate } from '../towers/gate';
 import { ENEMIES } from './index';
 import { advance, placeOnPath } from './movement';
@@ -45,23 +45,26 @@ export function tickAlarm(dt: number): void {
 }
 
 function reachDepot(e: Enemy): void {
+  // what is left of the enemy hits: one shot nearly dead barely dents the house, a fresh one hits in full
+  const share = e.maxHp > 0 ? Math.min(1, Math.max(0, e.hp / e.maxHp)) : 1;
   e.hp = 0;
   e.gone = true;
   if (S.phase !== 'play') return;
   S.leaked = true;
-  const dmg = ENEMIES[e.type].damage * HIT_SCALE;
+  const dmg = ENEMIES[e.type].damage * HIT_SCALE * share;
   const walled = S.wall > 0;
+  const wallLost = ENEMIES[e.type].damage * WALL_HIT * share;
   if (walled) {
-    // the wall takes the hit and drops a step; the house behind it takes a little, and doesn't shake
-    S.wall = Math.max(0, S.wall - 1); // one step lower per hit, whatever hit it
+    // the wall takes the hit and sinks; the house behind it takes a little, and doesn't shake
+    S.wall = Math.max(0, S.wall - wallLost);
     S.lives -= dmg * WALL_LEAK;
     shards(e.x, e.y, ENEMIES[e.type].color, 4, ENEMIES[e.type].size);
   } else {
     S.lives -= dmg;
     S.depotHit = 1;
   }
-  // the house's health is its wall while one stands (a step per hit), its lives once it is down
-  emit('hurt', 0, 0, DEPOT_RADIUS, walled ? 1 : dmg, S.depot);
+  // the house's health is its wall while one stands, its lives once it is down
+  emit('hurt', 0, 0, DEPOT_RADIUS, walled ? wallLost : dmg, S.depot);
   emit('depotHit', danger());
   emit('changed');
   if (S.lives <= 0) {
