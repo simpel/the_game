@@ -5,8 +5,8 @@ export interface Point {
   y: number;
 }
 
-export type TowerType = 'gun' | 'burst' | 'frost' | 'long' | 'quake';
-export type TowerBranch = 'reach' | 'power' | 'speed';
+export type TowerType = 'gun' | 'burst' | 'frost' | 'long' | 'gate';
+export type TowerBranch = 'reach' | 'power' | 'speed' | 'armor' | 'guns';
 export type DepotBranch = 'walls' | 'guard' | 'field';
 export type Branch = TowerBranch | DepotBranch;
 
@@ -39,8 +39,8 @@ export interface Tower {
   /** Health: gunners shoot it down; at 0 it is broken (holds fire) until repaired. */
   hp: number;
   maxHp: number;
-  /** One-shot towers (quake bombs): seconds left until they go off. */
-  fuse?: number;
+  /** S.clock when something last ran into it (a gate shudders). */
+  hitAt?: number;
 }
 
 export interface Depot {
@@ -76,14 +76,6 @@ export interface Tunnel {
   born: number;
   lastWorked?: number;
   takenCount: number; // enemies alternate between tunnel and road
-  /** Quake wear per cell, 0..1 (missing = 0): a worn cell narrows and slows traffic; at 1 that stretch collapses. */
-  wear: number[];
-  /** While `rubble`: the gap to re-dig runs from `dug` up to this cell index; past it the tunnel still stands. */
-  rebuildTo: number;
-  /** Quakes it takes to collapse (each blast does 1 / strength); every tunnel finished makes the next harder. */
-  strength: number;
-  /** Collapsed into rubble: diggers come to rebuild it (re-dug from the entry, faster than fresh ground). */
-  rubble: boolean;
 }
 
 export interface Enemy {
@@ -105,6 +97,8 @@ export interface Enemy {
   armor: number;
   regen: number;
   digging: boolean;
+  /** The gate it has run into this frame (reset every frame). */
+  atGate?: Tower | null;
   gone: boolean; // reached the depot (no death effects)
   popped: boolean; // death effects done
   tunnelChoice: Map<Tunnel, boolean>;

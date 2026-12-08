@@ -36,13 +36,9 @@ export const digger: EnemyDef = {
   beforeMove(e) {
     // no dig going on: this digger plans one from where it is
     if (!S.activeDig && !e.tunnel && S.time >= S.digRetryAt) {
-      // rubble they can still reach comes first: rebuilding is cheaper than a fresh dig
       // some dig for the house, some cut a smart shortcut between two stretches of road (falling back to the house)
       const shortcut = S.rng.waves() < SHORTCUT_SHARE;
-      S.activeDig =
-        S.tunnels.find((t) => t.rubble && t.entry <= e.dist) ??
-        (shortcut ? planDig(e.dist, SHORTCUT_EXIT) : null) ??
-        planDig(e.dist);
+      S.activeDig = (shortcut ? planDig(e.dist, SHORTCUT_EXIT) : null) ?? planDig(e.dist);
       if (!S.activeDig) S.digRetryAt = S.time + 0.5;
     }
   },

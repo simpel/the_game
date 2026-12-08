@@ -4,10 +4,10 @@ import { burst } from './burst';
 import { frost } from './frost';
 import { gun } from './gun';
 import { long } from './long';
-import { quake } from './quake';
+import { gate } from './gate';
 import type { TowerDef } from './types';
 
-export const TOWERS: Record<TowerType, TowerDef> = { gun, burst, frost, long, quake };
+export const TOWERS: Record<TowerType, TowerDef> = { gun, burst, frost, long, gate };
 
 /** Shop and tray order. */
-export const TOWER_ORDER: TowerType[] = ['gun', 'burst', 'frost', 'long', 'quake'];
+export const TOWER_ORDER: TowerType[] = ['gun', 'burst', 'frost', 'long', 'gate'];

@@ -8,7 +8,7 @@ import { clamp } from '../core/util';
 import { cam, cameraGoal, cameraMoving, fitCamera } from '../render/camera';
 import { house } from '../render/house';
 import { screen } from '../render/canvas';
-import { BRANCH_MAX, BRANCH_TEXT, DEPOT_BRANCHES, TOWER_BRANCHES } from '../towers/branches';
+import { BRANCH_MAX, BRANCH_TEXT, DEPOT_BRANCHES, GATE_BRANCHES, TOWER_BRANCHES } from '../towers/branches';
 import { canSonic, sonicBlast } from '../sim/sonic';
 import { refund, removeTower } from '../towers/placement';
 import { atMax, canHeal, canRepair, healCost, healDepot, repairCost, repairTower, startUpgrade, upgradeCost, wallTorn } from '../towers/upgrades';
@@ -18,6 +18,7 @@ import { BRANCH_ICONS } from './icons';
 import * as motion from './motion';
 import gsap from 'gsap';
 import { view } from './view';
+import { standAt } from '../towers/gate';
 
 /**
  * A menu button's parts: icon, price badge, label. The markup is rebuilt only when the icon, label
@@ -60,7 +61,7 @@ export function closePopover(): void {
 export function renderPopover(): void {
   const t = view.pick;
   if (!t) return closePopover();
-  const branches = t.kind === 'depot' ? DEPOT_BRANCHES : TOWER_BRANCHES;
+  const branches = t.kind === 'depot' ? DEPOT_BRANCHES : t.type === 'gate' ? GATE_BRANCHES : TOWER_BRANCHES;
   const box = $('brs');
   // the same buttons are updated in place (this runs on every 'changed'), so the open animation isn't cut short
   if (box.dataset.for !== branches.join()) {
@@ -220,6 +221,7 @@ function arcCost(t: Upgradable, p: { x: number; y: number }, z: number, at: { x:
     }
   });
   const roadR = ROAD_WIDTH / 2 + 0.1;
+  const base = standAt(t);
   let cost = 0;
   // a label running into another button or label is the worst: an arc heading up or down puts labels
   // across their neighbours, so those headings lose unless nothing else fits
@@ -235,7 +237,7 @@ function arcCost(t: Upgradable, p: { x: number; y: number }, z: number, at: { x:
     const sx = p.x + q.x;
     const sy = p.y + q.y;
     if (sx < MARGIN.side || sx > screen.width - MARGIN.side || sy < MARGIN.top || sy > screen.height - MARGIN.bottom) cost += 3;
-    const w = { x: t.x + q.x / z, y: t.y + q.y / z };
+    const w = { x: base.x + q.x / z, y: base.y + q.y / z };
     if (road.some((r) => Math.abs(r.x - w.x) < roadR + 0.25 && Math.abs(r.y - w.y) < roadR + 0.25 && Math.hypot(r.x - w.x, r.y - w.y) < roadR + 0.25)) cost += 1;
     if (S.towers.some((o) => o !== t && Math.hypot(o.x - w.x, o.y - w.y) < 0.5)) cost += 1;
   }
@@ -255,7 +257,8 @@ export function positionPopover(opening = false): void {
   const goal = opening || menuWaiting ? cameraGoal() : cam;
   if (opening) layoutZ = goal.z;
   const k = goal.z / layoutZ;
-  const p = { x: (t.x - goal.x) * goal.z + screen.width / 2, y: (t.y - goal.y) * goal.z + screen.height / 2 };
+  const stand = standAt(t); // a gate stands on its tunnel's curve, off its cell
+  const p = { x: (stand.x - goal.x) * goal.z + screen.width / 2, y: (stand.y - goal.y) * goal.z + screen.height / 2 };
   const buttons = menuButtons();
   const tags = buttons.map((b) => (b.querySelector('.tag') as HTMLElement | null)?.offsetWidth ?? 0);
   const clearOf = (t.kind === 'depot' ? houseReach() : 0.4) * layoutZ; // the house or tower, in px

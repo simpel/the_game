@@ -1,6 +1,9 @@
+import { GATE_HP_UP } from '../config/tuning';
 import type { Branch, DepotBranch, TowerBranch } from '../core/types';
 
 export const TOWER_BRANCHES: TowerBranch[] = ['reach', 'power', 'speed'];
+/** A gate grows stronger (more health) or gets guns that shoot along its tunnel. */
+export const GATE_BRANCHES: TowerBranch[] = ['armor', 'guns'];
 export const DEPOT_BRANCHES: DepotBranch[] = ['walls', 'guard', 'field'];
 export const BRANCH_MAX = 3;
 
@@ -12,6 +15,8 @@ export const BRANCH_TEXT: Record<Branch, { name: string; next: string | [first: 
   reach: { name: 'Reach', next: '+16% range' },
   power: { name: 'Power', next: '+55% dmg' },
   speed: { name: 'Velocity', next: '+30% rate' },
+  armor: { name: 'Armor', next: `+${GATE_HP_UP} health` },
+  guns: { name: 'Guns', next: ['+guns', '+gun power'] },
   walls: { name: 'Walls', next: '+3 wall' },
   guard: { name: 'Gun', next: ['+gun', '+gun power'] },
   field: { name: 'Slow', next: ['slow zone', '+zone size'] },

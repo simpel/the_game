@@ -8,6 +8,7 @@ import { clamp } from '../core/util';
 import { cam, cameraGoal, fitCamera, fitTarget, minZoom, moveCamera } from '../render/camera';
 import { closePopover, MENU_MARGIN, menuSpan, openPopover } from '../ui/popover';
 import { view } from '../ui/view';
+import { standAt } from '../towers/gate';
 
 /** After a manual zoom: zoomed well past the fit means editing. */
 export function syncEdit(): void {
@@ -41,14 +42,15 @@ const editZoom = (): number => clamp(Math.max(cam.z * 1.7, fitTarget().z * 1.7, 
 export function focusItem(t: Upgradable): void {
   const z = view.edit ? cameraGoal().z : editZoom(); // switching items keeps the zoom it was heading for
   view.edit = true;
-  moveCamera({ x: t.x, y: t.y, z }); // first centred on the item, so the menu lays out where it will be
+  const at = standAt(t);
+  moveCamera({ x: at.x, y: at.y, z }); // first centred on the item, so the menu lays out where it will be
   openPopover(t);
   const box = menuSpan();
   if (box) {
     // the box's centre to the middle of the free screen (below the HUD, above the tray, see MENU_MARGIN)
     const dx = (box.x0 + box.x1) / 2;
     const dy = (box.y0 + box.y1) / 2 + (MENU_MARGIN.bottom - MENU_MARGIN.top) / 2;
-    moveCamera({ x: t.x + dx / z, y: t.y + dy / z, z });
+    moveCamera({ x: at.x + dx / z, y: at.y + dy / z, z });
   }
   emit('changed');
 }

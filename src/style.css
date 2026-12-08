@@ -40,6 +40,8 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 .sh.ring{border-radius:50%;border:2.5px solid var(--ink)}
 .sh.dot{border-radius:50%;width:12px;height:12px}
 .sh.octa{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+/* the gate: a grille, two rails with bars between */
+.sh.gate{width:22px;height:16px;border-radius:2px;--g:linear-gradient(#000 0 3px,transparent 3px calc(100% - 3px),#000 calc(100% - 3px)),repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 6.3px);-webkit-mask:var(--g);mask:var(--g)}
 
 .ov{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
   background:rgba(239,233,223,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);

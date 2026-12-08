@@ -1,6 +1,6 @@
 import type { Tower, TowerType } from '../core/types';
 
-export type TowerShape = 'circle' | 'square' | 'tri' | 'diamond' | 'octa';
+export type TowerShape = 'circle' | 'square' | 'tri' | 'diamond' | 'octa' | 'gate';
 
 export interface TowerStats {
   range: number;

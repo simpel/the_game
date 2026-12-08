@@ -26,7 +26,7 @@ export function bindAudio(): void {
   on('roadGrew', sound.roadGrew);
   on('dug', sound.dug);
   on('tunnelOpen', sound.tunnelOpen);
-  on('caveIn', sound.caveIn);
+  on('gateHit', sound.gateHit);
   on('sonic', sound.sonic);
   on('banner', sound.banner);
   on('gameOver', sound.gameOver);

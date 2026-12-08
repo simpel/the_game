@@ -68,7 +68,6 @@ export interface State {
   /** Heals used this run: each one costs a coin more. */
   heals: number;
   /** Tunnels finished this run (rebuilds count): each one is stronger than the last. */
-  tunnelsBuilt: number;
   /** The wave whose diggers started the last new tunnel: at most one new tunnel per wave (rebuilds don't count). */
   digWave: number;
   /** A sonic bomb's shockwave on its way out from the house (`t` s in, out to `reach` cells), or null. */
@@ -164,7 +163,6 @@ export function resetState(): void {
     premium: 0,
     leaked: false,
     heals: 0,
-    tunnelsBuilt: 0,
     digWave: -1,
     shock: null,
     tunnels: [],

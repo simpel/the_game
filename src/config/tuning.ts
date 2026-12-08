@@ -76,16 +76,14 @@ export const DIG_MIN_ROAD = 30; // diggers only show up once the road is this lo
 export const DIG_RATE = 1.6; // cells per second per digging digger
 export const DIG_ARMOR = 0.5; // damage taken while digging
 export const DIG_IDLE = 10; // seconds unworked (and no digger alive) before a tunnel caves in
-// quakes are bombs: dropped, they blast once and are gone. Each blast wears a finished tunnel down
-// (narrower, slower) by 1 / its strength; at full damage it collapses into rubble, which diggers come to rebuild
-export const QUAKE_FUSE = 1.2; // seconds from drop to blast
-export const TUNNEL_HARDEN = 0.5; // strength each finished tunnel adds to the next: 1, 1.5, 2… (quakes needed: ceil)
-export const CRACK_SLOW = 0.6; // at damage d, traffic in the tunnel moves at 1 − CRACK_SLOW·d
-export const REBUILD_RATE = 2; // rubble digs this many times faster than fresh ground
-export const REBUILD_CREW = 2; // diggers sent to rebuild a collapsed tunnel (during a wave)
+// gates: placed on a dug tunnel cell, they stop everything in the tunnel like the house wall
+export const GATE_HP = 3; // steps a new gate has; like the house wall, every hit takes one, whatever hit it
+export const GATE_HP_UP = 3; // steps each Armor level adds (and fills)
+export const GATE_STOP = 0.45; // enemies stop this far (cells, along the tunnel) short of a gate
 export const SHORTCUT_SHARE = 0.5; // share of digs that cut a shortcut between stretches of road instead of heading for the house
 export const SHORTCUT_EXIT = 4; // a shortcut comes back out on the road at least this many cells from the house
 export const TUNNEL_TURN = 3; // a turn in a tunnel costs as much as this many extra cells: long straight runs, few turns
+export const ROAD_UNDER = 4; // a tunnel cell under the road costs this many extra cells: it crosses roads, never follows them
 export const THREAT_COST = 3; // one tower-covered cell is worth this many extra cells of tunnel
 
 // input

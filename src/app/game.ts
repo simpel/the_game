@@ -32,6 +32,7 @@ import { bindTimeMenu } from '../ui/timeMenu';
 import { view } from '../ui/view';
 import { refreshBuildSpots } from '../world/buildSpots';
 import { growRoad } from '../world/road';
+import { standAt } from '../towers/gate';
 
 export function newGame(): void {
   resetState();
@@ -141,6 +142,7 @@ export function start(): void {
       overview,
       toScreen,
       planDig,
+      standAt,
       threatMap,
       gameOver,
       newGame,

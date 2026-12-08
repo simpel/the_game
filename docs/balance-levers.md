@@ -66,7 +66,7 @@ Modelled from `spawn.ts` and `waves.ts` (wave n is played at tier n−1):
 ### 2.7 Counters exist but are soft (Actions matter, positive)
 This part works and should be leaned on:
 - **Armor** (`max(dmg·0.25, dmg − armor)`, armor scales with tier): Dot at 1 damage hits armor for 0.25 by mid game; Long (5) or Power upgrades cut through. A real "use the right tower" check.
-- **Diggers** route around coverage; Quake counters them. Placement matters.
+- **Diggers** route around coverage; Gates counter them (they shut a tunnel until broken). Placement matters.
 - **Swarms/splitters** favour Burst; **fast** favours Frost + Dot; **menders** favour burst damage (Long).
 - **Gunners** jam towers in range 2.6, which rewards towers placed back from the road (Long, range 5).
 
