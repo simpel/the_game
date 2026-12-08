@@ -1,5 +1,5 @@
 -- Verified runs: the client posts a run with its seed, rules version and action log; the verifier
--- (src/server/worker.ts, service role) replays it and sets `verify`. Only 'ok' runs reach the board.
+-- (src/server/worker.ts, with a Supabase secret key) replays it and sets `verify`. Only 'ok' runs reach the board.
 --   pending  waiting for the verifier
 --   ok       replayed to the same road and wave
 --   mismatch replayed, but to a different result than claimed

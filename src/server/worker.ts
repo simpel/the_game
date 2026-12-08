@@ -1,12 +1,12 @@
 // The run verifier: a small Node service beside the web container (docker-compose.prod.yml). It takes runs
 // the clients posted (verify = 'pending'), replays each with the game's own simulation, and writes the
-// verdict with the service-role key. Only runs it marks 'ok' reach the leaderboard (the road_on_run trigger).
+// verdict with a Supabase secret key. Only runs it marks 'ok' reach the leaderboard (the road_on_run trigger).
 import { createClient } from '@supabase/supabase-js';
 import { SB_URL } from '../config/supabase';
 import { SIM_VERSION } from '../sim/version';
 import { replay, type Submitted } from './replay';
 
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const KEY = process.env.SUPABASE_SECRET_KEY;
 const URL = process.env.SUPABASE_URL || SB_URL;
 const BATCH = 10;
 const IDLE_MS = 5000;
@@ -20,7 +20,7 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) process.on(sig, () => (stoppin
 async function main(): Promise<void> {
   if (!KEY) {
     // don't crash-loop the deploy: say what's missing and wait to be configured
-    log('SUPABASE_SERVICE_ROLE_KEY is not set; not verifying runs');
+    log('SUPABASE_SECRET_KEY is not set; not verifying runs');
     while (!stopping) await sleep(60_000);
     return;
   }

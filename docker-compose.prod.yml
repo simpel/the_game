@@ -19,4 +19,4 @@ services:
     mem_limit: 256m
     environment:
       # set in Coolify; without it the verifier idles and runs stay pending (nothing is lost)
-      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
