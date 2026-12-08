@@ -6,22 +6,18 @@ import { OTP_CODE, online, onUserChange } from './client';
 import { renderYou } from './you';
 
 const msg = (t = ''): void => void ($('msg').textContent = t);
-/** The start scene's account button: who you are, or an invitation to sign in. */
+/** The start scene's profile button. */
 export function renderAccountButton(): void {
-  const b = $('startAcctLabel');
-  if (!online.sb) return;
-  const { user, profile } = online;
-  b.textContent = user && profile ? 'Profile' : 'Sign in';
+  $('startAcctLabel').textContent = 'Profile'; // guests have a history here too; signing in is on the sheet
 }
 
 function renderAccount(): void {
   const { user, profile } = online;
-  $('aOut').hidden = !!user;
-  $('aIn').hidden = !user;
-  if (user && profile) {
-    $('nameIn').value = profile.display_name;
-    void renderYou();
-  }
+  $('aOut').hidden = !!user || !online.sb;
+  $('aName').hidden = !user;
+  $('outBtn').hidden = !user;
+  if (user && profile) $('nameIn').value = profile.display_name;
+  void renderYou();
 }
 
 function openAccount(): void {
@@ -73,7 +69,7 @@ export function bindAccount(): void {
   $('startAcct').hidden = false;
   $('startAcct').onclick = openAccount;
   renderAccountButton();
-  $('scoresBtn').hidden = false;
+  $('scoresBtn').hidden = !online.sb;
   $('scoresBtn').onclick = openBoard;
   $('sendBtn').onclick = sendLink;
   $('verifyBtn').onclick = verifyCode;

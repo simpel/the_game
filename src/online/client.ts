@@ -2,7 +2,8 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { emit } from '../core/events';
 import type { RunStats } from '../core/state';
-import { record, store } from '../core/storage';
+import { history, type LocalRun } from '../core/history';
+import { record } from '../core/storage';
 import { setDevRole } from '../ui/devMenu';
 
 const SB_URL = 'https://frlbhtyapcqzmfqdrumu.supabase.co';
@@ -63,57 +64,29 @@ async function loadProfile(): Promise<void> {
   emit('changed');
 }
 
-/** A finished run not yet on the server: played as a guest, offline, or its post failed. */
-interface SavedRun {
-  road: number;
-  wave: number;
-  at: string; // when it was played, kept as the run's created_at
-  stats?: RunStats;
-}
-
-const RUNS_KEY = 'guestRuns';
-const MAX_SAVED = 100;
-
-function savedRuns(): SavedRun[] {
-  try {
-    const runs: SavedRun[] = JSON.parse(store.getItem(RUNS_KEY) || '[]');
-    // the older single-run key, from before every guest run was kept
-    const old = store.getItem('pendingRun');
-    if (old) {
-      runs.push({ ...JSON.parse(old), at: new Date().toISOString() });
-      store.removeItem('pendingRun');
-      store.setItem(RUNS_KEY, JSON.stringify(runs));
-    }
-    return Array.isArray(runs) ? runs : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveRun(run: SavedRun): void {
-  // past the cap, keep the best runs: they are what the board shows
-  const runs = [...savedRuns(), run].sort((a, b) => b.road - a.road).slice(0, MAX_SAVED);
-  store.setItem(RUNS_KEY, JSON.stringify(runs));
-}
-
 let flushing: Promise<void> | null = null;
-/** Posts every saved run to the signed-in account, in one insert; kept on failure for next time. */
+/** Posts every run not yet on an account to the signed-in one, in one upsert; kept for next time on failure. */
 function flushRuns(): Promise<void> {
   return (flushing ??= (async () => {
     const { sb, user, profile } = online;
-    const runs = savedRuns().filter((r) => r.road >= 0 && r.road <= 10000 && r.wave >= 1 && r.wave <= 1000);
+    const runs = history.pending();
     if (!sb || !user || !runs.length) return; // guests keep their runs until they sign in
-    let { error } = await sb.from('runs').insert(runs.map((r) => ({ road: r.road, wave: r.wave, created_at: r.at, stats: r.stats ?? null })));
-    // the stats column comes with a migration: until it is applied, post the runs without them
-    if (error) ({ error } = await sb.from('runs').insert(runs.map((r) => ({ road: r.road, wave: r.wave, created_at: r.at }))));
+    // client_id makes a retry after a lost reply a no-op
+    const { error } = await sb.from('runs').upsert(
+      runs.map((r) => ({ client_id: r.id, road: r.road, wave: r.wave, created_at: r.at, stats: r.stats ?? null })),
+      { onConflict: 'user_id,client_id', ignoreDuplicates: true },
+    );
     if (error) return;
-    store.removeItem(RUNS_KEY);
+    history.markSynced(runs.map((r) => r.id), user.id);
     if (profile) profile.best_road = Math.max(profile.best_road, ...runs.map((r) => r.road));
   })().finally(() => (flushing = null)));
 }
 
+// runs finished offline go up as soon as the connection is back
+addEventListener('online', () => void flushRuns());
+
 export async function submitRun(road: number, wave: number, stats?: RunStats): Promise<void> {
-  saveRun({ road, wave, at: new Date().toISOString(), stats });
+  history.add({ road, wave, at: new Date().toISOString(), stats });
   await flushRuns();
 }
 
@@ -146,21 +119,28 @@ export interface MyRun {
   stats: RunStats | null;
 }
 
-/** The signed-in player's latest runs (newest first) and leaderboard rank, or null when offline / signed out. */
-export async function fetchMine(): Promise<{ runs: MyRun[]; rank: number; total: number } | null> {
+const fromLocal = (r: LocalRun): MyRun => ({ road: r.road, wave: r.wave, at: r.at, stats: r.stats ?? null });
+
+/**
+ * The player's latest runs (newest first), leaderboard rank and run count. Signed out, or when the server
+ * can't be reached, this is the device's runs not on any account (rank 0); signed in, the account's runs
+ * plus any still waiting to be posted.
+ */
+export async function fetchMine(): Promise<{ runs: MyRun[]; rank: number; total: number }> {
   const { sb, user, profile } = online;
-  if (!sb || !user) return null;
-  const q = (cols: string) => sb.from('runs').select(cols, { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(200);
-  let res = await q('road,wave,created_at,stats');
-  if (res.error) res = await q('road,wave,created_at'); // before the stats migration
-  if (res.error || !res.data) return null;
-  const runs = (res.data as unknown as { road: number; wave: number; created_at: string; stats?: RunStats | null }[]).map((r) => ({
-    road: r.road, wave: r.wave, at: r.created_at, stats: r.stats ?? null,
-  }));
+  const pending = history.pending();
+  const offline = { runs: pending.map(fromLocal), rank: 0, total: pending.length };
+  if (!sb || !user) return offline;
+  const res = await sb.from('runs').select('road,wave,created_at,stats,client_id', { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(200);
+  if (res.error || !res.data) return offline;
+  const posted = res.data as { road: number; wave: number; created_at: string; stats: RunStats | null; client_id: string | null }[];
+  const onServer = new Set(posted.map((r) => r.client_id));
+  const waiting = pending.filter((r) => !onServer.has(r.id)).map(fromLocal); // posted, but the reply was lost
+  const runs = [...waiting, ...posted.map((r) => ({ road: r.road, wave: r.wave, at: r.created_at, stats: r.stats }))].sort((a, b) => (a.at < b.at ? 1 : -1));
   let rank = 0;
   if (profile && profile.best_road > 0) {
     const { count } = await sb.from('profiles').select('id', { count: 'exact', head: true }).gt('best_road', profile.best_road);
     rank = (count ?? 0) + 1;
   }
-  return { runs, rank, total: res.count ?? runs.length };
+  return { runs, rank, total: (res.count ?? posted.length) + waiting.length };
 }

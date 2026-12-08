@@ -152,7 +152,7 @@ number-flow{font-variant-numeric:tabular-nums}
 @keyframes dot{0%,20%{opacity:0}40%,100%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.dots i{animation:none}}
 
-/* the signed-in "You" view: best road, stat tiles, last runs as bars */
+/* the "You" view: best road, stat tiles, last runs as bars */
 #you{display:flex;flex-direction:column;gap:18px;margin:18px 0 8px}
 #youBest{display:flex;flex-direction:column;align-items:center;gap:2px}
 #youRoad{font-size:56px;font-weight:600;letter-spacing:-.04em;line-height:1}

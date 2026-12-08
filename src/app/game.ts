@@ -118,7 +118,8 @@ export function start(): void {
   $('aboutBtn').onclick = () => Overlay.open('about');
   Overlay.open('start');
   requestAnimationFrame(frame);
-  if (initOnline()) bindAccount();
+  initOnline();
+  bindAccount(); // works offline too: the profile shows this device's history
 
   // console / test handle (dev only): window.game.S, window.game.spawn('digger'), …
   if (import.meta.env.DEV)

@@ -30,7 +30,7 @@ Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0
 ## Online (Supabase)
 
 - Project `frlbhtyapcqzmfqdrumu`. Client config: `SB_URL` / `SB_KEY` in `src/online/client.ts` (publishable key; RLS enforces access).
-- Schema: `supabase/migrations/` (`profiles` incl. `role`, `runs`, triggers). Idempotent.
+- Schema: `supabase/migrations/` (`profiles` incl. `role`, `runs`, triggers). Idempotent and additive only (the old client must keep working while the new one rolls out). CI applies them on main before the deploy (`migrate` job); new ones: `supabase migration new <name>`.
 - Dev menu (spawn any enemy, coins, goal, lives, clear): shown on localhost and for profiles with `role = 'dev'` — `update public.profiles set role = 'dev' where id = '<user id>';`. Runs that used it are not posted.
 - Auth: email magic link. Add the hosted URL to Auth → URL Configuration → Redirect URLs.
 - Sign-in codes: set `OTP_CODE=true` once the Magic Link template includes `{{ .Token }}` (free tier needs custom SMTP to edit templates).

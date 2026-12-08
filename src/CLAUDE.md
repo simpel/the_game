@@ -6,7 +6,7 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 
 | Folder | Holds |
 |---|---|
-| `core/` | `state.ts` (the one state object `S`, `resetState`), `types.ts`, `events.ts` (sim → UI), `storage.ts`, `util.ts` |
+| `core/` | `state.ts` (the one state object `S`, `resetState`), `types.ts`, `events.ts` (sim → UI), `storage.ts`, `history.ts` (every finished run, on-device), `util.ts` |
 | `config/` | `palette.ts` (colours), `tuning.ts` (every gameplay/feel number) |
 | `geometry/` | pure polyline helpers |
 | `world/` | `road.ts` (growth, positions), `terrain.ts` (lakes, mountains, grass), `buildSpots.ts` |
@@ -103,6 +103,13 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 - Towers have `hp`/`maxHp` (`TOWER_HP`). Gunner shots jam a tower and take `GUNNER_HIT`; at 0 it is broken (`towerBroken`): it holds fire, gunners ignore it, and it draws greyed out until repaired.
 - Every hit floats the health lost off what was hit (`hurt` event → `motion.hurt`): the grey spent-coin badge, popping in at its bottom edge and rising as it fades; quick hits add up in one badge. The house shows its lives left instead (`motion.livesLeft`), a red badge a step bigger (`.delta.lives`) sitting above it; every hit pops a new badge over the one before.
 - Heal/Repair is in every tower's menu: `repairCost` = missing hp / `REPAIR_PER_COIN`, rounded up, added to `t.spent`. At full health the button has no price and is disabled. The house's button is the +`HEALTH_UP` health upgrade instead, always on offer.
+
+## Runs and sync
+
+- Every finished run (not dev-assisted) goes into `core/history.ts` (localStorage `runHistory`, newest first, 500 kept) before anything else, with an id made on the device; guests keep a history and offline play loses nothing. Read fresh on every call, so tabs don't clobber each other. `record.best` is the device's best road (start and game-over screens).
+- A run has no `sync` until it is posted; `flushRuns` (`online/client.ts`) upserts all pending runs to the signed-in account (on sign-in or session restore, after each run, and on the browser's `online` event) and stamps them with the user id, so another account on the same device never inherits them. The upsert ignores duplicates on `(user_id, client_id)`, so a retry after a lost reply is harmless.
+- The profile sheet (`online/you.ts`): guests see the runs not on any account (and their best); signed-in players see the account's runs plus any still pending.
+- Schema changes are additive: CI applies `supabase/migrations/` before the deploy, and the running client must keep working against the new schema.
 
 ## Screens
 

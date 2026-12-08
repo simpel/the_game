@@ -3,6 +3,7 @@ import { TOWERS } from '../towers';
 import type { TowerType } from '../core/types';
 import { setCount } from '../ui/counter';
 import { $, escapeHtml } from '../ui/dom';
+import { history } from '../core/history';
 import { fetchMine, online, type MyRun } from './client';
 
 const DAY = 864e5;
@@ -69,22 +70,21 @@ function bars(runs: MyRun[]): void {
 }
 
 let seq = 0;
-/** Fills the You view for the signed-in player; shows the best road at once and the rest when it arrives. */
+/** Fills the You view, for guests from this device's history too; shows the best road at once and the rest when it arrives. */
 export async function renderYou(): Promise<void> {
-  const { profile } = online;
-  if (!profile) return;
   const mine = ++seq;
-  setCount($('youRoad'), profile.best_road);
-  $('youMore').hidden = true;
+  // guests: the best of this device's runs not on an account (not another player's best on a shared device)
+  const guestBest = (): number => Math.max(0, ...history.pending().map((r) => r.road));
+  setCount($('youRoad'), online.user ? (online.profile?.best_road ?? guestBest()) : guestBest());
   $('youRank').textContent = '';
   const data = await fetchMine();
-  if (mine !== seq || !data) return; // a newer render, or offline: the best road alone stays
-  $('youMore').hidden = false;
+  if (mine !== seq) return; // a newer render
+  $('youMore').hidden = !data.runs.length;
   $('youRank').textContent = data.rank ? `· rank #${data.rank}` : '';
   $('youTiles').innerHTML = tiles(data.runs, data.total)
     .map((t, i) => `<div class="tile"><b id="tile${i}"></b><span class="lbl">${t.label}</span></div>`)
     .join('');
   tiles(data.runs, data.total).forEach((t, i) => (typeof t.value === 'number' ? setCount($('tile' + i), t.value) : ($('tile' + i).textContent = t.value)));
   bars(data.runs);
-  $('youTip').textContent = data.runs.length ? 'last runs · tap a bar' : 'play a run to see it here';
+  $('youTip').textContent = 'last runs · tap a bar';
 }
