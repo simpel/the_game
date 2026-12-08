@@ -40,6 +40,7 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker manifest inspect "ghcr.io/${GITHUB_REPOSITORY}:${SHA}" > /dev/null
+          docker manifest inspect "ghcr.io/${GITHUB_REPOSITORY}/verifier:${SHA}" > /dev/null
       - name: Open SSH tunnel to Coolify (its port is not public)
         if: steps.cfg.outputs.configured == 'true'
         # The `deploy` user's key may only forward to localhost:8000 (bibi's tools/server/bootstrap.sh).

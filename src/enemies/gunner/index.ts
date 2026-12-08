@@ -3,6 +3,7 @@ import { S } from '../../core/state';
 import type { Tower } from '../../core/types';
 import { disc } from '../shapes';
 import type { EnemyDef } from '../types';
+import { atan2, hypot } from '../../core/dmath';
 
 const SHOT = { range: 2.6, every: 2.2, jam: 0.8 };
 
@@ -19,13 +20,13 @@ export const gunner: EnemyDef = {
     let best = SHOT.range;
     for (const t of S.towers) {
       if (t.hp <= 0) continue; // already down
-      const d = Math.hypot(t.x - e.x, t.y - e.y);
+      const d = hypot(t.x - e.x, t.y - e.y);
       if (d < best) {
         best = d;
         target = t;
       }
     }
-    e.aim = target ? Math.atan2(target.y - e.y, target.x - e.x) : e.angle;
+    e.aim = target ? atan2(target.y - e.y, target.x - e.x) : e.angle;
     if (target && e.shootCooldown <= 0) {
       e.shootCooldown = SHOT.every;
       S.bullets.push({ x: e.x, y: e.y, px: e.x, py: e.y, speed: 7, color: this.color, done: false, target, jam: SHOT.jam, damage: GUNNER_HIT });

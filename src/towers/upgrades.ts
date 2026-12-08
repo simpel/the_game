@@ -5,6 +5,7 @@ import { S } from '../core/state';
 import type { Branch, Tower, Upgradable } from '../core/types';
 import { BRANCH_MAX, upgradeTime } from './branches';
 import { TOWERS } from './index';
+import { ipow } from '../core/dmath';
 
 const level = (t: Upgradable, b: Branch): number => (t.upgrades as Record<Branch, number>)[b];
 
@@ -14,7 +15,7 @@ const level = (t: Upgradable, b: Branch): number => (t.upgrades as Record<Branch
  * another. `level` counts every branch, so spreading upgrades doesn't dodge the climb.
  */
 export const upgradeCost = (t: Upgradable, b: Branch): number =>
-  wallRebuild(t, b) ? level(t, b) : Math.ceil((t.kind === 'depot' ? 2 : TOWERS[t.type].cost) * Math.pow(UPGRADE_GROWTH, t.level - 1));
+  wallRebuild(t, b) ? level(t, b) : Math.ceil((t.kind === 'depot' ? 2 : TOWERS[t.type].cost) * ipow(UPGRADE_GROWTH, t.level - 1));
 
 /** The house's wall is torn down (every step lost): the next Walls buy builds it up again at its level, for that level's price. */
 export const wallTorn = (): boolean => S.depot.upgrades.walls > 0 && S.wall <= 0;

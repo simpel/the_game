@@ -5,14 +5,16 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p . && vite build",
+    "build": "tsc -p . && vite build && vite build -c vite.verifier.config.ts",
     "preview": "vite preview",
+    "verify-run": "node dist-verifier/check.mjs",
     "typecheck": "tsc -p .",
     "docker:build": "docker build -t road .",
     "docker:run": "docker run --rm -p 8080:80 road",
     "coolify": "tools/server/coolify-tunnel.sh"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   },

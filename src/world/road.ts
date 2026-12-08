@@ -7,6 +7,7 @@ import { clamp, key, midpoint, NEIGHBOURS_4 } from '../core/util';
 import type { PathPos } from '../geometry/polyline';
 import { ROAD_MIN_RUN, ROAD_STRAIGHT } from '../config/tuning';
 import { terrainAt } from './terrain';
+import { atan2, hypot } from '../core/dmath';
 
 function isTurn(i: number): boolean {
   const r = S.road;
@@ -40,7 +41,7 @@ export function roadPos(d: number): PathPos {
     b = r[i + 1];
     f = d - i;
   }
-  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, angle: Math.atan2(a.y - b.y, a.x - b.x) };
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, angle: atan2(a.y - b.y, a.x - b.x) };
 }
 
 /**
@@ -108,8 +109,8 @@ export function growRoad(n: number): boolean {
     const walk = (tip: Point, dir: [number, number], steps: number, run: number): boolean => {
       if (steps === n) return !S.roadSet.has(key(tip.x, tip.y));
       if (--budget < 0) return false;
-      const here = Math.hypot(tip.x - depot.x, tip.y - depot.y) || 1;
-      const away = (x: number, y: number) => Math.hypot(x - depot.x, y - depot.y) / here;
+      const here = hypot(tip.x - depot.x, tip.y - depot.y) || 1;
+      const away = (x: number, y: number) => hypot(x - depot.x, y - depot.y) / here;
       const turns = ([[dir[1], -dir[0]], [-dir[1], dir[0]]] as [number, number][])
         .map((d) => ({ d, score: S.rng.road() + away(tip.x + d[0], tip.y + d[1]) * 0.6 }))
         .sort((a, b) => b.score - a.score)

@@ -1,5 +1,6 @@
-# The one Coolify Docker Compose resource for Road. CI builds and pushes the image to GHCR
+# The one Coolify Docker Compose resource for Road. CI builds and pushes the images to GHCR
 # (.github/workflows/ci.yml) and sets IMAGE_TAG to the git SHA; the server never builds.
+# Both images come from the same SHA, so the verifier always has the rules the served game plays by.
 # In Coolify, put the domain on `web` with the container port: https://<domain>:80
 services:
   web:
@@ -11,3 +12,11 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+  # replays posted runs; only runs it passes reach the leaderboard (src/server/worker.ts)
+  verifier:
+    image: ghcr.io/simpel/the_game/verifier:${IMAGE_TAG:?set IMAGE_TAG to a git SHA}
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      # set in Coolify; without it the verifier idles and runs stay pending (nothing is lost)
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}

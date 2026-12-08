@@ -8,16 +8,17 @@ import { tickEffects } from './effects';
 import { tickShock } from './sonic';
 import { tickWaves } from './waves';
 
-/** Things that animate even while the game is frozen (road drawing out, effects fading). */
+/** Things that animate even while the game is frozen (effects fading, build pop-ins). */
 export function tickAlways(dt: number): void {
   S.clock += dt;
-  const L = roadLength();
-  S.drawnLength = Math.min(L, S.drawnLength + dt * Math.max(8, (L - S.drawnLength) * 3));
   tickEffects(dt);
 }
 
 export function step(dt: number): void {
   S.time += dt;
+  // new road draws out before the next wave can start, so it runs on game time: a part of the game
+  const L = roadLength();
+  S.drawnLength = Math.min(L, S.drawnLength + dt * Math.max(8, (L - S.drawnLength) * 3));
   S.depotHit = Math.max(0, S.depotHit - dt * 3);
   tickWaves(dt);
   if (S.activeDig?.done) S.activeDig = null;

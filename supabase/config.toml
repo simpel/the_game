@@ -1,0 +1,2 @@
+# Only what the CLI needs to push migrations (CI: .github/workflows/ci.yml, job `migrate`).
+project_id = "frlbhtyapcqzmfqdrumu"

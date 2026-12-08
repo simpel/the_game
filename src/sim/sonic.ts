@@ -3,6 +3,7 @@
 import { SONIC_COST, SONIC_TIME } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
+import { hypot, ipow } from '../core/dmath';
 
 export const canSonic = (): boolean => S.phase === 'play' && !S.shock && S.coins >= SONIC_COST;
 
@@ -12,7 +13,7 @@ export function sonicBlast(lead = 0): boolean {
   S.coins -= SONIC_COST;
   // far enough to pass everything: the road's end, every enemy, every tunnel
   let reach = 0;
-  const far = (p: { x: number; y: number }) => (reach = Math.max(reach, Math.hypot(p.x, p.y)));
+  const far = (p: { x: number; y: number }) => (reach = Math.max(reach, hypot(p.x, p.y)));
   S.road.forEach(far);
   S.enemies.forEach(far);
   for (const t of S.tunnels) t.cells.forEach(far);
@@ -24,7 +25,7 @@ export function sonicBlast(lead = 0): boolean {
 
 /** How far out the front is: fast at first, easing out at the map's edge. */
 export const shockRadius = (w: { t: number; reach: number }): number =>
-  w.t <= 0 ? 0 : w.reach * (1 - Math.pow(1 - Math.min(1, w.t / SONIC_TIME), 2));
+  w.t <= 0 ? 0 : w.reach * (1 - ipow(1 - Math.min(1, w.t / SONIC_TIME), 2));
 
 export function tickShock(dt: number): void {
   const w = S.shock;
@@ -33,7 +34,7 @@ export function tickShock(dt: number): void {
   w.t += dt;
   if (before < 0 && w.t >= 0) emit('sonic'); // the boom, as the wave leaves the house
   const r = shockRadius(w);
-  for (const e of S.enemies) if (e.hp > 0 && Math.hypot(e.x, e.y) <= r) e.hp = 0;
-  S.bullets = S.bullets.filter((b) => Math.hypot(b.x, b.y) > r);
+  for (const e of S.enemies) if (e.hp > 0 && hypot(e.x, e.y) <= r) e.hp = 0;
+  S.bullets = S.bullets.filter((b) => hypot(b.x, b.y) > r);
   if (w.t >= SONIC_TIME + 0.5) S.shock = null; // the band fades out past the edge
 }

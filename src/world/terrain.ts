@@ -8,10 +8,11 @@ import { OBJECT_CHANCE, REGION, TERRAIN_CLEAR } from '../config/tuning';
 import { S } from '../core/state';
 import type { Octagon, Point, TerrainKind, TerrainObject, TerrainSample } from '../core/types';
 import { key } from '../core/util';
+import { hypot, sin } from '../core/dmath';
 
 /** Deterministic per-game random number in [0, 1). */
 function hash(x: number, y: number): number {
-  const v = Math.sin(x * 127.1 + y * 311.7 + S.seed * 0.001) * 43758.5453;
+  const v = sin(x * 127.1 + y * 311.7 + S.seed * 0.001) * 43758.5453;
   return v - Math.floor(v);
 }
 
@@ -51,14 +52,14 @@ export function regionObject(rx: number, ry: number): TerrainObject | null {
 
   let obj: TerrainObject | null = null;
   if (h(1) < OBJECT_CHANCE) {
-    const big = h(4) ** 2; // most are medium, a few are very big
+    const big = h(4) * h(4); // most are medium, a few are very big
     const r = 2.2 + big * 6;
     const hw = r * (0.75 + h(5) * 0.5); // a little wider or taller than round
     const hh = r * (0.75 + h(6) * 0.5);
     const room = Math.max(0, REGION / 2 - 1.5 - Math.max(hw, hh)); // keeps every object off the region border
     const cx = (rx + 0.5) * REGION + (h(2) * 2 - 1) * room;
     const cy = (ry + 0.5) * REGION + (h(3) * 2 - 1) * room;
-    if (Math.hypot(cx, cy) > TERRAIN_CLEAR + Math.hypot(hw, hh)) {
+    if (hypot(cx, cy) > TERRAIN_CLEAR + hypot(hw, hh)) {
       const box = { x0: snap(cx - hw), x1: snap(cx + hw), y0: snap(cy - hh), y1: snap(cy + hh) };
       const m = Math.min(box.x1 - box.x0, box.y1 - box.y0) / 2;
       // each corner cut from a quarter to almost all of the shorter half-side: from boxy to nearly round

@@ -7,6 +7,7 @@ import { cellOpen, tunnelSpot } from '../../enemies/digger/tunnels';
 import { ENEMIES } from '../../enemies/index';
 import { shards } from '../../sim/effects';
 import type { TowerDef } from '../types';
+import { atan2, cos, hypot, sin } from '../../core/dmath';
 
 /**
  * Gate: not a shooter. It goes only on a dug tunnel cell and shuts the tunnel there: everything walking the
@@ -37,16 +38,16 @@ export const gate: TowerDef = {
     const at = standAt(t);
     let target: Enemy | null = null;
     for (const e of S.enemies)
-      if (e.hp > 0 && Math.hypot(e.x - at.x, e.y - at.y) < stats.range && (!target || e.remaining < target.remaining)) target = e;
+      if (e.hp > 0 && hypot(e.x - at.x, e.y - at.y) < stats.range && (!target || e.remaining < target.remaining)) target = e;
     if (!target) return;
-    const want = Math.atan2(target.y - at.y, target.x - at.x);
+    const want = atan2(target.y - at.y, target.x - at.x);
     t.angle += ((((want - t.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 14));
     if (t.cooldown > 0) return;
     t.cooldown = t.cooldownMax = 1 / stats.rate;
     t.kick = 1;
     const from = gunMount(t);
     S.bullets.push({
-      x: from.x + Math.cos(t.angle) * 0.2, y: from.y + Math.sin(t.angle) * 0.2, px: from.x, py: from.y,
+      x: from.x + cos(t.angle) * 0.2, y: from.y + sin(t.angle) * 0.2, px: from.x, py: from.y,
       speed: 14, color: '#3a3a40', done: false, target, damage: stats.damage,
     });
   },
@@ -76,7 +77,7 @@ export function standAt(t: Pick<Upgradable, 'x' | 'y'> & { type?: string }): Poi
 function across(t: Pick<Tower, 'x' | 'y' | 'type'>): { x: number; y: number; nx: number; ny: number } {
   const g = gateCell(t as Tower);
   const p = g ? tunnelSpot(g.tunnel, g.i) : { x: t.x, y: t.y, angle: Math.PI / 2 };
-  return { x: p.x, y: p.y, nx: -Math.sin(p.angle), ny: Math.cos(p.angle) };
+  return { x: p.x, y: p.y, nx: -sin(p.angle), ny: cos(p.angle) };
 }
 
 /** The gate's two pillars, one each side of the tunnel, on the ground. */
@@ -104,7 +105,7 @@ export function gunMount(t: Pick<Tower, 'x' | 'y' | 'type'>): Point {
   return taken(side[pick]) && !taken(side[1 - pick]) ? side[1 - pick] : side[pick];
 }
 
-const near = (p: Point, q: Point, d: number): boolean => Math.hypot(p.x - q.x, p.y - q.y) < d;
+const near = (p: Point, q: Point, d: number): boolean => hypot(p.x - q.x, p.y - q.y) < d;
 
 /** Cells kept clear round a gate for its post (whether or not it has guns yet), so no tower is built into it. */
 export function gateReserved(x: number, y: number): boolean {

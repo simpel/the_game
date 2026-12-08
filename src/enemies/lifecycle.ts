@@ -63,7 +63,12 @@ function reachDepot(e: Enemy): void {
   emit('hurt', 0, 0, DEPOT_RADIUS, walled ? 1 : dmg, S.depot);
   emit('depotHit', danger());
   emit('changed');
-  if (S.lives <= 0) emit('gameOver');
+  if (S.lives <= 0) {
+    // the run ends here, inside the step, so a replay ends at the same step
+    S.phase = 'over';
+    S.stats.secs = Math.round(S.time);
+    emit('gameOver');
+  }
 }
 
 /** Death effects and rewards for enemies killed this frame; then drops all dead enemies. */

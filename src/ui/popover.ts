@@ -9,9 +9,10 @@ import { cam, cameraGoal, cameraMoving, fitCamera } from '../render/camera';
 import { house } from '../render/house';
 import { screen } from '../render/canvas';
 import { BRANCH_MAX, BRANCH_TEXT, DEPOT_BRANCHES, GATE_BRANCHES, TOWER_BRANCHES } from '../towers/branches';
-import { canSonic, sonicBlast } from '../sim/sonic';
-import { refund, removeTower } from '../towers/placement';
-import { atMax, canHeal, canRepair, healCost, healDepot, repairCost, repairTower, startUpgrade, upgradeCost, wallTorn } from '../towers/upgrades';
+import * as act from '../sim/log';
+import { canSonic } from '../sim/sonic';
+import { refund } from '../towers/placement';
+import { atMax, canHeal, canRepair, healCost, repairCost, upgradeCost, wallTorn } from '../towers/upgrades';
 import { $ } from './dom';
 import { setCount } from './counter';
 import { BRANCH_ICONS } from './icons';
@@ -91,7 +92,7 @@ export function renderPopover(): void {
     btn.style.background = `linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(var(--ink) 0 ${f}%,var(--edge) ${f}% 100%) border-box`;
     btn.disabled = max || S.coins < cost || !!t.job;
     btn.onclick = () => {
-      if (startUpgrade(t, b)) closePopover();
+      if (act.upgrade(t, b)) closePopover();
       emit('changed');
     };
   });
@@ -122,7 +123,7 @@ export function renderPopover(): void {
   sell.hidden = t.kind === 'depot';
   if (t.kind !== 'depot') {
     // the coins you get back, bottom left so it doesn't read as a price
-    setParts(sell, iconOf(sell), { n: refund(t), prefix: '+', cls: 'back' }, 'Sell');
+    setParts(sell, iconOf(sell), { n: refund(t), prefix: '+', cls: 'refund' }, 'Sell');
     sell.setAttribute('aria-label', `Sell tower for ${refund(t)} coins`);
   }
   const pop = $('pop');
@@ -309,8 +310,7 @@ export function positionPopover(opening = false): void {
 /** Heals the house; the ring stays open so it can be tapped again. */
 export function healPicked(): void {
   const t = view.pick;
-  if (t?.kind === 'depot') healDepot();
-  else if (t) repairTower(t);
+  if (t) act.repair(t);
 }
 
 /**
@@ -318,7 +318,7 @@ export function healPicked(): void {
  * map, and the wave leaves the house once it is there (the lead is game time, so it scales with fast mode).
  */
 export function sonicPicked(): void {
-  if (!sonicBlast(SONIC_LEAD * S.speed)) return;
+  if (!act.sonic(SONIC_LEAD * S.speed)) return;
   view.edit = false;
   closePopover();
   fitCamera();
@@ -328,7 +328,7 @@ export function sonicPicked(): void {
 export function removePicked(): void {
   const t = view.pick;
   if (!t || t.kind === 'depot') return;
-  removeTower(t);
+  act.sell(t);
   closePopover();
   // back out to the whole map (as overview() in input/modes, which imports this file)
   view.edit = false;

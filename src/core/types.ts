@@ -53,8 +53,7 @@ export interface Depot {
   cooldown: number;
   born: number;
   job: UpgradeJob | null;
-  /** The guard gun: it stands on the roof, so its shots start up there. `gun` is set by the house's look. */
-  gun: Point;
+  /** The guard gun's heading; its shots start on the roof (`gunTop` in world/house.ts). */
   angle: number;
   kick: number;
 }

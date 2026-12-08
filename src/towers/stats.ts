@@ -2,6 +2,7 @@ import { DEPOT_RADIUS } from '../config/tuning';
 import { S } from '../core/state';
 import type { Tower } from '../core/types';
 import { TOWERS } from './index';
+import { ipow } from '../core/dmath';
 
 /** A tower's live numbers: base × global perks × its own upgrades. */
 export function towerStats(t: Pick<Tower, 'type'> & Partial<Pick<Tower, 'upgrades'>>) {
@@ -10,12 +11,12 @@ export function towerStats(t: Pick<Tower, 'type'> & Partial<Pick<Tower, 'upgrade
   if (t.type === 'gate') {
     // a gate shoots only once it has guns: a little further and harder each level
     const g = u.guns ?? 0;
-    return { range: g ? 1.8 + 0.45 * g : 0, rate: 1.5, damage: g ? 0.8 * Math.pow(1.5, g - 1) : 0, area: 0, slow: 0 };
+    return { range: g ? 1.8 + 0.45 * g : 0, rate: 1.5, damage: g ? 0.8 * ipow(1.5, g - 1) : 0, area: 0, slow: 0 };
   }
   return {
     range: def.range * (1 + 0.16 * u.reach),
-    rate: def.rate * Math.pow(1.3, u.speed),
-    damage: def.damage * Math.pow(1.55, u.power),
+    rate: def.rate * ipow(1.3, u.speed),
+    damage: def.damage * ipow(1.55, u.power),
     area: def.area ? def.area * (1 + 0.1 * u.power) : 0,
     slow: def.slow ? def.slow * (1 + 0.25 * u.power) : 0,
   };
@@ -32,7 +33,7 @@ export function depotStats() {
   const u = S.depot.upgrades;
   return {
     guardRange: DEPOT_RADIUS + 1.5 + 0.45 * u.guard,
-    guardDamage: 1.2 * Math.pow(1.6, u.guard - 1),
+    guardDamage: 1.2 * ipow(1.6, u.guard - 1),
     guardRate: 1.4,
     guardBarrel: guardBarrel(u.guard),
     fieldRange: fieldRangeAt(u.field),

@@ -78,24 +78,24 @@
 <div id="board" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">Leaderboard</span><ol id="lb"></ol></div>
 <div id="about" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">About</span><div id="aboutName">Road</div><p class="msg">Made with ❤️ by Joel Sandén in Falkenberg, Sweden.</p></div>
 <div id="acct" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><div class="sheet">
+  <div id="aName" hidden>
+    <span class="lbl">your name on the board</span>
+    <input id="nameIn" class="in" maxlength="24" autocomplete="nickname" style="margin-top:8px">
+  </div>
+  <div id="you">
+    <div id="youBest"><span id="youRoad"></span><span class="lbl">best road <span id="youRank"></span></span></div>
+    <div id="youMore" hidden>
+      <div id="youTiles"></div>
+      <div id="youBars" role="list"></div>
+      <p id="youTip" class="lbl"></p>
+    </div>
+  </div>
   <div id="aOut">
-    <h2>Save your road</h2><p style="margin-bottom:14px">Get a sign-in link or code by email.</p>
+    <h2>Save your road</h2><p style="margin-bottom:14px">Your runs are kept on this device. Sign in by email to keep them on an account.</p>
     <div id="aEmail" class="sheet" style="width:100%"><input id="email" class="in" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"><button class="pill" id="sendBtn">Send</button></div>
     <div id="aCode" class="sheet" style="width:100%" hidden><input id="code" class="in" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="code from email" style="letter-spacing:.3em"><button class="pill" id="verifyBtn">Verify</button><button class="pill ghost" id="backBtn">Use another email</button></div>
   </div>
-  <div id="aIn" hidden>
-    <span class="lbl">your name on the board</span>
-    <input id="nameIn" class="in" maxlength="24" autocomplete="nickname" style="margin-top:8px">
-    <div id="you">
-      <div id="youBest"><span id="youRoad"></span><span class="lbl">best road <span id="youRank"></span></span></div>
-      <div id="youMore" hidden>
-        <div id="youTiles"></div>
-        <div id="youBars" role="list"></div>
-        <p id="youTip" class="lbl"></p>
-      </div>
-    </div>
-    <button class="pill ghost" id="outBtn">Sign out</button>
-  </div>
+  <button class="pill ghost" id="outBtn" hidden>Sign out</button>
   <div id="msg"></div>
 </div></div>
 

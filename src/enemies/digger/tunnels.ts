@@ -12,6 +12,7 @@ import { TOWERS } from '../../towers/index';
 import { depotStats, towerStats } from '../../towers/stats';
 import { refreshBuildSpots } from '../../world/buildSpots';
 import { terrainAt } from '../../world/terrain';
+import { atan2, hypot, sin } from '../../core/dmath';
 
 /** Cells a tunnel can't go through: towers, other tunnels, lakes. Mountains are fine; roads it passes under (at a cost). */
 function blocked(k: string): boolean {
@@ -142,8 +143,8 @@ export function tunnelCurve(t: Tunnel): Point[] {
   for (let i = 1; i < n; i++) {
     const a = c[i - 1];
     const b = c[i + 1];
-    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const w = 0.09 * Math.sin(i * 0.55 + seed) * Math.min(1, i / 3, (n - i) / 3);
+    const len = hypot(b.x - a.x, b.y - a.y) || 1;
+    const w = 0.09 * sin(i * 0.55 + seed) * Math.min(1, i / 3, (n - i) / 3);
     c[i].x += (-(b.y - a.y) / len) * w;
     c[i].y += ((b.x - a.x) / len) * w;
   }
@@ -154,7 +155,7 @@ export function tunnelCurve(t: Tunnel): Point[] {
 /** Where cell i of a tunnel lies on its drawn curve, and the way the tunnel runs there (radians). */
 export function tunnelSpot(t: Tunnel, i: number): { x: number; y: number; angle: number } {
   const q = curveAt(tunnelCurve(t), i + 1, 0);
-  return { x: q.x, y: q.y, angle: Math.atan2(q.ty, q.tx) };
+  return { x: q.x, y: q.y, angle: atan2(q.ty, q.tx) };
 }
 
 const overlapsExisting = (entry: number, exit: number) => S.tunnels.some((s) => !(entry <= s.exit || exit >= s.entry));
