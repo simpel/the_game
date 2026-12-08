@@ -57,23 +57,60 @@ async function loadProfile(): Promise<void> {
   online.profile = profile;
   setDevRole(profile?.role === 'dev');
   if (profile) record.submit(profile.best_road);
-  // a run finished while signed out is posted now
-  const pending = store.getItem('pendingRun');
-  if (pending) {
-    store.removeItem('pendingRun');
-    const run = JSON.parse(pending);
-    await submitRun(run.road, run.wave);
-  }
+  await flushRuns(); // runs played as a guest join the account now
   listeners.forEach((fn) => fn());
   emit('changed');
 }
 
+/** A finished run not yet on the server: played as a guest, offline, or its post failed. */
+interface SavedRun {
+  road: number;
+  wave: number;
+  at: string; // when it was played, kept as the run's created_at
+}
+
+const RUNS_KEY = 'guestRuns';
+const MAX_SAVED = 100;
+
+function savedRuns(): SavedRun[] {
+  try {
+    const runs: SavedRun[] = JSON.parse(store.getItem(RUNS_KEY) || '[]');
+    // the older single-run key, from before every guest run was kept
+    const old = store.getItem('pendingRun');
+    if (old) {
+      runs.push({ ...JSON.parse(old), at: new Date().toISOString() });
+      store.removeItem('pendingRun');
+      store.setItem(RUNS_KEY, JSON.stringify(runs));
+    }
+    return Array.isArray(runs) ? runs : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRun(run: SavedRun): void {
+  // past the cap, keep the best runs: they are what the board shows
+  const runs = [...savedRuns(), run].sort((a, b) => b.road - a.road).slice(0, MAX_SAVED);
+  store.setItem(RUNS_KEY, JSON.stringify(runs));
+}
+
+let flushing: Promise<void> | null = null;
+/** Posts every saved run to the signed-in account, in one insert; kept on failure for next time. */
+function flushRuns(): Promise<void> {
+  return (flushing ??= (async () => {
+    const { sb, user, profile } = online;
+    const runs = savedRuns().filter((r) => r.road >= 0 && r.road <= 10000 && r.wave >= 1 && r.wave <= 1000);
+    if (!sb || !user || !runs.length) return; // guests keep their runs until they sign in
+    const { error } = await sb.from('runs').insert(runs.map((r) => ({ road: r.road, wave: r.wave, created_at: r.at })));
+    if (error) return;
+    store.removeItem(RUNS_KEY);
+    if (profile) profile.best_road = Math.max(profile.best_road, ...runs.map((r) => r.road));
+  })().finally(() => (flushing = null)));
+}
+
 export async function submitRun(road: number, wave: number): Promise<void> {
-  const { sb, user, profile } = online;
-  if (!sb) return;
-  if (!user) return store.setItem('pendingRun', JSON.stringify({ road, wave }));
-  const { error } = await sb.from('runs').insert({ road, wave });
-  if (!error && profile) profile.best_road = Math.max(profile.best_road, road);
+  saveRun({ road, wave, at: new Date().toISOString() });
+  await flushRuns();
 }
 
 export interface BoardRow {
