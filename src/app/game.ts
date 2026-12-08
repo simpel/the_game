@@ -115,6 +115,7 @@ export function start(): void {
   // the start scene: the fresh map waits, blurred, behind it
   $('startBest').textContent = record.best;
   $('playBtn').onclick = () => Overlay.close('start');
+  $('aboutBtn').onclick = () => Overlay.open('about');
   Overlay.open('start');
   requestAnimationFrame(frame);
   if (initOnline()) bindAccount();

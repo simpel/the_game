@@ -13,7 +13,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* coins and the wave clock sit centred; the cog keeps the right corner */
 #hud #cogBtn{position:absolute;right:0;top:0}
 #hud #leaveBtn{position:absolute;left:0;top:0}
-#leave .msg{margin:6px 0 14px;color:var(--muted);font-size:15px}
+#leave .msg,#about .msg{margin:6px 0 14px;color:var(--muted);font-size:15px}
+#aboutName{font-size:48px;font-weight:600;letter-spacing:-.04em;line-height:1;margin-top:8px}
 #leave .pill{width:210px;margin:0}
 
 #bar{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:12px;pointer-events:none}
@@ -46,7 +47,7 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 /* body is centred when it fits and scrolls from the top when it doesn't */
 .ov-body{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
 .ov[hidden]{display:none}
-#board,#acct{background:rgb(239,233,223)}
+#board,#acct,#about{background:rgb(239,233,223)}
 .back{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;z-index:1;border:none;background:var(--ink);color:#fff;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 20px 10px 12px;min-height:44px;cursor:pointer}
 .ov h2{margin:0 0 6px;font-weight:600;font-size:20px;letter-spacing:-.01em}
 /* gold, like every price badge: coins read as coins, the white wave clock beside it as time */
