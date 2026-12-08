@@ -42,7 +42,7 @@ function snapToTunnel(w: { x: number; y: number }): void {
     t.cells.forEach((c, i) => {
       if (!cellOpen(t, i)) return;
       const own = d.from && d.from.x === c.x && d.from.y === c.y; // a moved gate may go back where it was
-      if (!own && !gateSpot(c.x, c.y)) return;
+      if (!own && !gateSpot(c.x, c.y, d.from)) return;
       const p = tunnelSpot(t, i);
       const dist = Math.hypot(p.x - w.x, p.y - w.y);
       if (dist < best) {

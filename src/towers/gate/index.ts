@@ -1,4 +1,4 @@
-import { GATE_STOP } from '../../config/tuning';
+import { DEPOT_CLEAR, GATE_GAP, GATE_STOP } from '../../config/tuning';
 import { emit } from '../../core/events';
 import { S } from '../../core/state';
 import type { Enemy, Point, Tower, Tunnel, Upgradable } from '../../core/types';
@@ -88,23 +88,43 @@ export function gatePosts(t: Pick<Tower, 'x' | 'y' | 'type'>): Point[] {
 /**
  * Where the gun's lookout post stands: freestanding beside the wall, left or right of it, picked by a hash of
  * the gate's cell (random-looking, but the same every frame and after a reload). The other side if that one
- * is on the road.
+ * is taken: on the road, on another tower, or against another gate.
  */
 export function gunMount(t: Pick<Tower, 'x' | 'y' | 'type'>): Point {
   const a = across(t);
   const side = [-1, 1].map((k) => ({ x: a.x + a.nx * GUN_OUT * k, y: a.y + a.ny * GUN_OUT * k }));
   const pick = (Math.imul(t.x, 73856093) ^ Math.imul(t.y, 19349663)) & 1;
-  const onRoad = (q: Point) => S.roadSet.has(key(Math.round(q.x), Math.round(q.y)));
-  return onRoad(side[pick]) && !onRoad(side[1 - pick]) ? side[1 - pick] : side[pick];
+  const taken = (q: Point) => {
+    const k = key(Math.round(q.x), Math.round(q.y));
+    if (S.roadSet.has(k)) return true;
+    const o = S.towerAt.get(k);
+    if (o && (o.x !== t.x || o.y !== t.y)) return true;
+    return S.towers.some((g) => g.type === 'gate' && (g.x !== t.x || g.y !== t.y) && near(standAt(g), q, GATE_SPAN + 0.4));
+  };
+  return taken(side[pick]) && !taken(side[1 - pick]) ? side[1 - pick] : side[pick];
 }
 
-/** Can a gate go on (x, y)? Only on a dug tunnel cell that is free (not under the road). */
-export function gateSpot(x: number, y: number): boolean {
+const near = (p: Point, q: Point, d: number): boolean => Math.hypot(p.x - q.x, p.y - q.y) < d;
+
+/** Cells kept clear round a gate for its post (whether or not it has guns yet), so no tower is built into it. */
+export function gateReserved(x: number, y: number): boolean {
+  return S.towers.some((g) => g.type === 'gate' && near(gunMount(g), { x, y }, 0.75));
+}
+
+/**
+ * Can a gate go on (x, y)? Only on a dug tunnel cell that is free (not under the road, not by the house), at
+ * least GATE_GAP from every other gate (`ignore`: a gate being moved doesn't block itself).
+ */
+export function gateSpot(x: number, y: number, ignore?: Tower): boolean {
   const k = key(x, y);
-  if (S.towerAt.has(k) || S.roadSet.has(k)) return false;
+  if (S.roadSet.has(k) || x * x + y * y <= DEPOT_CLEAR * DEPOT_CLEAR) return false; // clear of the house, like towers
+  const here = S.towerAt.get(k);
+  if (here && here !== ignore) return false;
   return S.tunnels.some((t) => {
     const i = t.cells.findIndex((c) => c.x === x && c.y === y);
-    return i >= 0 && cellOpen(t, i);
+    if (i < 0 || !cellOpen(t, i)) return false;
+    const at = tunnelSpot(t, i);
+    return !S.towers.some((g) => g.type === 'gate' && g !== ignore && near(standAt(g), at, GATE_GAP));
   });
 }
 

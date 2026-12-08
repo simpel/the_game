@@ -79,6 +79,7 @@ export const DIG_IDLE = 10; // seconds unworked (and no digger alive) before a t
 // gates: placed on a dug tunnel cell, they stop everything in the tunnel like the house wall
 export const GATE_HP = 3; // steps a new gate has; like the house wall, every hit takes one, whatever hit it
 export const GATE_HP_UP = 3; // steps each Armor level adds (and fills)
+export const GATE_GAP = 2; // gates stand at least this far apart (cells, centre to centre), so walls and posts never clash
 export const GATE_STOP = 0.45; // enemies stop this far (cells, along the tunnel) short of a gate
 export const SHORTCUT_SHARE = 0.5; // share of digs that cut a shortcut between stretches of road instead of heading for the house
 export const SHORTCUT_EXIT = 4; // a shortcut comes back out on the road at least this many cells from the house

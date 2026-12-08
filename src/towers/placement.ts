@@ -31,11 +31,12 @@ export function placeTower(x: number, y: number, type: TowerType): Tower | null 
 }
 
 /** Whether a tower of this type may stand on (x, y): a gate only on a dug tunnel cell, the rest where the dig allows. */
-export const fits = (type: TowerType, x: number, y: number): boolean => (type === 'gate' ? gateSpot(x, y) : rerouteAround(key(x, y)));
+export const fits = (type: TowerType, x: number, y: number, moving?: Tower): boolean =>
+  type === 'gate' ? gateSpot(x, y, moving) : rerouteAround(key(x, y));
 
 export function moveTower(t: Tower, x: number, y: number): boolean {
   const k = key(x, y);
-  if (!fits(t.type, x, y)) return false;
+  if (!fits(t.type, x, y, t)) return false;
   S.towerAt.delete(key(t.x, t.y));
   t.x = x;
   t.y = y;

@@ -2,6 +2,7 @@ import { BUILD_REACH, DEPOT_CLEAR } from '../config/tuning';
 import type { Point } from '../core/types';
 import { S } from '../core/state';
 import { key, parseKey } from '../core/util';
+import { gateReserved } from '../towers/gate';
 import { terrainAt } from './terrain';
 
 /**
@@ -27,6 +28,7 @@ export function refreshBuildSpots(): void {
     if (S.roadSet.has(k) || S.towerAt.has(k) || dug.has(k) || terrainAt(x, y)) return false;
     if (x * x + y * y <= DEPOT_CLEAR * DEPOT_CLEAR) return false;
     if (Math.abs(x - entry.x) <= 1 && Math.abs(y - entry.y) <= 1) return false;
+    if (gateReserved(x, y)) return false; // a gate's lookout post goes there
     return true;
   };
 
