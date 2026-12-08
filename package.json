@@ -19,6 +19,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "gsap": "^3.15.1",
+    "lucide": "^1.88.0",
     "number-flow": "^0.6.2"
   }
 }

@@ -12,13 +12,11 @@ export const Overlay = {
       if (el.firstElementChild?.classList.contains('ov-body')) continue;
       const body = document.createElement('div');
       body.className = 'ov-body';
-      while (el.firstChild) body.appendChild(el.firstChild);
+      // the back button sits outside the body: the body's items animate with transforms, which would drag a fixed child along
+      const back = el.querySelector(':scope > .back');
+      while (el.firstChild) if (el.firstChild !== back) body.appendChild(el.firstChild); else el.removeChild(back);
       el.appendChild(body);
-      // a tap on the backdrop (not on the content) closes it, unless the overlay is data-modal
-      if (!el.hasAttribute('data-modal'))
-        el.addEventListener('click', (e) => {
-          if (e.target === el || e.target === body) Overlay.close(el.id);
-        });
+      if (back) el.appendChild(back);
     }
   },
   open(id: string): void {
@@ -40,6 +38,11 @@ export const Overlay = {
       closing.delete(el);
     });
     emit('changed');
+  },
+  /** Back to the main menu: every other overlay closes. */
+  toMenu(): void {
+    for (const el of document.querySelectorAll<HTMLElement>('.ov')) if (el.id !== 'start') Overlay.close(el.id);
+    Overlay.open('start');
   },
   isOpen(id: string): boolean {
     const el: HTMLElement = $(id);

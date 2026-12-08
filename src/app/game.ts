@@ -1,4 +1,5 @@
 // The app shell: new game, game over, the frame loop, and the dev console handle.
+import { ChevronLeft, createIcons } from 'lucide';
 import { START_ROAD } from '../config/tuning';
 import { emit, on } from '../core/events';
 import { resetState, roadLength, S } from '../core/state';
@@ -12,7 +13,6 @@ import { enterEdit, overview } from '../input/modes';
 import { bindPointer } from '../input/pointer';
 import { bindAudio } from '../audio';
 import { bindAccount } from '../online/account';
-import { showBoard } from '../online/board';
 import { initOnline, submitRun } from '../online/client';
 import { cam, fitCamera, tickCamera, toScreen } from '../render/camera';
 import { draw } from '../render/draw';
@@ -60,7 +60,7 @@ function gameOver(): void {
   Overlay.open('over');
   emit('changed');
   // dev-assisted runs are not posted
-  (S.devUsed ? Promise.resolve() : submitRun(roadLength(), S.wave, S.stats)).then(showBoard);
+  if (!S.devUsed) void submitRun(roadLength(), S.wave, S.stats);
 }
 
 /** The simulation holds still while the player is choosing, dragging or reading. */
@@ -88,6 +88,7 @@ function update(dt: number): void {
 
 export function start(): void {
   Overlay.init();
+  createIcons({ icons: { ChevronLeft } });
   on('gameOver', gameOver);
   bindAudio();
   bindPointer();
@@ -96,6 +97,12 @@ export function start(): void {
   bindTimeMenu();
   bindSettingsMenu();
   $('again').onclick = newGame;
+  // every screen's top-left button: a fresh map waits behind the menu
+  for (const b of document.querySelectorAll<HTMLElement>('.back'))
+    b.onclick = () => {
+      if (S.phase === 'over') newGame();
+      Overlay.toMenu();
+    };
   newGame();
   // the start scene: the fresh map waits, blurred, behind it
   $('startBest').textContent = record.best;

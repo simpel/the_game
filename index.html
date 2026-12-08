@@ -71,9 +71,10 @@
 <div id="bar"><div id="tray" style="display:flex;gap:12px"></div>
 </div>
 
-<div id="start" class="ov" data-modal hidden><div id="title">Road</div><span class="lbl">hold the road · best <span id="startBest">0</span></span><button class="pill" id="playBtn">Play</button><button class="pill ghost" id="startAcct" hidden>Sign in to save your road</button></div>
-<div id="over" class="ov" data-modal hidden><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><span class="lbl" id="lbHead" hidden style="margin-top:18px">leaderboard · best road per player</span><ol id="lb" hidden></ol><button class="pill" id="again">Again</button><button class="pill ghost" id="postBtn" hidden>Sign in to post your road</button></div>
-<div id="acct" class="ov" hidden><div class="sheet">
+<div id="start" class="ov" data-modal hidden><div id="title">Road</div><span class="lbl">hold the road · best <span id="startBest">0</span></span><button class="pill" id="playBtn">Play</button><button class="pill" id="scoresBtn" hidden>Leaderboard</button><button class="pill" id="startAcct" hidden><span id="startAcctLabel">Sign in</span></button></div>
+<div id="over" class="ov" data-modal hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><button class="pill" id="again">Again</button></div>
+<div id="board" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">Leaderboard</span><ol id="lb"></ol></div>
+<div id="acct" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><div class="sheet">
   <div id="aOut">
     <h2>Save your road</h2><p style="margin-bottom:14px">Get a sign-in link or code by email.</p>
     <div id="aEmail" class="sheet" style="width:100%"><input id="email" class="in" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"><button class="pill" id="sendBtn">Send</button></div>
@@ -93,7 +94,6 @@
     <button class="pill ghost" id="outBtn">Sign out</button>
   </div>
   <div id="msg"></div>
-  <button class="pill ghost" id="closeBtn">Close</button>
 </div></div>
 
 <script type="module" src="/src/main.ts"></script>
