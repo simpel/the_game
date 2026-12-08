@@ -31,7 +31,8 @@ const at = (x: number, y: number): Upgradable | null => (x === 0 && y === 0 ? S.
 const playing = (): boolean => S.phase === 'play';
 
 export function place(x: number, y: number, type: TowerType): Tower | null {
-  if (!playing() || !TOWERS[type] || !S.buildSpots.ok(x, y)) return null;
+  // a gate goes on a dug tunnel cell (placeTower checks that); everything else on a build spot
+  if (!playing() || !TOWERS[type] || (type !== 'gate' && !S.buildSpots.ok(x, y))) return null;
   const t = placeTower(x, y, type);
   if (t) log([S.tick, 'p', x, y, type]);
   return t;
@@ -39,7 +40,7 @@ export function place(x: number, y: number, type: TowerType): Tower | null {
 
 export function move(t: Tower, x: number, y: number): boolean {
   const { x: fx, y: fy } = t;
-  if (!playing() || !S.buildSpots.ok(x, y) || !moveTower(t, x, y)) return false;
+  if (!playing() || (t.type !== 'gate' && !S.buildSpots.ok(x, y)) || !moveTower(t, x, y)) return false;
   log([S.tick, 'm', fx, fy, x, y]);
   return true;
 }

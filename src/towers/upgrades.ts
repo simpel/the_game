@@ -1,5 +1,5 @@
 import { PALETTE } from '../config/palette';
-import { HEAL_COST, HEALTH_UP, REPAIR_PER_COIN, UPGRADE_GROWTH, WALL_PER_LEVEL } from '../config/tuning';
+import { GATE_HP_UP, HEAL_COST, HEALTH_UP, REPAIR_PER_COIN, UPGRADE_GROWTH, WALL_PER_LEVEL } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Branch, Tower, Upgradable } from '../core/types';
@@ -85,6 +85,11 @@ export function tickUpgrade(t: Upgradable, dt: number): void {
   } else {
     (t.upgrades as Record<Branch, number>)[b]++;
     t.level++;
+    if (b === 'armor' && t.kind === 'tower') {
+      // a stronger gate: more health, and the new part comes whole
+      t.maxHp += GATE_HP_UP;
+      t.hp += GATE_HP_UP;
+    }
     if (b === 'walls') {
       // a stronger wall, rebuilt whole
       S.wallMax += WALL_PER_LEVEL;

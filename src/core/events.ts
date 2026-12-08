@@ -35,7 +35,8 @@ interface GameEvents {
   /** A digger dug one more cell. */
   dug: [];
   tunnelOpen: [];
-  caveIn: [];
+  /** An enemy ran into a gate. */
+  gateHit: [];
   /** The house set off a sonic bomb. */
   sonic: [];
 }

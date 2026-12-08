@@ -4,6 +4,7 @@ import type { Point, Tower } from '../core/types';
 import { TOWERS } from '../towers';
 import type { TowerShape } from '../towers/types';
 import { ctx } from './canvas';
+import { drawGate, gatePose, gateShadow } from './gate';
 import { castShadow, circlePoints } from './shadows';
 
 function shapePath(shape: TowerShape, x: number, y: number, r: number): void {
@@ -41,7 +42,7 @@ function shapePath(shape: TowerShape, x: number, y: number, r: number): void {
 }
 
 /** Fields the drawing needs; a drag ghost passes a partial tower. */
-export type TowerLook = Pick<Tower, 'type' | 'x' | 'y' | 'level' | 'kick' | 'angle' | 'born'> & Partial<Pick<Tower, 'jam' | 'job' | 'upgrades' | 'hp' | 'maxHp'>>;
+export type TowerLook = Pick<Tower, 'type' | 'x' | 'y' | 'level' | 'kick' | 'angle' | 'born'> & Partial<Pick<Tower, 'jam' | 'job' | 'upgrades' | 'hp' | 'maxHp' | 'hitAt'>>;
 
 /** Pop-in on placing (on the always-running clock, so it plays while paused). */
 const popIn = (t: TowerLook): number => {
@@ -55,6 +56,7 @@ const bodyRadius = (t: TowerLook): number =>
 
 /** A tower's long shadow: taller with each level. */
 export function towerShadow(t: TowerLook): void {
+  if (t.type === 'gate') return gateShadow(t, popIn(t));
   const r = bodyRadius(t);
   const floors = 1 + (t.upgrades && 'power' in t.upgrades ? t.upgrades.power : 0);
   castShadow(shapePoints(TOWERS[t.type].shape, t.x, t.y, r), (0.45 + 0.07 * (t.level - 1) + 0.1 * (floors - 1)) * popIn(t));
@@ -110,6 +112,14 @@ const shade = (hex: string, f: number): string => {
  */
 export function drawTower(t: TowerLook): void {
   const def = TOWERS[t.type];
+  if (t.type === 'gate') {
+    drawGate(t, popIn(t));
+    if (t.job) {
+      const p = gatePose(t);
+      drawProgressRing(p.x, p.y, 0.62, 1 - t.job.left / t.job.duration, def.color);
+    }
+    return;
+  }
   const k = t.kick;
   const ca = Math.cos(t.angle);
   const sa = Math.sin(t.angle);

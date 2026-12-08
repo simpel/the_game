@@ -1,21 +1,22 @@
 // Digger tunnels (shortcuts). A tunnel joins road index `entry` to road index `exit` (0 = straight into the
 // depot). Diggers walk to the dig front and extend it; every digger works the one active dig, so more diggers
 // dig faster. Finished tunnels are used by everyone (traffic alternates with the road).
-import { DIG_IDLE, DIG_RATE, REBUILD_CREW, REBUILD_RATE, SHORTCUT_EXIT, THREAT_COST, TUNNEL_HARDEN, TUNNEL_TURN } from '../../config/tuning';
+import { DIG_IDLE, DIG_RATE, ROAD_UNDER, SHORTCUT_EXIT, THREAT_COST, TUNNEL_TURN } from '../../config/tuning';
 import { emit } from '../../core/events';
 import { S } from '../../core/state';
 import type { Enemy, Point, Tunnel } from '../../core/types';
 import { key, NEIGHBOURS_4, parseKey } from '../../core/util';
+import { curveAt } from '../../geometry/polyline';
 import { ring } from '../../sim/effects';
 import { TOWERS } from '../../towers/index';
 import { depotStats, towerStats } from '../../towers/stats';
 import { refreshBuildSpots } from '../../world/buildSpots';
 import { terrainAt } from '../../world/terrain';
-import { hypot } from '../../core/dmath';
+import { atan2, hypot, sin } from '../../core/dmath';
 
-/** Cells a tunnel can't go through: towers, road, other tunnels, lakes. Mountains are fine. */
+/** Cells a tunnel can't go through: towers, other tunnels, lakes. Mountains are fine; roads it passes under (at a cost). */
 function blocked(k: string): boolean {
-  if (S.towerAt.has(k) || S.roadSet.has(k) || S.tunnelCells.has(k)) return true;
+  if (S.towerAt.has(k) || S.tunnelCells.has(k)) return true;
   const p = parseKey(k);
   return terrainAt(p.x, p.y) === 'lake';
 }
@@ -95,7 +96,7 @@ function route(from: Point, to: Point, threat: Map<string, number>, alsoBlocked?
       }
       if (blocked(k) || alsoBlocked?.has(k)) return;
       if (Math.abs(x - from.x) + Math.abs(y - from.y) + Math.abs(x - to.x) + Math.abs(y - to.y) > limit) return;
-      const nc = c0 + 1 + THREAT_COST * (threat.get(k) || 0) + (cd >= 0 && d !== cd ? TUNNEL_TURN : 0);
+      const nc = c0 + 1 + THREAT_COST * (threat.get(k) || 0) + (S.roadSet.has(k) ? ROAD_UNDER : 0) + (cd >= 0 && d !== cd ? TUNNEL_TURN : 0);
       const ns = state(k, d);
       if (nc >= (cost.get(ns) ?? Infinity)) return;
       cost.set(ns, nc);
@@ -109,6 +110,52 @@ function route(from: Point, to: Point, threat: Map<string, number>, alsoBlocked?
     }
   }
   return null;
+}
+
+/** Claims a tunnel's cells; the stretches under a road stay road (the road keeps them, nothing builds there anyway). */
+function markCells(cells: Point[]): void {
+  for (const c of cells) {
+    const k = key(c.x, c.y);
+    if (!S.roadSet.has(k)) S.tunnelCells.add(k);
+  }
+}
+
+/**
+ * The tunnel as it is walked and drawn: its grid points, smoothed so it bends and runs at a slant instead of
+ * stepping along the grid, with a slight wobble. Same number of points as `points` (one per cell), so cell
+ * indices (dug, wear) still line up; the ends stay on the road. Cached per points array (a reroute makes a new one).
+ */
+const curves = new WeakMap<Point[], Point[]>();
+export function tunnelCurve(t: Tunnel): Point[] {
+  let c = curves.get(t.points);
+  if (c) return c;
+  c = t.points.map((p) => ({ x: p.x, y: p.y }));
+  const n = c.length - 1;
+  for (let pass = 0; pass < 10; pass++) {
+    const prev = c.map((p) => ({ ...p }));
+    for (let i = 1; i < n; i++) {
+      c[i].x = (prev[i - 1].x + 2 * prev[i].x + prev[i + 1].x) / 4;
+      c[i].y = (prev[i - 1].y + 2 * prev[i].y + prev[i + 1].y) / 4;
+    }
+  }
+  // a gentle wobble across the way, fading out at the ends
+  const seed = t.entry * 1.7 + t.exit * 0.61;
+  for (let i = 1; i < n; i++) {
+    const a = c[i - 1];
+    const b = c[i + 1];
+    const len = hypot(b.x - a.x, b.y - a.y) || 1;
+    const w = 0.09 * sin(i * 0.55 + seed) * Math.min(1, i / 3, (n - i) / 3);
+    c[i].x += (-(b.y - a.y) / len) * w;
+    c[i].y += ((b.x - a.x) / len) * w;
+  }
+  curves.set(t.points, c);
+  return c;
+}
+
+/** Where cell i of a tunnel lies on its drawn curve, and the way the tunnel runs there (radians). */
+export function tunnelSpot(t: Tunnel, i: number): { x: number; y: number; angle: number } {
+  const q = curveAt(tunnelCurve(t), i + 1, 0);
+  return { x: q.x, y: q.y, angle: atan2(q.ty, q.tx) };
 }
 
 const overlapsExisting = (entry: number, exit: number) => S.tunnels.some((s) => !(entry <= s.exit || exit >= s.entry));
@@ -150,9 +197,9 @@ export function planDig(maxEntry = Infinity, minExit = 0): Tunnel | null {
 
   const tunnel: Tunnel = {
     entry: best.entry, exit: best.exit, cells: best.cells, points: [r[best.entry], ...best.cells, r[best.exit]],
-    dug: 0, progress: 0, done: false, born: S.time, takenCount: 0, wear: [], rebuildTo: 0, rubble: false, strength: 1,
+    dug: 0, progress: 0, done: false, born: S.time, takenCount: 0,
   };
-  for (const c of tunnel.cells) S.tunnelCells.add(key(c.x, c.y));
+  markCells(tunnel.cells);
   S.tunnels.push(tunnel);
   S.digWave = S.wave;
   refreshBuildSpots();
@@ -170,54 +217,25 @@ function removeTunnel(tunnel: Tunnel): void {
       e.dist = tunnel.entry;
     }
   if (S.activeDig === tunnel) S.activeDig = null;
-  refreshBuildSpots();
-}
-
-/** Is cell `c` of the tunnel open (dug and standing)? A collapsed gap is not; the stretch past it still is. */
-export const cellOpen = (t: Tunnel, c: number): boolean => t.done || c < t.dug || (t.rubble && c >= t.rebuildTo);
-
-/** Quake wear where an enemy is in the tunnel (`pos` along its points), 0..1. */
-export const wearAt = (t: Tunnel, pos: number): number => t.wear[Math.min(t.cells.length - 1, Math.max(0, Math.floor(pos)))] ?? 0;
-
-/**
- * Cells `a`..`b` of a tunnel give way. The tunnel is shut until diggers re-dig that gap (only the gap: the rest
- * still stands); anyone inside goes back to the road at its entry.
- */
-function collapse(tunnel: Tunnel, a: number, b: number): void {
-  const fresh = tunnel.done;
-  if (fresh) {
-    tunnel.done = false;
-    tunnel.rubble = true;
-    tunnel.dug = a;
-    tunnel.rebuildTo = b + 1;
-  } else {
-    tunnel.dug = Math.min(tunnel.dug, a);
-    tunnel.rebuildTo = Math.max(tunnel.rebuildTo, b + 1);
-  }
-  for (let c = a; c <= b; c++) tunnel.wear[c] = 0; // dug again, it starts sound
-  tunnel.progress = 0;
-  tunnel.lastWorked = S.time; // the idle clock starts now: no diggers in time, and it is gone for good
-  for (const e of S.enemies)
-    if (e.tunnel === tunnel) {
-      e.tunnel = null;
-      e.dist = tunnel.entry;
-    }
-  if (!S.activeDig) S.activeDig = tunnel;
-  const m = tunnel.cells[Math.floor((a + b) / 2)];
-  ring(m.x, m.y, 0.3, 1.6, '#8a6a45', 0.8);
-  if (fresh) {
-    if (S.waveState === 'wave') for (let i = 0; i < REBUILD_CREW; i++) S.queue.push('digger');
-    emit('banner', 'Tunnel collapsed', S.waveState === 'wave' ? 'diggers are coming to dig it out' : 'it will be gone unless diggers come');
+  // gates on it go with it: their job is done, so everything paid comes back
+  const cells = new Set(tunnel.cells.map((c) => key(c.x, c.y)));
+  for (const t of S.towers.filter((t) => t.type === 'gate' && cells.has(key(t.x, t.y)))) {
+    S.towers = S.towers.filter((o) => o !== t);
+    S.towerAt.delete(key(t.x, t.y));
+    S.coins += t.spent;
+    emit('changed');
   }
   refreshBuildSpots();
 }
+
+/** Is cell `c` of the tunnel open (dug)? */
+export const cellOpen = (t: Tunnel, c: number): boolean => t.done || c < t.dug;
 
 /** Nobody left to dig: the half-dug tunnel caves in, so the next digger plans a fresh route. */
 export function abandonIdleDig(): void {
   if (S.enemies.some((e) => e.type === 'digger' && e.hp > 0)) return;
-  // the active dig, and any rubble left waiting: unworked for DIG_IDLE, it is gone for good
-  for (const t of [...S.tunnels])
-    if ((t === S.activeDig || t.rubble) && S.time - (t.lastWorked ?? t.born) > DIG_IDLE) removeTunnel(t);
+  const t = S.activeDig;
+  if (t && S.time - (t.lastWorked ?? t.born) > DIG_IDLE) removeTunnel(t);
 }
 
 /**
@@ -234,49 +252,16 @@ export function rerouteAround(k: string): boolean {
   const rest = route(front, S.road[dig.exit], threatMap(), new Set([k]));
   dig.cells = [...dig.cells.slice(0, dig.dug), ...(rest ?? dig.cells.slice(dig.dug))];
   dig.points = [S.road[dig.entry], ...dig.cells, S.road[dig.exit]];
-  for (const c of dig.cells) S.tunnelCells.add(key(c.x, c.y));
+  markCells(dig.cells);
   refreshBuildSpots();
   return !!rest;
-}
-
-/**
- * A quake blast: every standing tunnel cell within `range` of (x, y) wears by 1 / the tunnel's strength
- * (narrower, slower). Cells worn through collapse, only that stretch; diggers come to dig it out again.
- * A fresh dig in progress is knocked back to just before the first shaken cell. Returns true if anything was hit.
- */
-export function collapseTunnelsNear(x: number, y: number, range: number): boolean {
-  let caved = false;
-  const near = (c: Point) => hypot(c.x - x, c.y - y) <= range;
-  for (const tunnel of [...S.tunnels]) {
-    const hit = tunnel.cells.map((c, i) => i).filter((i) => cellOpen(tunnel, i) && near(tunnel.cells[i]));
-    if (!hit.length) continue;
-    if (!caved) emit('caveIn');
-    caved = true;
-    const mid = tunnel.cells[hit[Math.floor(hit.length / 2)]];
-    ring(mid.x, mid.y, 0.2, 1.2, '#b8a688', 0.6);
-    if (!tunnel.done && !tunnel.rubble) {
-      // a fresh dig: knocked back
-      tunnel.dug = hit[0];
-      tunnel.progress = 0;
-      for (const e of S.enemies) if (e.tunnel === tunnel) e.tunnelPos = Math.min(e.tunnelPos, hit[0]);
-      refreshBuildSpots();
-      continue;
-    }
-    const through: number[] = [];
-    for (const i of hit) {
-      tunnel.wear[i] = Math.min(1, (tunnel.wear[i] ?? 0) + 1 / tunnel.strength);
-      if (tunnel.wear[i] >= 1 - 1e-6) through.push(i);
-    }
-    if (through.length) collapse(tunnel, through[0], through[through.length - 1]);
-  }
-  return caved;
 }
 
 /** A digger at the front of the active dig extends it. */
 export function digAt(e: Enemy, dt: number): void {
   const dig = e.tunnel;
   if (!e.digging || !dig || S.activeDig !== dig) return;
-  dig.progress += DIG_RATE * (dig.rubble ? REBUILD_RATE : 1) * dt;
+  dig.progress += DIG_RATE * dt;
   dig.lastWorked = S.time;
   if (Math.random() < dt * 10)
     S.effects.push({
@@ -286,16 +271,12 @@ export function digAt(e: Enemy, dt: number): void {
   while (dig.progress >= 1 && !dig.done) {
     dig.progress -= 1;
     dig.dug++;
-    if (dig.rubble && dig.dug >= dig.rebuildTo) dig.dug = dig.cells.length; // the gap is dug out; the rest still stood
     emit('dug');
     refreshBuildSpots();
     if (dig.dug >= dig.cells.length) {
       dig.done = true;
       S.activeDig = null;
-      dig.strength = 1 + TUNNEL_HARDEN * S.tunnelsBuilt++; // diggers learn: every tunnel is harder than the last
-      const quakes = Math.ceil(dig.strength - 1e-6);
-      emit('banner', dig.rubble ? 'Tunnel rebuilt' : 'Shortcut open', `${quakes} quake${quakes > 1 ? 's' : ''} to collapse it`);
-      dig.rubble = false;
+      emit('banner', 'Shortcut open', 'put a gate on it to block it');
       emit('tunnelOpen');
       const m = dig.points[Math.floor(dig.points.length / 2)];
       ring(m.x, m.y, 0.3, 2, '#b8a688', 0.8);

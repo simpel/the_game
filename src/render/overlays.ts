@@ -7,9 +7,12 @@ import { TOWERS } from '../towers';
 import { depotStats, towerStats } from '../towers/stats';
 import { draggingOnMap, view } from '../ui/view';
 import { ctx } from './canvas';
+import { cellOpen, tunnelSpot } from '../enemies/digger/tunnels';
+import { gateSpot, standAt } from '../towers/gate';
 
 export function drawBuildSpots(v0: Point, v1: Point): void {
   if (!draggingOnMap() && !view.edit) return;
+  if (draggingOnMap() && view.drag.type === 'gate') return drawGateSpots();
   ctx.fillStyle = PALETTE.buildDot;
   for (let x = Math.floor(v0.x); x <= Math.ceil(v1.x); x++)
     for (let y = Math.floor(v0.y); y <= Math.ceil(v1.y); y++)
@@ -18,6 +21,24 @@ export function drawBuildSpots(v0: Point, v1: Point): void {
         ctx.arc(x, y, 0.07, 0, Math.PI * 2);
         ctx.fill();
       }
+}
+
+/** While a gate is dragged: a short bar across every free dug tunnel cell, where it can snap. */
+function drawGateSpots(): void {
+  ctx.strokeStyle = 'rgba(111,120,133,0.55)';
+  ctx.lineWidth = 0.07;
+  ctx.lineCap = 'round';
+  for (const t of S.tunnels)
+    t.cells.forEach((c, i) => {
+      if (!cellOpen(t, i) || !gateSpot(c.x, c.y, view.drag?.from)) return;
+      const p = tunnelSpot(t, i);
+      const nx = -Math.sin(p.angle) * 0.2;
+      const ny = Math.cos(p.angle) * 0.2;
+      ctx.beginPath();
+      ctx.moveTo(p.x - nx, p.y - ny);
+      ctx.lineTo(p.x + nx, p.y + ny);
+      ctx.stroke();
+    });
 }
 
 function rangeRing(x: number, y: number, R: number, color: string, alpha = 1): void {
@@ -77,18 +98,28 @@ export function drawRanges(): void {
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
-    } else if (S.clock < s.until) rangeRing(t.x, t.y, s.range, color, Math.min(1, (s.until - S.clock) * 2));
+    } else if (S.clock < s.until) {
+      const at = standAt(t);
+      rangeRing(at.x, at.y, s.range, color, Math.min(1, (s.until - S.clock) * 2));
+    }
   }
   const g = pickGrowth();
   if (p?.kind === 'depot') {
     const { fieldRange, guardRange } = depotStats();
     if (S.depot.upgrades.field) rangeRing(0, 0, fieldRange * g, PALETTE.slow); // the slow zone, stronger while picked
     if (S.depot.upgrades.guard) rangeRing(0, 0, guardRange * g, PALETTE.ink);
-  } else if (p) rangeRing(p.x, p.y, (reachSeen.get(p)?.range ?? towerStats(p).range) * g, TOWERS[p.type].color);
+  } else if (p) {
+    const at = standAt(p); // a gate stands on its tunnel's curve
+    rangeRing(at.x, at.y, (reachSeen.get(p)?.range ?? towerStats(p).range) * g, TOWERS[p.type].color);
+  }
   else if (view.focus && S.clock < view.focus.until) {
     const t = view.focus.tower;
-    rangeRing(t.x, t.y, towerStats(t).range, TOWERS[t.type].color, Math.min(1, (view.focus.until - S.clock) * 2));
+    const at = standAt(t);
+    rangeRing(at.x, at.y, towerStats(t).range, TOWERS[t.type].color, Math.min(1, (view.focus.until - S.clock) * 2));
   }
   const d = view.drag;
-  if (d?.moving && d.cell) rangeRing(d.cell.x, d.cell.y, towerStats(d.from ?? { type: d.type }).range, TOWERS[d.type].color);
+  if (d?.moving && d.cell) {
+    const at = standAt({ ...d.cell, type: d.type });
+    rangeRing(at.x, at.y, towerStats(d.from ?? { type: d.type }).range, TOWERS[d.type].color);
+  }
 }

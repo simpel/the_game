@@ -5,6 +5,8 @@ import { S } from '../core/state';
 import type { Tower, TowerType } from '../core/types';
 import { key } from '../core/util';
 import { toWorld } from '../render/camera';
+import { cellOpen, tunnelSpot } from '../enemies/digger/tunnels';
+import { gateSpot } from '../towers/gate';
 import { TOWERS } from '../towers';
 import * as act from '../sim/log';
 import { canAfford } from '../towers/placement';
@@ -19,6 +21,7 @@ function follow(sx: number, sy: number): void {
   const w = toWorld(sx, sy - DRAG_LIFT);
   d.world = w;
   d.cell = null;
+  if (d.type === 'gate') return snapToTunnel(w);
   let best = 0.9;
   for (let dx = -1; dx <= 1; dx++)
     for (let dy = -1; dy <= 1; dy++) {
@@ -30,6 +33,24 @@ function follow(sx: number, sy: number): void {
         d.cell = { x, y };
       }
     }
+}
+
+/** Gates go only on dug tunnel cells: the ghost snaps to the nearest free one, from a good way off. */
+function snapToTunnel(w: { x: number; y: number }): void {
+  const d = view.drag!;
+  let best = 1.6;
+  for (const t of S.tunnels)
+    t.cells.forEach((c, i) => {
+      if (!cellOpen(t, i)) return;
+      const own = d.from && d.from.x === c.x && d.from.y === c.y; // a moved gate may go back where it was
+      if (!own && !gateSpot(c.x, c.y, d.from)) return;
+      const p = tunnelSpot(t, i);
+      const dist = Math.hypot(p.x - w.x, p.y - w.y);
+      if (dist < best) {
+        best = dist;
+        d.cell = { x: c.x, y: c.y };
+      }
+    });
 }
 
 export function startTrayDrag(e: PointerEvent, type: TowerType): void {
@@ -92,7 +113,7 @@ function onEnd(e: PointerEvent, cancel: boolean): void {
   if (!cancel && d.cell) {
     const t = act.place(d.cell.x, d.cell.y, d.type);
     if (t) view.focus = { tower: t, until: S.clock + 1.4 };
-  }
+  } else if (!cancel && d.type === 'gate') flashHint(S.tunnels.some((t) => t.dug > 0) ? 'drop it on a tunnel' : 'no tunnel to block yet');
   emit('changed');
 }
 

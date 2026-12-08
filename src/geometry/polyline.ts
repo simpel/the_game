@@ -55,3 +55,25 @@ export function widen(points: Point[], h: number): Point[] {
   }
   return left.concat(right.reverse());
 }
+
+/** A point on the smooth curve through the tunnel's (smoothed) cell points, cell i, fraction f, with its normal. */
+export function curveAt(c: Point[], i: number, f: number) {
+  const n = c.length - 1;
+  const p0 = c[Math.max(0, i - 1)];
+  const p1 = c[i];
+  const p2 = c[Math.min(n, i + 1)];
+  const p3 = c[Math.min(n, i + 2)];
+  // Catmull-Rom: passes through every point, so it agrees with how enemies walk it
+  const at = (t: number) => {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const k = (a: number, b: number, d: number, e: number) =>
+      0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t2 + (3 * b - a - 3 * d + e) * t3);
+    return { x: k(p0.x, p1.x, p2.x, p3.x), y: k(p0.y, p1.y, p2.y, p3.y) };
+  };
+  const p = at(f);
+  const q = at(Math.min(1, f + 0.02));
+  const r = at(Math.max(0, f - 0.02));
+  const len = hypot(q.x - r.x, q.y - r.y) || 1;
+  return { x: p.x, y: p.y, tx: (q.x - r.x) / len, ty: (q.y - r.y) / len, nx: -(q.y - r.y) / len, ny: (q.x - r.x) / len };
+}

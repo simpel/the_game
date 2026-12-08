@@ -45,7 +45,7 @@ function tickTowers(dt: number): void {
       tickUpgrade(t, dt);
       continue;
     }
-    if (t.hp <= 0) continue; // shot down: broken until repaired
+    if (t.hp <= 0) continue; // shot down (a gate: its wall torn down, gun and all): broken until repaired
     if (t.jam > 0) {
       t.jam -= dt; // hit by a gunner: jammed for a moment
       continue;

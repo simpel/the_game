@@ -9,6 +9,7 @@ import { closePopover } from '../ui/popover';
 import { view } from '../ui/view';
 import { cancelTowerDrag, startTowerDrag } from './drag';
 import { enterEdit, focusItem, overview, syncEdit } from './modes';
+import { standAt } from '../towers/gate';
 
 type Gesture =
   | { type: 'pan'; sx: number; sy: number; cx: number; cy: number; moved: boolean }
@@ -26,7 +27,8 @@ function towerNear(sx: number, sy: number): Tower | null {
   let hit: Tower | null = null;
   let best = Math.max(0.5, TAP_PX / cam.z);
   for (const t of S.towers) {
-    const d = Math.hypot(t.x - w.x, t.y - w.y);
+    const p = standAt(t); // a gate stands on its tunnel's curve
+    const d = Math.hypot(p.x - w.x, p.y - w.y);
     if (d <= best) {
       best = d;
       hit = t;

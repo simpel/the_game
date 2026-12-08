@@ -1,83 +1,104 @@
 import { PALETTE } from '../config/palette';
 import { S } from '../core/state';
 import type { Point } from '../core/types';
-import { cellOpen } from '../enemies/digger/tunnels';
+import { cellOpen, tunnelCurve } from '../enemies/digger/tunnels';
+import { curveAt } from '../geometry/polyline';
 import { ctx } from './canvas';
 
 const FILL = 0.52;
 const EDGE = 0.18; // edge band, both sides together
-const SQUEEZE = 0.6; // share of the fill a fully worn tunnel loses
-const SEAM = 0.26; // a collapsed stretch: the edges pressed shut
+const SUB = 6; // curve points per cell
 
-type Seg = { a: Point; b: Point; wear: number };
+/** Stable pseudo-random 0..1 per (a, b), so the dirt and the rubble don't flicker. */
+const hash = (a: number, b: number): number => {
+  const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
 
-/** Strokes runs of segments as one path each (so joins stay round), at a width per run. */
-function strokeRuns(segs: Seg[], width: (wear: number) => number, color: string): void {
+/** The curve of cell i from fraction f0 to f1, as points. */
+function piece(c: Point[], i: number, f0 = 0, f1 = 1): Point[] {
+  const out: Point[] = [];
+  const steps = Math.max(1, Math.ceil(SUB * (f1 - f0)));
+  for (let s = 0; s <= steps; s++) out.push(curveAt(c, i, f0 + ((f1 - f0) * s) / steps));
+  return out;
+}
+
+type Piece = { i: number; f0: number; f1: number };
+
+/** Strokes the pieces along the curve at one width (round joins and caps, so they meet seamlessly). */
+function strokePieces(c: Point[], pieces: Piece[], width: number, color: string): void {
   ctx.strokeStyle = color;
-  for (let i = 0; i < segs.length; ) {
-    let j = i;
-    ctx.beginPath();
-    ctx.moveTo(segs[i].a.x, segs[i].a.y);
-    while (j < segs.length && segs[j].wear === segs[i].wear && (j === i || segs[j].a === segs[j - 1].b)) {
-      ctx.lineTo(segs[j].b.x, segs[j].b.y);
-      j++;
-    }
-    ctx.lineWidth = width(segs[i].wear);
-    ctx.stroke();
-    i = j;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  for (const { i, f0, f1 } of pieces) {
+    const pts = piece(c, i, f0, f1);
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (const p of pts.slice(1)) ctx.lineTo(p.x, p.y);
   }
+  ctx.stroke();
 }
 
 /**
- * Digger tunnels: the dug part is solid dirt, the planned part a pulsing dotted line. A quake squeezes the cells
- * in its reach narrower (the edge keeps its thickness, the dirt between shrinks), and a stretch worn through is
- * pressed shut into a seam until diggers dig it out; the rest of the tunnel stands. Stronger tunnels have thicker
- * walls. Same shapes throughout, only their size changes.
+ * Digger tunnels: a dug tunnel is a soft, winding band of dirt (walls, a lighter floor, a sparse speckle of
+ * pebbles), the planned part a pulsing dotted line. They run under the road (drawn before it). Gates stand on
+ * them (drawn with the towers).
  */
 export function drawTunnels(): void {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   for (const t of S.tunnels) {
-    const pts = t.points;
+    const c = tunnelCurve(t);
     const last = t.cells.length - 1;
-    const open: Seg[] = [];
-    const seam: Point[][] = [];
-    const planned: Point[][] = [];
-    // segment i runs from point i to i + 1 and is cell i (the last one, onto the road, goes with the last cell)
-    for (let i = 0; i < pts.length - 1; i++) {
-      const c = Math.min(i, last);
-      const seg = { a: pts[i], b: pts[i + 1], wear: t.wear[c] ?? 0 };
-      if (cellOpen(t, c)) open.push(seg);
+    const seed = t.entry * 31 + t.exit * 7;
+    const open: Piece[] = [];
+    const planned: Point[] = [];
+    // segment i runs from curve point i to i + 1 and is cell i (the last one, onto the road, goes with the last cell)
+    for (let i = 0; i < c.length - 1; i++) {
+      if (cellOpen(t, Math.min(i, last))) open.push({ i, f0: 0, f1: 1 });
       else if (i === t.dug && t.progress > 0) {
-        // the dig front: dug part way
-        const b = { x: seg.a.x + (seg.b.x - seg.a.x) * t.progress, y: seg.a.y + (seg.b.y - seg.a.y) * t.progress };
-        open.push({ a: seg.a, b, wear: 0 });
-        (t.rubble ? seam : planned).push([b, seg.b]);
-      } else (t.rubble ? seam : planned).push([seg.a, seg.b]);
+        open.push({ i, f0: 0, f1: t.progress }); // the dig front: dug part way
+        planned.push(...piece(c, i, t.progress, 1));
+      } else planned.push(...piece(c, i));
     }
-    const edge = EDGE * (0.6 + 0.4 * Math.min(t.strength ?? 1, 4)); // stronger tunnels get thicker walls
-    const fill = (wear: number) => FILL * (1 - SQUEEZE * wear);
-    strokeRuns(open, (w) => fill(w) + edge, PALETTE.tunnelEdge);
-    strokeRuns(open, fill, PALETTE.tunnelFill);
-    if (seam.length) {
-      ctx.lineWidth = SEAM;
-      ctx.strokeStyle = PALETTE.tunnelEdge;
-      ctx.beginPath();
-      for (const [a, b] of seam) {
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
+
+    // walls, then the floor
+    strokePieces(c, open, FILL + EDGE, PALETTE.tunnelEdge);
+    strokePieces(c, open, FILL, PALETTE.tunnelFill);
+
+    // the dirt: a few pebbles and short scratches along the floor, the same every frame
+    ctx.fillStyle = ctx.strokeStyle = 'rgba(176,154,118,0.55)';
+    ctx.lineWidth = 0.022;
+    for (const r of open)
+      for (let j = 0; j < 3; j++) {
+        const f = (j + hash(seed + r.i, j)) / 3;
+        if (f > r.f1) continue;
+        const q = curveAt(c, r.i, f);
+        const off = (hash(r.i, seed + j) - 0.5) * FILL * 0.6;
+        const x = q.x + q.nx * off;
+        const y = q.y + q.ny * off;
+        if (hash(seed, r.i * 3 + j) < 0.55) {
+          ctx.beginPath();
+          ctx.arc(x, y, 0.016 + 0.012 * hash(j, r.i), 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const l = 0.035 + 0.025 * hash(r.i, j);
+          ctx.beginPath();
+          ctx.moveTo(x - q.tx * l, y - q.ty * l);
+          ctx.lineTo(x + q.tx * l, y + q.ty * l);
+          ctx.stroke();
+        }
       }
-      ctx.stroke();
-    }
+
     if (planned.length) {
       ctx.setLineDash([0.05, 0.18]);
       ctx.lineWidth = 0.09;
       ctx.strokeStyle = `rgba(154,123,85,${0.45 + 0.25 * Math.sin(S.time * 4)})`;
       ctx.beginPath();
-      ctx.moveTo(planned[0][0].x, planned[0][0].y);
-      for (const [, b] of planned) ctx.lineTo(b.x, b.y);
+      ctx.moveTo(planned[0].x, planned[0].y);
+      for (const p of planned.slice(1)) ctx.lineTo(p.x, p.y);
       ctx.stroke();
       ctx.setLineDash([]);
     }
   }
 }
+

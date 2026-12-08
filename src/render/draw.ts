@@ -31,8 +31,8 @@ export function draw(): void {
   const radius = CORNER_RADIUS_PX / z;
 
   drawTerrain(v0, v1, radius);
-  drawBuildSpots(v0, v1);
   drawTunnels();
+  drawBuildSpots(v0, v1); // after the tunnels: a dragged gate's spots sit on them
   drawRoad(radius);
   drawDepotGround();
   drawDepotWalls(); // low enough to sit under the shadow layer: the house's shadow falls across it

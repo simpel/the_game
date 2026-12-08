@@ -31,6 +31,7 @@ import { closeMenus } from '../ui/dropMenu';
 import { bindSettingsMenu } from '../ui/settingsMenu';
 import { bindTimeMenu } from '../ui/timeMenu';
 import { view } from '../ui/view';
+import { standAt } from '../towers/gate';
 
 export function newGame(): void {
   newRun();
@@ -155,6 +156,7 @@ export function start(): void {
       overview,
       toScreen,
       planDig,
+      standAt,
       threatMap,
       gameOver,
       newGame,

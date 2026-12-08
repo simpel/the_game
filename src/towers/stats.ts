@@ -7,7 +7,12 @@ import { ipow } from '../core/dmath';
 /** A tower's live numbers: base × global perks × its own upgrades. */
 export function towerStats(t: Pick<Tower, 'type'> & Partial<Pick<Tower, 'upgrades'>>) {
   const def = TOWERS[t.type];
-  const u = t.upgrades ?? { reach: 0, power: 0, speed: 0 };
+  const u = t.upgrades ?? { reach: 0, power: 0, speed: 0, armor: 0, guns: 0 };
+  if (t.type === 'gate') {
+    // a gate shoots only once it has guns: a little further and harder each level
+    const g = u.guns ?? 0;
+    return { range: g ? 1.8 + 0.45 * g : 0, rate: 1.5, damage: g ? 0.8 * ipow(1.5, g - 1) : 0, area: 0, slow: 0 };
+  }
   return {
     range: def.range * (1 + 0.16 * u.reach),
     rate: def.rate * ipow(1.3, u.speed),

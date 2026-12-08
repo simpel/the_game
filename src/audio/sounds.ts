@@ -26,11 +26,7 @@ export const fireSounds: Record<TowerType | 'guard', () => void> = {
     tone({ freq: 1568, to: 392, dur: 0.22, type: 'triangle', gain: 0.08 });
     tone({ freq: 784, to: 196, dur: 0.25, gain: 0.05 });
   },
-  quake: () => {
-    if (!allow('quake', 0.25)) return;
-    tone({ freq: 80, to: 40, dur: 0.5, gain: 0.2 });
-    noise({ dur: 0.45, freq: 400, to: 120, gain: 0.12 });
-  },
+  gate: () => allow('gate', 0.1) && tone({ freq: 698, to: 523, dur: 0.07, type: 'triangle', gain: 0.06 }),
 };
 
 export function impact(): void {
@@ -110,9 +106,11 @@ export function tunnelOpen(): void {
   tone({ freq: 98, to: 65, dur: 0.6, gain: 0.1 });
 }
 
-export function caveIn(): void {
-  if (!allow('caveIn', 0.3)) return;
-  noise({ dur: 0.6, freq: 500, to: 60, gain: 0.16 });
+/** Something ran into a gate: a dull metal clang. */
+export function gateHit(): void {
+  if (!allow('gateHit', 0.12)) return;
+  tone({ freq: 220, to: 180, dur: 0.18, type: 'square', gain: 0.05 });
+  noise({ dur: 0.12, freq: 1800, to: 600, gain: 0.06 });
 }
 
 /** The sonic bomb: a deep boom with a falling hiss behind it. */

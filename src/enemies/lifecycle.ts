@@ -2,8 +2,8 @@ import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Enemy } from '../core/types';
 import { shards } from '../sim/effects';
-import { CRACK_SLOW, DEPOT_RADIUS, HIT_SCALE, WALL_GAP, WALL_LEAK } from '../config/tuning';
-import { wearAt } from './digger/tunnels';
+import { DEPOT_RADIUS, HIT_SCALE, WALL_GAP, WALL_LEAK } from '../config/tuning';
+import { hitGate } from '../towers/gate';
 import { ENEMIES } from './index';
 import { advance, placeOnPath } from './movement';
 
@@ -16,11 +16,12 @@ export function tickEnemies(dt: number): void {
     e.flash = Math.max(0, e.flash - dt * 6);
     def.beforeMove?.(e, dt);
     e.digging = false;
+    e.atGate = null;
     const inOwnTunnel = !!e.tunnel && !e.tunnel.done; // diggers scurry up their own tunnel to the front
-    const cracked = e.tunnel?.done ? 1 - CRACK_SLOW * wearAt(e.tunnel, e.tunnelPos) : 1; // quake-worn cells slow traffic
-    advance(e, e.speed * (e.slow > 0 ? 0.5 : 1) * (inOwnTunnel ? 2 : 1) * cracked * dt);
+    advance(e, e.speed * (e.slow > 0 ? 0.5 : 1) * (inOwnTunnel ? 2 : 1) * dt);
     placeOnPath(e, dt);
     def.afterMove?.(e, dt);
+    if (e.hp > 0 && e.atGate) hitGate(e, e.atGate); // like the wall: it smashes into the gate
     // a standing wall stops them short of the house, against its outer face
     if (e.hp > 0 && e.remaining <= (S.wall > 0 ? DEPOT_RADIUS + WALL_GAP + 0.35 : 1e-6)) reachDepot(e);
   }

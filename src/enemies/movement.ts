@@ -2,6 +2,8 @@ import { TURN_RATE } from '../config/tuning';
 import { S } from '../core/state';
 import type { Enemy, Tunnel } from '../core/types';
 import { pointAlong } from '../geometry/polyline';
+import { gateAhead } from '../towers/gate';
+import { tunnelCurve } from './digger/tunnels';
 import { pathScale, roadPos } from '../world/road';
 
 /** At a fork, enemies alternate between the tunnel and the road (diggers always take their dig). */
@@ -29,15 +31,21 @@ export function advance(e: Enemy, step: number): void {
   for (let guard = 0; guard < 24 && step > 1e-9; guard++) {
     if (e.tunnel) {
       const t = e.tunnel;
-      const end = t.done ? t.points.length - 1 : t.dug; // diggers stop at the dig front
+      const front = t.done ? t.points.length - 1 : t.dug; // diggers stop at the dig front
+      const gate = gateAhead(t, e.tunnelPos); // and everyone at a standing gate before it
+      const end = gate && gate.at < front ? gate.at : front;
       if (e.tunnelPos + step < end) {
         e.tunnelPos += step;
         step = 0;
-        if (!t.done && e.tunnelPos >= end - 1) e.digging = true; // within a cell of the front: already digging
+        if (!t.done && end === front && e.tunnelPos >= end - 1) e.digging = true; // within a cell of the front: already digging
         break;
       }
       step -= Math.max(0, end - e.tunnelPos);
       e.tunnelPos = end;
+      if (end !== front) {
+        e.atGate = gate.gate;
+        break;
+      }
       if (!t.done) {
         e.digging = true;
         break;
@@ -70,7 +78,7 @@ export function advance(e: Enemy, step: number): void {
  * TURN_RATE instead of snapping, so enemies visibly steer through the soft corners.
  */
 export function placeOnPath(e: Enemy, dt: number, snapHeading = false): void {
-  const p = e.tunnel ? pointAlong(e.tunnel.points, e.tunnelPos) : roadPos(e.dist);
+  const p = e.tunnel ? pointAlong(tunnelCurve(e.tunnel), e.tunnelPos) : roadPos(e.dist);
   e.x = p.x;
   e.y = p.y;
   if (snapHeading) e.angle = p.angle;
