@@ -5,7 +5,7 @@ import { roadLength, S } from '../core/state';
 import { roadPos } from '../world/road';
 import type { Upgradable } from '../core/types';
 import { clamp } from '../core/util';
-import { cameraGoal, cameraMoving, fitCamera } from '../render/camera';
+import { cam, cameraGoal, cameraMoving, fitCamera } from '../render/camera';
 import { house } from '../render/house';
 import { screen } from '../render/canvas';
 import { BRANCH_MAX, BRANCH_TEXT, DEPOT_BRANCHES, TOWER_BRANCHES } from '../towers/branches';
@@ -160,6 +160,9 @@ function houseReach(): number {
 let heading = 0;
 /** The menu is laid out but waits, hidden, for the camera to arrive before it comes out. */
 let menuWaiting = false;
+/** Zoom the arc was laid out at, and how far the arc's centre sits from the item (px at that zoom). Later zooms scale the whole menu, so it lies on the ground. */
+let layoutZ = 1;
+let nudge = { x: 0, y: 0 };
 /** The last arc laid out, relative to the picked item in px: button centres, label widths and sides, the item's reach. */
 let layout: { at: { x: number; y: number }[]; tags: number[]; clearOf: number } | null = null;
 
@@ -248,11 +251,14 @@ export function positionPopover(opening = false): void {
   const t = view.pick;
   if (!t) return;
   // where the item will be once the camera has centred it: the menu waits there, it doesn't chase the camera
-  const goal = cameraGoal();
+  // once it is out, it is fixed to the ground: the current camera places it and its zoom scales it
+  const goal = opening || menuWaiting ? cameraGoal() : cam;
+  if (opening) layoutZ = goal.z;
+  const k = goal.z / layoutZ;
   const p = { x: (t.x - goal.x) * goal.z + screen.width / 2, y: (t.y - goal.y) * goal.z + screen.height / 2 };
   const buttons = menuButtons();
   const tags = buttons.map((b) => (b.querySelector('.tag') as HTMLElement | null)?.offsetWidth ?? 0);
-  const clearOf = (t.kind === 'depot' ? houseReach() : 0.4) * goal.z; // the house or tower, in px
+  const clearOf = (t.kind === 'depot' ? houseReach() : 0.4) * layoutZ; // the house or tower, in px
   const step = 2 * BUTTON + SPACING; // centre to centre along the arc
   // a wide, gentle arc: it spans at most ~95° (wider apart buttons, the arc still close), and stays well clear of what was picked
   const R = Math.max(clearOf + GAP * 2 + BUTTON * 2, (step * (buttons.length - 1)) / ((95 * Math.PI) / 180));
@@ -262,19 +268,26 @@ export function positionPopover(opening = false): void {
     let best = Infinity;
     for (let k = 0; k < 24; k++) {
       const h = (k / 24) * 2 * Math.PI;
-      const c = arcCost(t, p, goal.z, arc(buttons.length, R, da, h), tags, road, h);
+      const c = arcCost(t, p, layoutZ, arc(buttons.length, R, da, h), tags, road, h);
       if (c < best) (best = c), (heading = h);
     }
   }
   const at = arc(buttons.length, R, da, heading);
   layout = { at, tags, clearOf };
-  // nudge the whole arc, labels included, onto the screen
-  const box = menuSpan()!;
-  const cx = clamp(p.x, MARGIN.side - box.x0, screen.width - MARGIN.side - box.x1);
-  const cy = clamp(p.y, MARGIN.top - box.y0, screen.height - MARGIN.bottom - box.y1);
+  if (opening) {
+    // nudge the whole arc, labels included, onto the screen (only on open; after that it follows the ground)
+    const box = menuSpan()!;
+    nudge = {
+      x: clamp(p.x, MARGIN.side - box.x0, screen.width - MARGIN.side - box.x1) - p.x,
+      y: clamp(p.y, MARGIN.top - box.y0, screen.height - MARGIN.bottom - box.y1) - p.y,
+    };
+  }
+  const cx = p.x + nudge.x * k;
+  const cy = p.y + nudge.y * k;
   const pop = $('pop');
   pop.style.left = Math.round(cx) + 'px';
   pop.style.top = Math.round(cy) + 'px';
+  pop.style.transform = `scale(${k})`;
   buttons.forEach((b, i) => {
     // left/top, not translate or transform: GSAP owns the transform for the entrance, and it would
     // absorb a CSS translate into its own (the offset then counts twice until it clears)
@@ -286,7 +299,7 @@ export function positionPopover(opening = false): void {
   // when the arc was nudged onto the screen), one after another
   if (menuWaiting && !opening && !cameraMoving()) {
     menuWaiting = false;
-    motion.menuIn(buttons, at.map((q) => ({ x: p.x - cx - q.x, y: p.y - cy - q.y })));
+    motion.menuIn(buttons, at.map((q) => ({ x: -nudge.x - q.x, y: -nudge.y - q.y })));
   }
 }
 
