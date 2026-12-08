@@ -51,7 +51,7 @@ jobs:
           version: latest
       - name: Apply migrations
         if: steps.cfg.outputs.configured == 'true'
-        run: supabase db push --remote="$SUPABASE_PROJECT_REF" --yes
+        run: supabase db push --remote="$SUPABASE_PROJECT_REF" --include-all --yes
 
   publish-image:
     needs: check
