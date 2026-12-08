@@ -12,7 +12,7 @@ import { BRANCH_MAX, BRANCH_TEXT, DEPOT_BRANCHES, GATE_BRANCHES, TOWER_BRANCHES 
 import * as act from '../sim/log';
 import { canSonic } from '../sim/sonic';
 import { refund } from '../towers/placement';
-import { atMax, canHeal, canRepair, healCost, repairCost, upgradeCost, wallTorn } from '../towers/upgrades';
+import { atMax, canHeal, canRepair, gateTorn, healCost, repairCost, upgradeCost, wallTorn } from '../towers/upgrades';
 import { $ } from './dom';
 import { setCount } from './counter';
 import { BRANCH_ICONS } from './icons';
@@ -107,9 +107,12 @@ export function renderPopover(): void {
   } else {
     const full = t.hp >= t.maxHp;
     const cost = repairCost(t);
-    setParts(heal, iconOf(heal), full ? null : { n: cost, cls: S.coins < cost ? 'poor' : '' }, t.hp <= 0 ? 'Repair' : 'Heal');
+    const rebuilding = !!t.job?.rebuild;
+    // a torn-down gate is built up again (like the house wall): the button says Rebuild
+    const label = rebuilding || gateTorn(t) ? 'Rebuild' : t.hp <= 0 ? 'Repair' : 'Heal';
+    setParts(heal, iconOf(heal), full || rebuilding ? null : { n: cost, cls: S.coins < cost ? 'poor' : '' }, label);
     (heal as HTMLButtonElement).disabled = !canRepair(t);
-    heal.setAttribute('aria-label', full ? 'Heal (full health)' : `Repair to full health for ${cost} coin${cost === 1 ? '' : 's'}`);
+    heal.setAttribute('aria-label', rebuilding ? 'Rebuilding' : full ? 'Heal (full health)' : `${label} to full health for ${cost} coin${cost === 1 ? '' : 's'}`);
   }
   // the house's sonic bomb: one shockwave that wipes every enemy on the map
   const sonic = $('sonicBtn') as HTMLButtonElement;

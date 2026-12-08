@@ -1,11 +1,11 @@
 import { DIG_ARMOR, DIG_MIN_ROAD, SHORTCUT_EXIT, SHORTCUT_SHARE } from '../../config/tuning';
 import { S, roadLength } from '../../core/state';
 import type { EnemyDef } from '../types';
-import { digAt, planDig } from './tunnels';
+import { digAt, mayDig, planDig } from './tunnels';
 
 /** Tunnels around your towers: some toward the house, some a shortcut between two stretches of road. See tunnels.ts. */
 export const digger: EnemyDef = {
-  type: 'digger', color: '#9a7b55', hp: 1.3, speed: 0.95, gap: 1.1, damage: 1, size: 1.05,
+  type: 'digger', color: '#9a7b55', hp: 0.5, speed: 0.95, gap: 1.1, damage: 1, size: 1.05,
   name: 'diggers — tunnel shortcuts',
   intro: { tier: 3, weight: 0.7 },
   available: () => roadLength() >= DIG_MIN_ROAD,
@@ -21,10 +21,10 @@ export const digger: EnemyDef = {
     ctx.closePath();
   },
   decorate(ctx, e) {
-    // drill stripes, spinning fast while digging
+    // drill stripes
     ctx.strokeStyle = '#fbfaf7';
     ctx.lineWidth = 0.03;
-    const o = (e.age * (e.digging ? 3 : 0.8)) % 0.1;
+    const o = (e.age * (e.digging || e.atGate ? 3 : 0.8)) % 0.1; // fast while digging or pounding a gate
     for (let x = -0.02 + o; x < 0.2; x += 0.1) {
       ctx.beginPath();
       ctx.moveTo(x, -0.1 + x * 0.4);
@@ -35,7 +35,7 @@ export const digger: EnemyDef = {
   takeDamage: (e, damage) => (e.digging ? damage * DIG_ARMOR : damage), // dug in: harder to hit
   beforeMove(e) {
     // no dig going on: this digger plans one from where it is
-    if (!S.activeDig && !e.tunnel && S.time >= S.digRetryAt) {
+    if (!S.activeDig && !e.tunnel && S.time >= S.digRetryAt && mayDig()) {
       // some dig for the house, some cut a smart shortcut between two stretches of road (falling back to the house)
       const shortcut = S.rng.waves() < SHORTCUT_SHARE;
       S.activeDig = (shortcut ? planDig(e.dist, SHORTCUT_EXIT) : null) ?? planDig(e.dist);

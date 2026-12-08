@@ -3,7 +3,7 @@ import { S } from '../core/state';
 import type { Enemy } from '../core/types';
 import { shards } from '../sim/effects';
 import { DEPOT_RADIUS, HIT_SCALE, WALL_GAP, WALL_LEAK } from '../config/tuning';
-import { hitGate } from '../towers/gate';
+import { poundGate } from '../towers/gate';
 import { ENEMIES } from './index';
 import { advance, placeOnPath } from './movement';
 
@@ -21,7 +21,8 @@ export function tickEnemies(dt: number): void {
     advance(e, e.speed * (e.slow > 0 ? 0.5 : 1) * (inOwnTunnel ? 2 : 1) * dt);
     placeOnPath(e, dt);
     def.afterMove?.(e, dt);
-    if (e.hp > 0 && e.atGate) hitGate(e, e.atGate); // like the wall: it smashes into the gate
+    if (e.hp > 0 && e.atGate) poundGate(e, e.atGate, dt); // a digger pounds the gate down, standing in the open
+    else e.pound = 0;
     // a standing wall stops them short of the house, against its outer face
     if (e.hp > 0 && e.remaining <= (S.wall > 0 ? DEPOT_RADIUS + WALL_GAP + 0.35 : 1e-6)) reachDepot(e);
   }

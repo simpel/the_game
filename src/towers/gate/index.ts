@@ -1,4 +1,4 @@
-import { DEPOT_CLEAR, GATE_GAP, GATE_STOP } from '../../config/tuning';
+import { DEPOT_CLEAR, GATE_GAP, GATE_POUND, GATE_STOP } from '../../config/tuning';
 import { emit } from '../../core/events';
 import { S } from '../../core/state';
 import type { Enemy, Point, Tower, Tunnel, Upgradable } from '../../core/types';
@@ -10,8 +10,9 @@ import type { TowerDef } from '../types';
 import { atan2, cos, hypot, sin } from '../../core/dmath';
 
 /**
- * Gate: not a shooter. It goes only on a dug tunnel cell and shuts the tunnel there: everything walking the
- * tunnel runs into it like into the house wall, is gone, and takes the gate a step lower. Broken
+ * Gate: not a shooter. It goes only on a dug tunnel cell and shuts the tunnel there: only diggers force it,
+ * running into it like into the house wall (gone, the gate a step lower); everything else turns back to the
+ * road, and while it stands no new tunnel is started. Broken
  * (0 health) it stands open until repaired. Armor upgrades add steps; Guns build a gun on a foundation beside
  * it that shoots whatever comes near. Several can stand in one tunnel.
  */
@@ -23,7 +24,7 @@ export const GUN_OUT = GATE_SPAN + 0.66;
 export const gate: TowerDef = {
   type: 'gate',
   name: 'Gate',
-  desc: 'shuts a tunnel: enemies smash into it',
+  desc: 'shuts a tunnel: only diggers can force it',
   cost: 3,
   shape: 'gate',
   color: '#6f7885',
@@ -152,21 +153,27 @@ export function gateAhead(tunnel: Tunnel, pos: number): { gate: Tower; at: numbe
   return best;
 }
 
-/** An enemy runs into a gate: it is gone (no reward, as at the wall) and the gate drops a step. */
-export function hitGate(e: Enemy, t: Tower): void {
+/**
+ * A digger at a gate pounds it: a step lower every GATE_POUND seconds it keeps at it (each digger there
+ * pounds on its own). It stands still meanwhile, in the open, so the gate's guns and nearby towers can kill it
+ * first. Once the gate is torn down the digger walks on through.
+ */
+export function poundGate(e: Enemy, t: Tower, dt: number): void {
+  e.pound = (e.pound ?? 0) + dt;
+  if (e.pound < GATE_POUND) return;
+  e.pound -= GATE_POUND;
   const def = ENEMIES[e.type];
-  e.hp = 0;
-  e.gone = true;
-  const lost = 1; // like the house wall: one step lower per hit, whatever hit it
+  const lost = 1; // like the house wall: one step lower per blow
   t.hp -= lost;
   t.hitAt = S.clock; // it shudders
-  shards(e.x, e.y, def.color, 4, def.size);
   const at = standAt(t);
+  shards(at.x, at.y, '#6f7885', 3, def.size * 0.7);
   emit('hurt', at.x, at.y, 0.4, lost, t);
   emit('gateHit');
   if (t.hp <= 0) {
+    t.hp = 0;
     emit('towerBroken');
-    emit('banner', 'Gate broken', 'repair it from its menu');
+    emit('banner', 'Gate torn down', 'rebuild it from its menu');
   }
   emit('changed');
 }

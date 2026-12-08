@@ -23,6 +23,7 @@ export const split: EnemyDef = {
       const m = spawnEnemy('mini', e.maxHp * 0.28, e.dist, 0.15);
       if (e.tunnel) {
         m.tunnel = e.tunnel;
+        m.backing = e.backing;
         m.tunnelPos = Math.max(0, e.tunnelPos - (i ? 0.25 : 0));
       } else m.dist = Math.min(roadLength(), e.dist + (i ? 0.25 : 0));
       placeOnPath(m, 0, true);

@@ -13,7 +13,10 @@ function takesTunnel(e: Enemy, tunnel: Tunnel): boolean {
   return e.tunnelChoice.get(tunnel)!;
 }
 
-/** The next tunnel ahead of `e` that it will take: the furthest-out entry it hasn't passed. */
+/**
+ * The next tunnel ahead of `e` that it will take: the furthest-out entry it hasn't passed. A tunnel shut by a
+ * standing gate is left to diggers (only they can force a gate).
+ */
 function nextTunnel(e: Enemy): Tunnel | null {
   const ahead = S.tunnels.filter((t) => t.entry <= e.dist + 1e-6).sort((a, b) => b.entry - a.entry);
   for (const t of ahead) {
@@ -21,14 +24,30 @@ function nextTunnel(e: Enemy): Tunnel | null {
       if (e.type === 'digger' && t === S.activeDig) return t;
       continue;
     }
+    if (e.type !== 'digger' && gateAhead(t, 0)) continue;
     if (takesTunnel(e, t)) return t;
   }
   return null;
 }
 
-/** Moves `e` by `step` cells along road and tunnels. Diggers stop at the dig front and dig. */
+/**
+ * Moves `e` by `step` cells along road and tunnels. Diggers stop at the dig front and dig, and smash into
+ * gates; anything else meeting a gate turns round and walks back out to the road at the tunnel's entry.
+ */
 export function advance(e: Enemy, step: number): void {
   for (let guard = 0; guard < 24 && step > 1e-9; guard++) {
+    if (e.tunnel && e.backing) {
+      const t = e.tunnel;
+      if (e.tunnelPos - step > 0) {
+        e.tunnelPos -= step;
+        break;
+      }
+      step -= e.tunnelPos;
+      e.tunnel = null;
+      e.backing = false;
+      e.dist = t.entry;
+      continue;
+    }
     if (e.tunnel) {
       const t = e.tunnel;
       const front = t.done ? t.points.length - 1 : t.dug; // diggers stop at the dig front
@@ -43,8 +62,12 @@ export function advance(e: Enemy, step: number): void {
       step -= Math.max(0, end - e.tunnelPos);
       e.tunnelPos = end;
       if (end !== front) {
-        e.atGate = gate.gate;
-        break;
+        if (e.type === 'digger') {
+          e.atGate = gate.gate; // only a digger forces a gate: it stops and pounds it (poundGate)
+          break;
+        }
+        e.backing = true; // the rest turn back
+        continue;
       }
       if (!t.done) {
         e.digging = true;
@@ -81,10 +104,11 @@ export function placeOnPath(e: Enemy, dt: number, snapHeading = false): void {
   const p = e.tunnel ? pointAlong(tunnelCurve(e.tunnel), e.tunnelPos) : roadPos(e.dist);
   e.x = p.x;
   e.y = p.y;
-  if (snapHeading) e.angle = p.angle;
+  const heading = e.backing ? p.angle + Math.PI : p.angle; // walking back out faces the entry
+  if (snapHeading) e.angle = heading;
   else {
-    const diff = ((p.angle - e.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    const diff = ((heading - e.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     e.angle += diff * Math.min(1, dt * TURN_RATE);
   }
-  e.remaining = e.tunnel ? e.tunnel.exit + (e.tunnel.points.length - 1 - e.tunnelPos) : e.dist;
+  e.remaining = !e.tunnel ? e.dist : e.backing ? e.tunnel.entry + e.tunnelPos : e.tunnel.exit + (e.tunnel.points.length - 1 - e.tunnelPos);
 }

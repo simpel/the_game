@@ -46,13 +46,23 @@ export const canHeal = (): boolean => S.phase === 'play' && S.coins >= healCost(
 
 /** Repairing a tower: back to full health (never past it), a coin per REPAIR_PER_COIN missing. Free at full: not offered. */
 export const repairCost = (t: Tower): number => Math.ceil(Math.max(0, t.maxHp - t.hp) / REPAIR_PER_COIN);
-export const canRepair = (t: Tower): boolean => S.phase === 'play' && t.hp < t.maxHp && S.coins >= repairCost(t);
+export const canRepair = (t: Tower): boolean => S.phase === 'play' && !(t.job && (t.job.rebuild || gateTorn(t))) && t.hp < t.maxHp && S.coins >= repairCost(t);
+
+/** A gate torn down (every step lost): its repair is a Rebuild, the wall rising step by step like the house wall's. */
+export const gateTorn = (t: Tower): boolean => t.type === 'gate' && t.hp <= 0;
 
 export function repairTower(t: Tower): boolean {
   if (!canRepair(t)) return false;
   const cost = repairCost(t);
   S.coins -= cost;
   t.spent += cost;
+  if (gateTorn(t)) {
+    // built up again over time: each step stands (and blocks) as the wall reaches it, see tickUpgrade
+    const d = upgradeTime(t.level);
+    t.job = { branch: 'armor', left: d, duration: d, rebuild: true, restored: 0 };
+    emit('changed');
+    return true;
+  }
   t.hp = t.maxHp;
   t.jam = 0;
   S.effects.push({ kind: 'ring', x: t.x, y: t.y, r0: 0.3, r1: 0.9, color: PALETTE.goalReady, t: 0, life: 0.5 });
@@ -76,11 +86,22 @@ export function healDepot(): boolean {
 export function tickUpgrade(t: Upgradable, dt: number): void {
   if (!t.job) return;
   t.job.left -= dt;
+  if (t.kind === 'tower' && t.job.rebuild) {
+    // a gate rising again: a step of health back each time the wall reaches it (hits on the way still count)
+    const job = t.job;
+    const due = Math.min(t.maxHp, Math.floor(((job.duration - job.left) / job.duration) * t.maxHp + 1e-9));
+    while ((job.restored ?? 0) < due) {
+      job.restored = (job.restored ?? 0) + 1;
+      t.hp = Math.min(t.maxHp, t.hp + 1);
+    }
+  }
   if (t.job.left > 0) return;
   const { branch: b, rebuild } = t.job;
   t.job = null;
   t.born = S.clock;
-  if (rebuild) {
+  if (rebuild && t.kind === 'tower') {
+    // the gate stands again: the steps it got back, rising (diggers that hit it meanwhile keep their dents)
+  } else if (rebuild) {
     S.wall = S.wallMax; // the torn-down wall stands again, at the same level
   } else {
     (t.upgrades as Record<Branch, number>)[b]++;
