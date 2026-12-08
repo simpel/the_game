@@ -248,9 +248,14 @@ const trace = (pts: Point[], dx = 0, dy = 0): void => {
  * The wall stays whole and loses height: every hit takes it one step lower (see WALL_PER_LEVEL).
  * The height eases on the always-running clock, so it sinks, never pops; healing raises it again.
  */
-const wallState = { game: null as unknown, k: 1, at: 0 };
+const wallState = { game: null as unknown, k: 1, at: 0, built: false };
 function wallStanding(): number {
-  if (wallState.game !== S) Object.assign(wallState, { game: S, k: 1, at: S.clock });
+  if (wallState.game !== S) Object.assign(wallState, { game: S, k: 1, at: S.clock, built: false });
+  // while the wall is being built the build owns its height: hold k, then stand it at full height when done
+  const built = building('walls') !== null;
+  if (wallState.built && !built) wallState.k = 1;
+  wallState.built = built;
+  if (built) return (wallState.at = S.clock), wallState.k;
   const target = S.wallMax ? clamp(S.wall / S.wallMax, 0, 1) : 0;
   const ease = 1 - Math.exp(-Math.min(0.1, S.clock - wallState.at) * 6);
   wallState.at = S.clock;
@@ -272,8 +277,11 @@ function wallShape(look: HouseLook) {
   let rise = fullAt(now) * (S.wallMax ? k : 0);
   let crenel = now >= 3 && k > 0.98 ? 1 : 0;
   if (f !== null) {
-    // building: the wall rises to the next level in courses, one after another; battlements last
-    lvl = now + 1;
+    // building: the wall rises to the next level in courses, one after another; battlements last.
+    // A torn-down wall rebuilt at its level rises from the ground the same way.
+    const rebuild = !!S.depot.job?.rebuild;
+    lvl = rebuild ? now : now + 1;
+    if (rebuild) rise = 0;
     const courses = 4;
     const n = lvl >= 3 ? courses + 1 : courses;
     let done = 0;

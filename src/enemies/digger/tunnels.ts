@@ -115,9 +115,10 @@ const overlapsExisting = (entry: number, exit: number) => S.tunnels.some((s) => 
 /**
  * Picks the tunnel that skips the most tower coverage (and road), even if it is longer than the road,
  * starting no further out than `maxEntry` and coming out on the road no nearer the house than `minExit`
- * (0: it may break into the house). Returns the new active dig, or null.
+ * (0: it may break into the house). Returns the new active dig, or null. At most one new tunnel per wave.
  */
 export function planDig(maxEntry = Infinity, minExit = 0): Tunnel | null {
+  if (S.digWave === S.wave) return null;
   const r = S.road;
   const n = Math.min(r.length - 1, Math.floor(maxEntry) + 2);
   const threat = threatMap();
@@ -152,6 +153,7 @@ export function planDig(maxEntry = Infinity, minExit = 0): Tunnel | null {
   };
   for (const c of tunnel.cells) S.tunnelCells.add(key(c.x, c.y));
   S.tunnels.push(tunnel);
+  S.digWave = S.wave;
   refreshBuildSpots();
   emit('banner', 'Diggers!', best.exit < SHORTCUT_EXIT ? 'they are tunnelling toward your house' : 'they are cutting a shortcut');
   return tunnel;

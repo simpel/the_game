@@ -1,7 +1,7 @@
 // Waves: a break (build, upgrade) → a wave of enemies → coins and more road → the next break.
 // The player can send the next wave any time: in a break or on top of a running wave. It pays a premium once survived.
 import {
-  BOSS_EVERY, BREATHER_HP, BREATHER_SIZE, EARLY_EVERY, RUSH_EVERY, RUSH_SHARE, RUSH_SIZE, STACK_PREMIUM, WAVE_BASE, WAVE_BREAK,
+  BOSS_EVERY, BREATHER_HP, BREATHER_SIZE, EARLY_EVERY, RUSH_EVERY, RUSH_SHARE, RUSH_SIZE, WAVE_BASE, WAVE_BREAK,
   WAVE_GROWTH,
 } from '../config/tuning';
 import { emit } from '../core/events';
@@ -9,7 +9,7 @@ import { S, roadLength, type WavePlan } from '../core/state';
 import type { EnemyType } from '../core/types';
 import { ENEMIES } from '../enemies';
 import { newcomers, pickType, pool, spawnNext } from '../enemies/spawn';
-import { wavesCleared } from './progression';
+import { stackBonus, wavesCleared } from './progression';
 
 export const waveSize = (n: number): number => WAVE_BASE + WAVE_GROWTH * n;
 
@@ -74,15 +74,25 @@ export function startWave(): void {
   launchNext('');
 }
 
-/** Coins promised for sending the next wave now: one per EARLY_EVERY seconds of break left, or STACK_PREMIUM mid-wave. */
-export const sendPremium = (): number =>
-  S.phase !== 'play' ? 0 : S.waveState === 'break' ? Math.floor(Math.max(0, S.breakLeft) / EARLY_EVERY) : STACK_PREMIUM;
+/** Coins promised for sending the next wave in a break: one per EARLY_EVERY seconds of break left. */
+const breakPremium = (): number =>
+  S.phase === 'play' && S.waveState === 'break' ? Math.floor(Math.max(0, S.breakLeft) / EARLY_EVERY) : 0;
+
+/**
+ * Extra coins for sending the next wave now: the break premium, or mid-wave how much the stack bonus grows
+ * (every wave on the map pays more when cleared together; see stackBonus).
+ */
+export const sendPremium = (): number => {
+  if (S.phase !== 'play') return 0;
+  if (S.waveState === 'break') return breakPremium();
+  return stackBonus(S.tier + 1, S.wave + 1) - stackBonus(S.tier + 1, S.wave);
+};
 
 /** The player sends the next wave now, in a break or on top of a running wave. The premium is paid once it's survived. */
 export function sendWave(): void {
   if (S.phase !== 'play') return;
   const premium = sendPremium();
-  S.premium += premium;
+  S.premium += breakPremium(); // the stack bonus is worked out when the map is cleared
   launchNext(premium ? `+${premium} if you hold` : '');
 }
 

@@ -2,7 +2,7 @@ import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Enemy } from '../core/types';
 import { shards } from '../sim/effects';
-import { CRACK_SLOW, DEPOT_RADIUS, WALL_GAP, WALL_LEAK } from '../config/tuning';
+import { CRACK_SLOW, DEPOT_RADIUS, HIT_SCALE, WALL_GAP, WALL_LEAK } from '../config/tuning';
 import { wearAt } from './digger/tunnels';
 import { ENEMIES } from './index';
 import { advance, placeOnPath } from './movement';
@@ -47,7 +47,7 @@ function reachDepot(e: Enemy): void {
   e.gone = true;
   if (S.phase !== 'play') return;
   S.leaked = true;
-  const dmg = ENEMIES[e.type].damage;
+  const dmg = ENEMIES[e.type].damage * HIT_SCALE;
   const walled = S.wall > 0;
   if (walled) {
     // the wall takes the hit and drops a step; the house behind it takes a little, and doesn't shake

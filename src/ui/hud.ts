@@ -7,6 +7,7 @@ import { renderTime, tickClock } from './timeMenu';
 import * as motion from './motion';
 import { healPicked, removePicked, renderPopover, sonicPicked } from './popover';
 import { fitCamera, toScreen } from '../render/camera';
+import { house } from '../render/house';
 import { renderTray } from './tray';
 import { view } from './view';
 
@@ -56,6 +57,14 @@ on('roadGrew', () => {
 });
 on('depotHit', () => navigator.vibrate?.(30));
 on('hurt', (x, y, r, amount, who) => {
+  if (who === S.depot) {
+    // the house: lives left, always centred above its outline
+    const pts = house().ground.outline;
+    const xs = pts.map((q) => q.x);
+    const p = toScreen((Math.min(...xs) + Math.max(...xs)) / 2, Math.min(...pts.map((q) => q.y)));
+    motion.livesLeft(p.x, p.y - 4, S.lives);
+    return;
+  }
   const p = toScreen(x, y + r); // bottom edge of what was hit
   motion.hurt(who, p.x, p.y, amount);
 });

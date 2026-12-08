@@ -50,10 +50,7 @@ function render(): void {
     S.queue = [];
     S.enemies.forEach((e) => (e.hp = 0));
   });
-  button('+5 lives', () => {
-    S.lives += 5;
-    S.maxLives = Math.max(S.maxLives, S.lives);
-  });
+  button('+50 health', () => (S.lives += 50));
   button('clear', () => S.enemies.forEach((e) => (e.hp = 0)));
 }
 

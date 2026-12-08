@@ -18,6 +18,7 @@ export interface UpgradeJob {
   branch: Branch;
   left: number;
   duration: number;
+  rebuild?: boolean; // a torn-down wall built up again at its level (no new level)
 }
 
 export interface Tower {

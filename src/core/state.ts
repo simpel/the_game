@@ -2,7 +2,7 @@ import type {
   BuildSpots, Bullet, Depot, Effect, Enemy, EnemyType, Point, Shell, TerrainObject, TerrainSample,
   TerrainKind, Tower, Tunnel,
 } from './types';
-import { FIRST_BREAK, START_COINS } from '../config/tuning';
+import { FIRST_BREAK, LIVES, START_COINS } from '../config/tuning';
 import { key } from './util';
 import { pickSeed, streams } from './rng';
 
@@ -67,6 +67,8 @@ export interface State {
   heals: number;
   /** Tunnels finished this run (rebuilds count): each one is stronger than the last. */
   tunnelsBuilt: number;
+  /** The wave whose diggers started the last new tunnel: at most one new tunnel per wave (rebuilds don't count). */
+  digWave: number;
   /** A sonic bomb's shockwave on its way out from the house (`t` s in, out to `reach` cells), or null. */
   shock: { t: number; reach: number } | null;
 
@@ -130,8 +132,8 @@ export function resetState(): void {
     spawnTimer: 0,
     queue: [],
     seen: new Set(['grunt']),
-    lives: 10,
-    maxLives: 10,
+    lives: LIVES,
+    maxLives: LIVES,
     depotHit: 0,
     wall: 0,
     wallMax: 0,
@@ -149,6 +151,7 @@ export function resetState(): void {
     leaked: false,
     heals: 0,
     tunnelsBuilt: 0,
+    digWave: -1,
     shock: null,
     tunnels: [],
     tunnelCells: new Set(),

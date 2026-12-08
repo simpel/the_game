@@ -11,6 +11,7 @@ export const PALETTE = {
   tunnelFill: '#e6dac4',
   goal: '#8fc39a',
   goalReady: '#5aa469',
+  slow: '#4a90b8', // the house's slow zone
 };
 
 /** Terrain colours per level, outermost first. */

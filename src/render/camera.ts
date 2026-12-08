@@ -56,11 +56,16 @@ export function fitTarget(): Cam {
 }
 
 export function moveCamera(to: Cam, instant = false): void {
-  if (instant) {
+  // already there (within a pixel, and the same zoom): no glide, so what waits on it (the menu) shows at once
+  const there = Math.hypot(to.x - cam.x, to.y - cam.y) * cam.z < 1 && Math.abs(to.z - cam.z) < cam.z * 0.005;
+  if (instant || there) {
     Object.assign(cam, to);
     anim = null;
   } else anim = { from: { ...cam }, to, t: 0 };
 }
+
+/** Whether the camera is still gliding somewhere. */
+export const cameraMoving = (): boolean => !!anim;
 
 /** Where the camera is heading (or is, when it isn't moving). */
 export const cameraGoal = (): Cam => anim?.to ?? cam;

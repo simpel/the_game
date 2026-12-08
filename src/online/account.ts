@@ -1,5 +1,5 @@
 // The account sheet (sign in by email link / code, display name), opened from the start scene.
-import { $ } from '../ui/dom';
+import { $, pending } from '../ui/dom';
 import { Overlay } from '../ui/overlay';
 import { showBoard } from './board';
 import { OTP_CODE, online, onUserChange } from './client';
@@ -32,8 +32,10 @@ function openAccount(): void {
 async function sendLink(): Promise<void> {
   const email = $('email').value.trim();
   if (!/^\S+@\S+\.\S+$/.test(email)) return msg('Enter a valid email');
-  msg('Sending…');
-  const { error } = await online.sb!.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  msg();
+  const { error } = await pending($('sendBtn'), 'Sending', () =>
+    online.sb!.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } }),
+  );
   if (error) return msg(error.message);
   $('aEmail').hidden = true;
   $('aCode').hidden = false;
@@ -42,8 +44,10 @@ async function sendLink(): Promise<void> {
 }
 
 async function verifyCode(): Promise<void> {
-  msg('Checking…');
-  const { error } = await online.sb!.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
+  msg();
+  const { error } = await pending($('verifyBtn'), 'Checking', () =>
+    online.sb!.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' }),
+  );
   if (error) return msg(error.message);
   msg();
   $('aEmail').hidden = false;
@@ -78,7 +82,7 @@ export function bindAccount(): void {
     msg();
   };
   $('outBtn').onclick = async () => {
-    await online.sb!.auth.signOut();
+    await pending($('outBtn'), 'Signing out', () => online.sb!.auth.signOut());
     msg();
   };
   $('nameIn').addEventListener('change', saveName);

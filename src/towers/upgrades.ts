@@ -1,5 +1,5 @@
 import { PALETTE } from '../config/palette';
-import { HEAL_COST, HEAL_LIVES, REPAIR_PER_COIN, WALL_PER_LEVEL, WALL_REPAIR } from '../config/tuning';
+import { HEAL_COST, HEALTH_UP, REPAIR_PER_COIN, WALL_PER_LEVEL } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Branch, Tower, Upgradable } from '../core/types';
@@ -14,10 +14,17 @@ const level = (t: Upgradable, b: Branch): number => (t.upgrades as Record<Branch
  * The house keeps 1, 2, 3.
  */
 export const upgradeCost = (t: Upgradable, b: Branch): number =>
-  t.kind === 'depot' ? level(t, b) + 1 : Math.ceil((TOWERS[t.type].cost * (level(t, b) + 1)) / 2);
+  wallRebuild(t, b) ? level(t, b) : t.kind === 'depot' ? level(t, b) + 1 : Math.ceil((TOWERS[t.type].cost * (level(t, b) + 1)) / 2);
+
+/** The house's wall is torn down (every step lost): the next Walls buy builds it up again at its level, for that level's price. */
+export const wallTorn = (): boolean => S.depot.upgrades.walls > 0 && S.wall <= 0;
+const wallRebuild = (t: Upgradable, b: Branch): boolean => t.kind === 'depot' && b === 'walls' && wallTorn();
+
+/** Whether branch b is at its max level (a torn-down wall can still be rebuilt). */
+export const atMax = (t: Upgradable, b: Branch): boolean => level(t, b) >= BRANCH_MAX && !wallRebuild(t, b);
 
 export function canUpgrade(t: Upgradable, b: Branch): boolean {
-  return !t.job && level(t, b) < BRANCH_MAX && S.coins >= upgradeCost(t, b);
+  return !t.job && !atMax(t, b) && S.coins >= upgradeCost(t, b);
 }
 
 export function startUpgrade(t: Upgradable, b: Branch): boolean {
@@ -26,16 +33,15 @@ export function startUpgrade(t: Upgradable, b: Branch): boolean {
   S.coins -= cost;
   t.spent += cost;
   const d = upgradeTime(t.level);
-  t.job = { branch: b, left: d, duration: d };
+  t.job = { branch: b, left: d, duration: d, rebuild: wallRebuild(t, b) };
   emit('changed');
   return true;
 }
 
-/** Whether the house or its wall has damage to heal. */
-export const needsHeal = (): boolean => S.lives < S.maxLives || S.wall < S.wallMax;
-/** Each heal this run costs a coin more than the last (2, 3, 4…): leaks stay a real cost. */
+/** Each health upgrade this run costs a coin more than the last (2, 3, 4…): leaks stay a real cost. */
 export const healCost = (): number => HEAL_COST + S.heals;
-export const canHeal = (): boolean => S.phase === 'play' && needsHeal() && S.coins >= healCost();
+/** The house's health upgrade has no ceiling: it can always be bought, coins allowing. */
+export const canHeal = (): boolean => S.phase === 'play' && S.coins >= healCost();
 
 /** Repairing a tower: back to full health (never past it), a coin per REPAIR_PER_COIN missing. Free at full: not offered. */
 export const repairCost = (t: Tower): number => Math.ceil(Math.max(0, t.maxHp - t.hp) / REPAIR_PER_COIN);
@@ -58,8 +64,7 @@ export function healDepot(): boolean {
   if (!canHeal()) return false;
   S.coins -= healCost();
   S.heals++;
-  S.lives = Math.min(S.maxLives, Math.ceil(S.lives) + HEAL_LIVES);
-  S.wall = Math.min(S.wallMax, S.wall + WALL_REPAIR);
+  S.lives += HEALTH_UP; // no ceiling: past the start it is a stronger house, not a healed one
   S.effects.push({ kind: 'ring', x: 0, y: 0, r0: 0.4, r1: 1.3, color: PALETTE.goalReady, t: 0, life: 0.5 });
   emit('healed');
   emit('changed');
@@ -71,15 +76,19 @@ export function tickUpgrade(t: Upgradable, dt: number): void {
   if (!t.job) return;
   t.job.left -= dt;
   if (t.job.left > 0) return;
-  const b = t.job.branch;
+  const { branch: b, rebuild } = t.job;
   t.job = null;
-  (t.upgrades as Record<Branch, number>)[b]++;
-  t.level++;
   t.born = S.clock;
-  if (b === 'walls') {
-    // a stronger wall, rebuilt whole
-    S.wallMax += WALL_PER_LEVEL;
-    S.wall = S.wallMax;
+  if (rebuild) {
+    S.wall = S.wallMax; // the torn-down wall stands again, at the same level
+  } else {
+    (t.upgrades as Record<Branch, number>)[b]++;
+    t.level++;
+    if (b === 'walls') {
+      // a stronger wall, rebuilt whole
+      S.wallMax += WALL_PER_LEVEL;
+      S.wall = S.wallMax;
+    }
   }
   const color = t.kind === 'depot' ? PALETTE.ink : TOWERS[t.type].color;
   S.effects.push({ kind: 'ring', x: t.x, y: t.y, r0: 0.3, r1: 0.8, color, t: 0, life: 0.4 });

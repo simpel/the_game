@@ -106,7 +106,7 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 #pop .tag,.dropMenu .tag{position:absolute;left:calc(100% + 12px);top:0;height:100%;display:flex;align-items:center;white-space:nowrap;line-height:1;pointer-events:none;
   font-size:11px;font-weight:600;color:#7d746a;letter-spacing:.12em;text-transform:uppercase;
   text-shadow:0 0 2px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg),0 0 12px var(--bg)}
-#pop[data-side="left"] .tag{left:auto;right:calc(100% + 12px)}
+#pop .pb.tl .tag{left:auto;right:calc(100% + 12px)}
 
 /* time menu: a column of round buttons dropping from the time button */
 .dropMenu{position:fixed;display:flex;flex-direction:column;gap:8px;z-index:5}
@@ -127,4 +127,13 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
   font-size:11px;font-weight:600;color:#fff;background:#d9a531;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgba(60,50,40,.2)}
 .delta.wave{background:var(--ink)}
 .delta.spend{background:var(--muted)}
+/* the house's lives left after a hit: one step bigger, in the danger red */
+.delta.lives{min-width:28px;height:26px;padding:0 8px;border-radius:13px;font-size:15px;background:#e05a47}
 number-flow{font-variant-numeric:tabular-nums}
+/* Pending button: "Sending..." with dots that fill in turn; fixed-width dots so the label never shifts. */
+.pill.pending{opacity:.75;cursor:progress}
+.dots i{font-style:normal;display:inline-block;width:.32em;text-align:left;animation:dot 1.2s infinite both}
+.dots i:nth-child(2){animation-delay:.2s}
+.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,20%{opacity:0}40%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none}}

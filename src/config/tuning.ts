@@ -11,7 +11,7 @@ export const START_ROAD = 12;
 export const START_COINS = 8; // enough for four guns
 
 // Waves
-export const FIRST_BREAK = 10; // seconds before the first wave starts by itself
+export const FIRST_BREAK = 0; // seconds before the first wave: none, wave 1 starts once the starting road has drawn out
 export const WAVE_BREAK = 0; // seconds between waves: none, the next starts once new road has drawn out
 export const WAVE_BASE = 6; // wave n has WAVE_BASE + WAVE_GROWTH * n enemies (swarm followers on top)
 export const WAVE_GROWTH = 2;
@@ -25,7 +25,10 @@ export const BREATHER_HP = 0.8; // …and softer ones
 // Playing well pays: a wave with nothing reaching the house, and calling a wave before the break ends.
 export const CLEAN_BONUS = 2;
 export const EARLY_EVERY = 3; // sending a wave in a break promises +1 coin per this many seconds of break left…
-export const STACK_PREMIUM = 4; // …and sending it on top of a running wave promises this many; paid when the map is cleared
+// Stacking waves (sending one on top of a running wave) multiplies the pay of every wave on the map once all are
+// cleared: ×(1 + STACK_MULT per extra wave), at most STACK_CAP. Nothing is paid until then (lost if you fall).
+export const STACK_MULT = 0.25;
+export const STACK_CAP = 2;
 export const DEPOT_CLEAR = 3.5; // no building this close to the depot
 export const BUILD_REACH = 10; // towers go at most this many cells from the road (or a dug tunnel)
 export const TERRAIN_CLEAR = 6; // terrain keeps this far from the depot
@@ -40,9 +43,10 @@ export const ROAD_BORDER = (ROAD_WIDTH - ROAD_SURFACE) / 2; // one side's dark e
 // home base: a square house 1.5 road widths across
 /** Centre to the house's outer edge (half its width). */
 export const DEPOT_RADIUS = (2.2 * ROAD_WIDTH) / 2; // the house: room for four floors that step in clearly
-export const HEAL_LIVES = 3; // the house's heal gives back this many lives (never past the max)…
-export const HEAL_COST = 2; // …for this many coins (each heal after costs one more), and repairs WALL_REPAIR of the wall
-export const WALL_REPAIR = 3;
+export const LIVES = 100; // the house's health at the start; the floors show it (all standing at this or more)
+export const HIT_SCALE = 10; // an enemy's `damage` counts this many times at the house (it was 1 per life, out of 10)
+export const HEALTH_UP = 10; // the house's health upgrade adds this much, with no ceiling…
+export const HEAL_COST = 2; // …for this many coins (each one after costs one more)
 export const WALL_PER_LEVEL = 3; // wall steps each Walls level adds; every hit takes one
 export const WALL_LEAK = 0.25; // share of a hit the house still takes while the wall stands
 export const WALL_GAP = 0.85; // cells between the house and its wall (room for the wall's shadow); enemies stop at the wall

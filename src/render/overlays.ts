@@ -29,6 +29,19 @@ function rangeRing(x: number, y: number, R: number, color: string, alpha = 1): v
   ctx.globalAlpha = 1;
 }
 
+/**
+ * The picked item's range grows out from its centre as soon as it is picked, while the camera travels,
+ * on the always-running clock: the game is frozen while a menu is open.
+ */
+const GROW = 0.5;
+const grown = { who: null as unknown, at: 0 };
+function pickGrowth(): number {
+  const p = view.pick;
+  if (p !== grown.who) Object.assign(grown, { who: p, at: S.clock });
+  const k = Math.min(1, (S.clock - grown.at) / GROW);
+  return 1 - (1 - k) ** 3;
+}
+
 /** Per tower, the range as drawn (it eases to the real one, so a Reach upgrade grows visibly); render-only. */
 const reachSeen = new WeakMap<Tower, { reach: number; range: number; until: number }>();
 
@@ -66,9 +79,12 @@ export function drawRanges(): void {
       ctx.globalAlpha = 1;
     } else if (S.clock < s.until) rangeRing(t.x, t.y, s.range, color, Math.min(1, (s.until - S.clock) * 2));
   }
+  const g = pickGrowth();
   if (p?.kind === 'depot') {
-    if (S.depot.upgrades.guard) rangeRing(0, 0, depotStats().guardRange, PALETTE.ink);
-  } else if (p) rangeRing(p.x, p.y, reachSeen.get(p)?.range ?? towerStats(p).range, TOWERS[p.type].color);
+    const { fieldRange, guardRange } = depotStats();
+    if (S.depot.upgrades.field) rangeRing(0, 0, fieldRange * g, PALETTE.slow); // the slow zone, stronger while picked
+    if (S.depot.upgrades.guard) rangeRing(0, 0, guardRange * g, PALETTE.ink);
+  } else if (p) rangeRing(p.x, p.y, (reachSeen.get(p)?.range ?? towerStats(p).range) * g, TOWERS[p.type].color);
   else if (view.focus && S.clock < view.focus.until) {
     const t = view.focus.tower;
     rangeRing(t.x, t.y, towerStats(t).range, TOWERS[t.type].color, Math.min(1, (view.focus.until - S.clock) * 2));
