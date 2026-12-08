@@ -51,7 +51,7 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 /* body is centred when it fits and scrolls from the top when it doesn't */
 .ov-body{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
 .ov[hidden]{display:none}
-#board,#acct,#about{background:rgb(239,233,223)}
+#board,#acct,#stats,#about{background:rgb(239,233,223)}
 .back{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;z-index:1;border:none;background:var(--ink);color:#fff;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 20px 10px 12px;min-height:44px;cursor:pointer}
 .ov h2{margin:0 0 6px;font-weight:600;font-size:20px;letter-spacing:-.01em}
 /* gold, like every price badge: coins read as coins, the white wave clock beside it as time */
@@ -87,9 +87,12 @@ body.dev #bar{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 64px)}body.dev
 #msg{min-height:18px;font-size:14px;font-weight:500;color:var(--ink)}
 #code::placeholder{letter-spacing:normal}
 /* sits above the start/over overlay: solid, so their title doesn't smudge through, and text dark enough to read */
-#acct{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;--muted:#6b645b}
-#acct .sheet p{font-size:15px}
+#acct,#stats{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;--muted:#6b645b}
+#acct .sheet p,#stats .sheet p{font-size:15px}
 #acct .pill.ghost{font-weight:600}
+#statsNudge{display:flex;flex-direction:column;align-items:center;gap:10px}
+#statsNudge p{margin:0}
+#aEmailNow{margin:2px 0 0;font-weight:600}
 .tb{touch-action:none}
 /* the upgrade popover: a ring of round buttons round the picked tower or house; #pop is just its centre point */
 #pop{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}
@@ -160,7 +163,7 @@ number-flow{font-variant-numeric:tabular-nums}
 #you{display:flex;flex-direction:column;gap:18px;margin:18px 0 8px}
 #youBest{display:flex;flex-direction:column;align-items:center;gap:2px}
 #youRoad{font-size:56px;font-weight:600;letter-spacing:-.04em;line-height:1}
-#acct .lbl{color:var(--muted)}
+#acct .lbl,#stats .lbl{color:var(--muted)}
 #youMore{display:flex;flex-direction:column;gap:18px}
 #youTiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tile{background:var(--card);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;gap:2px;box-shadow:0 2px 10px rgba(60,50,40,.06)}

@@ -14,7 +14,7 @@ export function bindKeyboard(newGame: () => void): void {
     if (e.key === 'd') return toggleDev();
     if (e.key === 'f') return toggleFast();
     if (e.key === 'n') return void nextWave();
-    if ((e.key === ' ' || e.key === 'Enter') && Overlay.isOpen('start') && !Overlay.isOpen('acct')) return Overlay.close('start');
+    if ((e.key === ' ' || e.key === 'Enter') && Overlay.isOpen('start') && !Overlay.isOpen('acct') && !Overlay.isOpen('stats')) return Overlay.close('start');
     if ((e.key === ' ' || e.key === 'Enter') && S.phase === 'over') newGame();
   });
 }

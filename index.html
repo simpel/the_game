@@ -72,16 +72,13 @@
 <div id="bar"><div id="tray" style="display:flex;gap:12px"></div>
 </div>
 
-<div id="start" class="ov" data-modal hidden><div id="title">Road</div><span class="lbl">hold the road · best <span id="startBest">0</span></span><button class="pill" id="playBtn">Play</button><button class="pill" id="scoresBtn" hidden>Leaderboard</button><button class="pill" id="startAcct" hidden><span id="startAcctLabel">Sign in</span></button><button class="pill ghost" id="aboutBtn">About</button></div>
+<div id="start" class="ov" data-modal hidden><div id="title">Road</div><span class="lbl">hold the road · best <span id="startBest">0</span></span><button class="pill" id="playBtn">Play</button><button class="pill" id="scoresBtn" hidden>Leaderboard</button><button class="pill" id="statsBtn" hidden>Stats</button><button class="pill" id="startAcct" hidden><span id="startAcctLabel">Sign in</span></button><button class="pill ghost" id="aboutBtn">About</button></div>
 <div id="leave" class="ov" data-modal hidden><span class="lbl">leave game?</span><p class="msg">This run will be lost.</p><button class="pill" id="leaveYes">Leave</button><button class="pill ghost" id="leaveNo">Stay</button></div>
 <div id="over" class="ov" data-modal hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><button class="pill" id="again">Again</button></div>
 <div id="board" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">Leaderboard</span><ol id="lb"></ol></div>
 <div id="about" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">About</span><div id="aboutName">Road</div><p class="msg">Made with ❤️ by Joel Sandén in Falkenberg, Sweden.</p></div>
-<div id="acct" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><div class="sheet">
-  <div id="aName" hidden>
-    <span class="lbl">your name on the board</span>
-    <input id="nameIn" class="in" maxlength="24" autocomplete="nickname" style="margin-top:8px">
-  </div>
+<div id="stats" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><div class="sheet">
+  <span class="lbl" id="statsWho"></span>
   <div id="you">
     <div id="youBest"><span id="youRoad"></span><span class="lbl">best road <span id="youRank"></span></span></div>
     <div id="youMore" hidden>
@@ -90,12 +87,22 @@
       <p id="youTip" class="lbl"></p>
     </div>
   </div>
+  <div id="statsNudge" hidden><p>These runs are only on this device.</p><button class="pill" id="statsSignIn">Sign in to save them</button></div>
+</div></div>
+<div id="acct" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><div class="sheet">
+  <div id="aIn" hidden>
+    <h2>Profile</h2>
+    <span class="lbl">signed in as</span>
+    <p id="aEmailNow"></p>
+    <span class="lbl" style="margin-top:14px;display:block">your name on the board</span>
+    <input id="nameIn" class="in" maxlength="24" autocomplete="nickname" style="margin-top:8px">
+    <button class="pill ghost" id="outBtn" style="margin-top:18px">Sign out</button>
+  </div>
   <div id="aOut">
-    <h2>Save your road</h2><p style="margin-bottom:14px">Your runs are kept on this device. Sign in by email to keep them on an account.</p>
+    <h2>Sign in</h2><p style="margin-bottom:14px">You are playing as a guest: runs stay on this device. Sign in by email to keep them on an account and reach the leaderboard.</p>
     <div id="aEmail" class="sheet" style="width:100%"><input id="email" class="in" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"><button class="pill" id="sendBtn">Send</button></div>
     <div id="aCode" class="sheet" style="width:100%" hidden><input id="code" class="in" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="code from email" style="letter-spacing:.3em"><button class="pill" id="verifyBtn">Verify</button><button class="pill ghost" id="backBtn">Use another email</button></div>
   </div>
-  <button class="pill ghost" id="outBtn" hidden>Sign out</button>
   <div id="msg"></div>
 </div></div>
 

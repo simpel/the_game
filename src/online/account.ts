@@ -1,23 +1,37 @@
-// The account sheet (sign in by email link / code, display name), opened from the start scene.
+// Two sheets off the start scene: Stats (everyone: this device's runs, or the account's) and the account sheet
+// (guests sign in by email link / code; signed-in players see their profile: email, display name, sign out).
 import { $, pending } from '../ui/dom';
 import { Overlay } from '../ui/overlay';
 import { openBoard, showBoard } from './board';
 import { OTP_CODE, online, onUserChange } from './client';
 import { renderYou } from './you';
 
+const who = (): string => online.profile?.display_name || online.user?.email?.split('@')[0] || 'Player';
+
 const msg = (t = ''): void => void ($('msg').textContent = t);
-/** The start scene's profile button. */
+/** The start scene's account button says who is playing: "Sign in" for a guest, the player's name once signed in. */
 export function renderAccountButton(): void {
-  $('startAcctLabel').textContent = 'Profile'; // guests have a history here too; signing in is on the sheet
+  $('startAcct').hidden = !online.sb;
+  $('startAcctLabel').textContent = online.user ? who() : 'Sign in';
+}
+
+function renderStats(): void {
+  $('statsWho').textContent = online.user ? `signed in as ${who()}` : 'guest · this device';
+  $('statsNudge').hidden = !!online.user || !online.sb;
+  void renderYou();
 }
 
 function renderAccount(): void {
   const { user, profile } = online;
   $('aOut').hidden = !!user || !online.sb;
-  $('aName').hidden = !user;
-  $('outBtn').hidden = !user;
+  $('aIn').hidden = !user;
+  if (user) $('aEmailNow').textContent = user.email ?? '';
   if (user && profile) $('nameIn').value = profile.display_name;
-  void renderYou();
+}
+
+function openStats(): void {
+  renderStats();
+  Overlay.open('stats');
 }
 
 function openAccount(): void {
@@ -66,7 +80,12 @@ async function saveName(): Promise<void> {
 }
 
 export function bindAccount(): void {
-  $('startAcct').hidden = false;
+  $('statsBtn').hidden = false;
+  $('statsBtn').onclick = openStats;
+  $('statsSignIn').onclick = () => {
+    Overlay.close('stats');
+    openAccount();
+  };
   $('startAcct').onclick = openAccount;
   renderAccountButton();
   $('scoresBtn').hidden = !online.sb;
@@ -81,12 +100,14 @@ export function bindAccount(): void {
   $('outBtn').onclick = async () => {
     await pending($('outBtn'), 'Signing out', () => online.sb!.auth.signOut());
     msg();
+    Overlay.close('acct'); // back to the menu, where the button reads "Sign in" again
   };
   $('nameIn').addEventListener('change', saveName);
   $('nameIn').addEventListener('keydown', (e: KeyboardEvent) => e.key === 'Enter' && (e.target as HTMLElement).blur());
   onUserChange(() => {
     renderAccount();
     renderAccountButton();
+    if (Overlay.isOpen('stats')) renderStats();
     if (Overlay.isOpen('board')) showBoard();
   });
 }

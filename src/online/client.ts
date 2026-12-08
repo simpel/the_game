@@ -28,7 +28,11 @@ export const onUserChange = (fn: () => void): void => void listeners.push(fn);
 
 export function initOnline(): boolean {
   try {
-    online.sb = createClient(SB_URL, SB_KEY);
+    // Stay signed in: the session (a refresh token that never expires, swapped for a fresh one before each
+    // access token runs out) lives in localStorage; the magic-link redirect is read from the URL.
+    online.sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    // Ask the browser not to evict that storage when it is short on space or the site goes unused (Safari, Firefox).
+    void navigator.storage?.persist?.().catch(() => {});
   } catch {
     return false; // e.g. storage blocked in a sandboxed preview: play offline
   }
