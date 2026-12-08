@@ -2,7 +2,7 @@ import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Enemy } from '../core/types';
 import { shards } from '../sim/effects';
-import { DEPOT_RADIUS, HIT_SCALE, WALL_GAP, WALL_HIT, WALL_LEAK } from '../config/tuning';
+import { DEPOT_RADIUS, HIT_SCALE, WALL_GAP, WALL_LEAK } from '../config/tuning';
 import { poundGate } from '../towers/gate';
 import { ENEMIES } from './index';
 import { advance, placeOnPath } from './movement';
@@ -53,7 +53,7 @@ function reachDepot(e: Enemy): void {
   S.leaked = true;
   const dmg = ENEMIES[e.type].damage * HIT_SCALE * share;
   const walled = S.wall > 0;
-  const wallLost = ENEMIES[e.type].damage * WALL_HIT * share;
+  const wallLost = share; // one step per hit, whatever hit it, × what is left of it
   if (walled) {
     // the wall takes the hit and sinks; the house behind it takes a little, and doesn't shake
     S.wall = Math.max(0, S.wall - wallLost);
