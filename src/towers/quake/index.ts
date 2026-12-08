@@ -4,6 +4,7 @@ import { hurt } from '../../enemies/damage';
 import { collapseTunnelsNear } from '../../enemies/digger/tunnels';
 import { expendTower } from '../placement';
 import type { TowerDef } from '../types';
+import { hypot } from '../../core/dmath';
 
 /**
  * Quake: a bomb, not a tower. Dropped from the tray, it ticks for `QUAKE_FUSE` s, then blasts once and is gone
@@ -30,7 +31,7 @@ export const quake: TowerDef = {
     if (t.fuse > 0) return;
     collapseTunnelsNear(t.x, t.y, stats.range);
     for (const e of S.enemies)
-      if (e.type === 'digger' && e.hp > 0 && Math.hypot(e.x - t.x, e.y - t.y) < stats.range) hurt(e, stats.damage);
+      if (e.type === 'digger' && e.hp > 0 && hypot(e.x - t.x, e.y - t.y) < stats.range) hurt(e, stats.damage);
     t.cooldown = t.cooldownMax = 1; // counts as having fired (blast sound)
     S.effects.push({ kind: 'ring', x: t.x, y: t.y, r0: 0.3, r1: stats.range, color: this.color, t: 0, life: 0.6 });
     expendTower(t);

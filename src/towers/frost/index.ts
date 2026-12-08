@@ -1,6 +1,7 @@
 import { S } from '../../core/state';
 import { hurt } from '../../enemies/damage';
 import type { TowerDef } from '../types';
+import { hypot } from '../../core/dmath';
 
 /** Frost: pulses, chilling and slowing everything in range. */
 export const frost: TowerDef = {
@@ -20,7 +21,7 @@ export const frost: TowerDef = {
     if (t.cooldown > 0) return;
     let hit = false;
     for (const e of S.enemies)
-      if (e.hp > 0 && Math.hypot(e.x - t.x, e.y - t.y) < stats.range) {
+      if (e.hp > 0 && hypot(e.x - t.x, e.y - t.y) < stats.range) {
         e.slow = stats.slow;
         hurt(e, stats.damage);
         hit = true;

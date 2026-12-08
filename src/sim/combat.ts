@@ -6,7 +6,9 @@ import { hurt } from '../enemies/damage';
 import { TOWERS } from '../towers/index';
 import { depotStats, towerStats } from '../towers/stats';
 import { tickUpgrade } from '../towers/upgrades';
+import { gunTop } from '../world/house';
 import { ring, spark } from './effects';
+import { atan2, cos, hypot, sin } from '../core/dmath';
 
 /** The depot's slow field and guard gun. */
 function tickDepot(dt: number): void {
@@ -15,19 +17,20 @@ function tickDepot(dt: number): void {
   d.cooldown = Math.max(0, d.cooldown - dt);
   d.kick = Math.max(0, d.kick - dt * 7);
   if (d.upgrades.field)
-    for (const e of S.enemies) if (e.hp > 0 && Math.hypot(e.x, e.y) < st.fieldRange) e.slow = Math.max(e.slow, 0.15);
+    for (const e of S.enemies) if (e.hp > 0 && hypot(e.x, e.y) < st.fieldRange) e.slow = Math.max(e.slow, 0.15);
   if (d.upgrades.guard && d.cooldown <= 0) {
     let target: Enemy | null = null;
     for (const e of S.enemies)
-      if (e.hp > 0 && Math.hypot(e.x, e.y) < st.guardRange && (!target || e.remaining < target.remaining)) target = e;
+      if (e.hp > 0 && hypot(e.x, e.y) < st.guardRange && (!target || e.remaining < target.remaining)) target = e;
     if (target) {
       d.cooldown = 1 / st.guardRate;
       emit('fire', 'guard');
-      const a = Math.atan2(target.y - d.gun.y, target.x - d.gun.x);
+      const gun = gunTop(d.upgrades.guard); // from the plan, not the drawing: a replay fires from the same spot
+      const a = atan2(target.y - gun.y, target.x - gun.x);
       d.angle = a;
       d.kick = 1;
       S.bullets.push({
-        x: d.gun.x + Math.cos(a) * st.guardBarrel, y: d.gun.y + Math.sin(a) * st.guardBarrel, px: 0, py: 0, speed: 16, color: PALETTE.ink, done: false,
+        x: gun.x + cos(a) * st.guardBarrel, y: gun.y + sin(a) * st.guardBarrel, px: 0, py: 0, speed: 16, color: PALETTE.ink, done: false,
         target, damage: st.guardDamage,
       });
     }
@@ -58,7 +61,7 @@ function tickShells(dt: number): void {
     s.t += dt;
     if (s.t < s.duration || s.done) continue;
     s.done = true;
-    for (const e of S.enemies) if (e.hp > 0 && Math.hypot(e.x - s.x1, e.y - s.y1) < s.area) hurt(e, s.damage);
+    for (const e of S.enemies) if (e.hp > 0 && hypot(e.x - s.x1, e.y - s.y1) < s.area) hurt(e, s.damage);
     ring(s.x1, s.y1, 0.15, s.area, s.color, 0.35);
     emit('impact');
   }
@@ -71,7 +74,7 @@ function tickBullets(dt: number): void {
     const ty = b.target.y;
     const dx = tx - b.x;
     const dy = ty - b.y;
-    const d = Math.hypot(dx, dy);
+    const d = hypot(dx, dy);
     const step = b.speed * dt;
     b.px = b.x;
     b.py = b.y;

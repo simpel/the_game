@@ -4,7 +4,8 @@
 import { FIRST_BREAK, WAVE_BREAK } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
-import { enemiesLeft, sendPremium, sendWave } from '../sim/waves';
+import { nextWave } from '../sim/log';
+import { enemiesLeft, sendPremium } from '../sim/waves';
 import { $ } from './dom';
 import { FAST_ICON, NEXT_ICON, PAUSE_ICON, PLAY_ICON } from './icons';
 import { setCount } from './counter';
@@ -70,7 +71,7 @@ export function bindTimeMenu(): void {
   for (const b of menu().querySelectorAll<HTMLButtonElement>('button'))
     b.onclick = () => {
       const t = b.dataset.t as Mode | 'next';
-      if (t === 'next') sendWave();
+      if (t === 'next') nextWave();
       else setMode(t);
       closeMenu('timeMenu');
     };

@@ -1,8 +1,8 @@
 // The app shell: new game, game over, the frame loop, and the dev console handle.
 import { ChevronLeft, createIcons } from 'lucide';
-import { START_ROAD } from '../config/tuning';
+import { STEP } from '../config/tuning';
 import { emit, on } from '../core/events';
-import { resetState, roadLength, S } from '../core/state';
+import { roadLength, S } from '../core/state';
 import { record } from '../core/storage';
 import { clamp } from '../core/util';
 import { planDig, threatMap } from '../enemies/digger/tunnels';
@@ -16,10 +16,11 @@ import { bindAccount } from '../online/account';
 import { initOnline, submitRun } from '../online/client';
 import { cam, fitCamera, tickCamera, toScreen } from '../render/camera';
 import { draw } from '../render/draw';
-import { planWave, sendWave, startWave } from '../sim/waves';
-import { step, tickAlways } from '../sim/update';
-import { placeTower } from '../towers/placement';
-import { startUpgrade } from '../towers/upgrades';
+import { newRun, simStep } from '../sim/run';
+import * as act from '../sim/log';
+import { planWave, startWave } from '../sim/waves';
+import { tickAlways } from '../sim/update';
+import { SIM_VERSION } from '../sim/version';
 import { $ } from '../ui/dom';
 import { tickHud } from '../ui/hud';
 import { resetCounts } from '../ui/motion';
@@ -30,14 +31,9 @@ import { closeMenus } from '../ui/dropMenu';
 import { bindSettingsMenu } from '../ui/settingsMenu';
 import { bindTimeMenu } from '../ui/timeMenu';
 import { view } from '../ui/view';
-import { refreshBuildSpots } from '../world/buildSpots';
-import { growRoad } from '../world/road';
 
 export function newGame(): void {
-  resetState();
-  growRoad(START_ROAD);
-  refreshBuildSpots();
-  S.next = planWave(1);
+  newRun();
   Object.assign(view, { pick: null, drag: null, edit: false, focus: null });
   closePopover();
   closeMenus();
@@ -48,19 +44,24 @@ export function newGame(): void {
   emit('changed');
 }
 
+let shown: object | null = null;
 function gameOver(): void {
-  if (S.phase === 'over') return;
-  S.phase = 'over';
+  if (shown === S) return;
+  shown = S;
+  if (S.phase !== 'over') {
+    // the dev handle ends a run by hand; the sim sets these itself when the house falls
+    S.phase = 'over';
+    S.stats.secs = Math.round(S.time);
+  }
   closePopover();
   closeMenus();
   record.submit(roadLength());
-  S.stats.secs = Math.round(S.time);
   $('big').textContent = roadLength();
   $('overBest').textContent = `your best ${record.best}`;
   Overlay.open('over');
   emit('changed');
   // dev-assisted runs are not posted
-  if (!S.devUsed) void submitRun(roadLength(), S.wave, S.stats);
+  if (!S.devUsed) void submitRun(roadLength(), S.wave, S.stats, { seed: S.seed, sim: SIM_VERSION, ticks: S.tick, log: S.log });
 }
 
 /** The simulation holds still while the player is choosing, dragging or reading. */
@@ -69,7 +70,7 @@ const frozen = (): boolean =>
 
 let last = performance.now();
 function frame(now: number): void {
-  const dt = clamp((now - last) / 1000, 0, 0.05);
+  const dt = clamp((now - last) / 1000, 0, 0.25);
   last = now;
   update(dt);
   draw();
@@ -77,13 +78,22 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-/** One frame of everything but drawing (scripted tests call this directly). */
+/**
+ * One frame of everything but drawing (scripted tests call this directly). The game itself moves in fixed
+ * steps (`STEP`), as many as the frame's time holds, so every device and the verifier play the same steps;
+ * fast forward runs twice as many.
+ */
+let owed = 0;
 function update(dt: number): void {
   tickCamera(dt);
   tickAlways(dt);
   tickHud();
-  // fast forward runs the simulation twice per frame, so each step stays small and stable
-  if (!frozen() || S.phase === 'over') for (let i = 0; i < S.speed; i++) step(dt);
+  if (frozen() && S.phase !== 'over') return void (owed = 0);
+  owed = Math.min(owed + dt, 0.25); // a long stall (tab in the background) doesn't fast-forward the game
+  while (owed >= STEP) {
+    owed -= STEP;
+    for (let i = 0; i < S.speed; i++) simStep();
+  }
 }
 
 export function start(): void {
@@ -132,10 +142,13 @@ export function start(): void {
       spawn: spawnAtEntry,
       spawnEnemy,
       baseHp,
-      place: placeTower,
-      startUpgrade,
+      // logged like the player's own, so a scripted run still replays
+      place: act.place,
+      startUpgrade: act.upgrade,
+      act,
       startWave,
-      sendWave,
+      sendWave: act.nextWave,
+      simStep,
       planWave,
       update,
       enterEdit,

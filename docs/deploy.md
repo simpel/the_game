@@ -27,5 +27,7 @@ Until `DEPLOY_HOST` is set in the `production` environment, the deploy job skips
    - Variable: `WEB_ORIGIN` = `https://road.joelsanden.se` (no trailing slash).
 5. **Supabase**: Authentication → URL Configuration → add `https://road.joelsanden.se/` (and `https://road.joelsanden.se/**`) to Redirect URLs. Magic links use `location.origin + location.pathname`; without it sign-in links fail.
    - Migrations: secret `SUPABASE_ACCESS_TOKEN` (Supabase → Account → Access Tokens) on `production`; `SUPABASE_DB_PASSWORD` only if the CLI asks for it. Without the token the `migrate` job skips with a warning. The project ref is in `ci.yml` and `supabase/config.toml`.
+   - Verifier: in Coolify, set `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API keys, the secret / service-role key) on the Road resource. It only goes to the `verifier` container. Without it the verifier idles, runs stay `pending` and nothing reaches the board; nothing is lost, they are verified once it is set. Check it with the container's log (`verifier up, rules …`, then a line per run).
+   - Rollback: both images (`ghcr.io/simpel/the_game` and `…/the_game/verifier`) exist only for SHAs from after the verifier was added; roll back no further than that.
    - First run: the history table is empty, so every migration in `supabase/migrations/` is replayed once; they are idempotent. To avoid that, mark the ones already applied: `supabase migration repair --status applied <timestamp> --linked`.
 6. **Verify**: push to `main` and watch CI's `deploy` job go green.

@@ -2,21 +2,22 @@
 
 ## Layers
 
-Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemies` or `sim` touches the DOM.
+Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemies` or `sim` touches the DOM, `window` or `location` at runtime: the verifier runs them in Node.
 
 | Folder | Holds |
 |---|---|
-| `core/` | `state.ts` (the one state object `S`, `resetState`), `types.ts`, `events.ts` (sim → UI), `storage.ts`, `history.ts` (every finished run, on-device), `util.ts` |
+| `core/` | `state.ts` (the one state object `S`, `resetState`), `types.ts`, `events.ts` (sim → UI), `storage.ts`, `history.ts` (every finished run, on-device), `dmath.ts` (engine-exact math for the rules), `util.ts` |
 | `config/` | `palette.ts` (colours), `tuning.ts` (every gameplay/feel number) |
 | `geometry/` | pure polyline helpers |
-| `world/` | `road.ts` (growth, positions), `terrain.ts` (lakes, mountains, grass), `buildSpots.ts` |
+| `world/` | `road.ts` (growth, positions), `terrain.ts` (lakes, mountains, grass), `buildSpots.ts`, `house.ts` (the house plan, seeded; the gun's spot) |
 | `towers/` | registry `index.ts`, one folder per type exporting a `TowerDef`; `stats`, `placement`, `upgrades`, `branches`, `targeting` |
 | `enemies/` | registry `index.ts`, one folder per type exporting an `EnemyDef`; `spawn`, `movement`, `lifecycle`, `damage`; diggers' tunnels in `digger/tunnels.ts` |
-| `sim/` | `update.ts` (`step`, `tickAlways`), `waves.ts` (break → wave), `progression.ts` (wave reward), `combat.ts`, `effects.ts` |
+| `sim/` | `run.ts` (`newRun`, `simStep`), `log.ts` (player actions, logged), `update.ts` (`step`, `tickAlways`), `waves.ts` (break → wave), `progression.ts` (wave reward), `combat.ts`, `effects.ts`, `version.ts` (rules hash) |
 | `render/` | `canvas`, `camera`, `draw.ts` (frame order), one file per thing drawn |
 | `ui/` | DOM: `hud` (refreshes on `changed`), `popover`, `tray`, `overlay`, `dropMenu` (HUD menus), `timeMenu`, `settingsMenu` (cog: sound, fit map), `devMenu`, `view.ts` (pick, drag, edit mode) |
 | `input/` | `pointer` (canvas gestures), `drag` (towers), `modes` (overview ⇄ edit), `keyboard` |
 | `online/` | Supabase client, account sheet, leaderboard |
+| `server/` | Node only: `replay.ts` (replays a run from seed + log), `worker.ts` (the verifier service), `check.ts` (CLI) |
 | `audio/` | synthesized sound (Web Audio, no files): `engine.ts` (context, limiter, mute, throttle), `sounds.ts` (one recipe per moment), `index.ts` (event → sound) |
 | `app/game.ts` | `newGame`, game over, frame loop, `window.game` dev handle |
 
@@ -34,15 +35,20 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 
 - `S` is reassigned by `resetState()`; import it, never copy it.
 - The sim emits `changed`, `banner`, `depotHit`, `gameOver`, plus sound moments (`fire`, `kill`, `impact`, `placed`, `goal`, `dug`, …) in `core/events.ts`; the UI and audio listen. A tower counts as having fired when `act` raised its cooldown, so new tower types get a `fire` event for free (give them a recipe in `audio/sounds.ts` `fireSounds`).
-- `app/game.ts` freezes `step` while the account sheet or popover is open, a tower is dragged, or paused. `tickAlways` (road drawing out, effects) still runs.
-- Two clocks: `S.time` stops with the simulation; `S.clock` always runs. Build feedback that must play while paused (tower pop-ins, the range ring after placing) uses `S.clock`.
+- Deterministic: the game moves only in fixed steps (`simStep`, `STEP` = 1/60 s, counted in `S.tick`); `app/game.ts` runs as many as each frame's time holds (twice as many in fast mode). Nothing the sim reads may come from rendering, frame timing or `Math.random` (cosmetic effects only): the verifier replays the run from `S.seed` and `S.log` and must land on the same road. New road drawing out (`S.drawnLength`) is part of `step`, since it gates the next wave.
+- Player actions go through `sim/log.ts` (`place`, `move`, `sell`, `upgrade`, `repair`, `sonic`, `nextWave`): each applies the action with the game's checks and logs `[tick, code, …]` (towers named by their cell, the house by (0, 0)). UI code never calls `placeTower`, `startUpgrade` etc. directly, or the run won't replay. Pause and speed aren't logged: they don't change the steps.
+- Rules code uses `core/dmath.ts` (`sin`, `cos`, `atan2`, `hypot`, `ipow`) instead of `Math.sin`, `cos`, `atan2`, `hypot`, `pow` or `**`: those may differ in the last bit between engines (an iPhone run is replayed in Node). `+ - * /`, `Math.sqrt`, `floor`, `round`, `min`, `max`, `abs` are exact everywhere. Drawing code (`drawOver`, `render/`) and cosmetic effects can use Math.*.
+- The house gun fires from `gunTop` (world/house.ts: the seeded plan and the floors standing at the current lives), not from where it's drawn.
+- The run ends inside the step that takes the last life (`S.phase = 'over'` in `enemies/lifecycle.ts`), then `gameOver` is emitted.
+- `app/game.ts` freezes the steps while the account sheet or popover is open, a tower is dragged, or paused. `tickAlways` (effects, `S.clock`) still runs.
+- Two clocks: `S.time` stops with the simulation; `S.clock` always runs. Build feedback that must play while paused (tower pop-ins, the range ring after placing) uses `S.clock`; nothing in the rules may.
 
 ## Waves and coins
 
 Design goal: fair, never boring, and good decisions visibly pay (see `docs/balance-levers.md`).
 
 - Runs are seeded (`core/rng.ts`): `S.seed` (or `?seed=` in the URL) drives terrain, `S.rng.road` (road growth) and `S.rng.waves` (wave rolls, spawn gaps). Cosmetic randomness stays `Math.random`.
-- `S.waveState` is `'break'` or `'wave'`. Only the first break has a countdown (`FIRST_BREAK`, to place the first towers); after that `WAVE_BREAK` is 0, so the next wave starts as soon as the new road has drawn out. Banners queue (`BANNER_GAP` in `ui/hud.ts`) so the cleared banner isn't cut off by the next wave's.
+- `S.waveState` is `'break'` or `'wave'`. The starting road is drawn from the start. Only the first break has a countdown (`FIRST_BREAK`, to place the first towers); after that `WAVE_BREAK` is 0, so the next wave starts as soon as the new road has drawn out. Banners queue (`BANNER_GAP` in `ui/hud.ts`) so the cleared banner isn't cut off by the next wave's.
 - Waves are rolled ahead: `planWave(n)` → `S.next`, at the wave's own tier (n − 1). Launching a wave appends its enemies to `S.plan` (`PlanEntry`: type, wave, HP factor); `spawnNext` takes from `S.queue` (swarm followers) first, then `S.plan`, and sets `S.spawnTier`/`S.waveHp` from the entry, so a wave sent early still spawns at its own strength.
 - The curve is a sawtooth: base size `WAVE_BASE + WAVE_GROWTH·n`; every `RUSH_EVERY`th wave a rush (bigger, mostly one known type), a boss every `BOSS_EVERY`th, and a breather after either (fewer, softer: `S.waveHp`). Newcomers open their wave.
 - `S.tier` = waves cleared: it sets `difficulty()` and which types join (`intro.tier`).
@@ -66,7 +72,7 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 - House upgrades build themselves up instead of a progress bar (`building(b)` = job progress, `stage()` splits it into steps): walls rise course by course to the next level, battlements last; the gun is raised base → head → barrel (a later level pulls the barrel in, swells the head, runs it out again); the slow zone just grows to its next size. The slow zone is a fill, no border.
 - The gun has its own spot in each house plan (`SHAPES[].gun`, on the ground floor's roof, well in from the edges); the house is turned so that spot faces the road, and the upper floors shrink if they'd stand over it on screen (`gunFits`).
 - The gun is built like a tower (`drawGun`): a dark stack of round floors, one per level and a bit wider each level, with a light eye turned to its target, on a flat light pad. Shots start at its edge (`guardBarrel`).
-- The house has four floors (`look.floors`) and tears down as lives drop (`render/depot.ts` `standing`): each floor breaks in three steps, top floor first, twelve steps in all; the ground floor keeps its last third. Render-only; the health upgrade builds it back (all standing at `LIVES` or more).
+- The house has four floors (`look.floors`) and tears down as lives drop (`floorsStanding` in world/house.ts; `render/depot.ts` eases toward it): each floor breaks in three steps, top floor first, twelve steps in all; the ground floor keeps its last third. The health upgrade builds it back (all standing at `LIVES` or more). The plan is picked from the run's seed, so a replay has the same house and the same gun spot.
 
 ## Road
 
@@ -108,7 +114,10 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 
 - Every finished run (not dev-assisted) goes into `core/history.ts` (localStorage `runHistory`, newest first, 500 kept) before anything else, with an id made on the device; guests keep a history and offline play loses nothing. Read fresh on every call, so tabs don't clobber each other. `record.best` is the device's best road (start and game-over screens).
 - A run has no `sync` until it is posted; `flushRuns` (`online/client.ts`) upserts all pending runs to the signed-in account (on sign-in or session restore, after each run, and on the browser's `online` event) and stamps them with the user id, so another account on the same device never inherits them. The upsert ignores duplicates on `(user_id, client_id)`, so a retry after a lost reply is harmless.
-- The profile sheet (`online/you.ts`): guests see the runs not on any account (and their best); signed-in players see the account's runs plus any still pending.
+- Each run carries its replay (`seed`, `sim` = `SIM_VERSION`, `ticks`, `log`), dropped from the device once posted. The server never trusts the claimed road: the verifier (`server/worker.ts`, a container beside the web one, service-role key) takes `verify = 'pending'` runs, replays them (`server/replay.ts`) and sets `verify` (`ok`, `mismatch`, `invalid`, `version`, `nolog`). Only `ok` runs raise `profiles.best_road` (the `road_on_run` trigger), so only they reach the board; the rest stay in the player's history. Clients can't write `verify` (column grants).
+- `SIM_VERSION` is a hash of the sim folders' source (`tools/simVersion.ts`, baked in by Vite): a run is only replayed by a verifier with the same rules, so any rules change makes runs played on the old client `version` (off the board). Both images come from one commit, so the served game and the verifier always match.
+- Debug a verdict: save the row's `seed, sim, ticks, log, road, wave` as JSON and run `pnpm build && pnpm verify-run run.json`.
+- The profile sheet (`online/you.ts`): guests see the runs not on any account (and their best); signed-in players see the account's runs plus any still pending, each bar's tip saying whether it is on the board.
 - Schema changes are additive: CI applies `supabase/migrations/` before the deploy, and the running client must keep working against the new schema.
 
 ## Screens

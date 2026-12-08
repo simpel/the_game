@@ -2,8 +2,17 @@
 // on an account. A run carries the id of the account it was synced to, so another account signing in on
 // the same device never inherits it, and a guest never sees an account's runs after it signs out.
 // Read from storage on every call (no cache), so two open tabs don't overwrite each other's runs.
+import type { Action } from '../sim/log';
 import type { RunStats } from './state';
 import { store } from './storage';
+
+/** A run's seed, rules version, steps played and every action: replayed by the verifier. */
+export interface Replay {
+  seed: number;
+  sim: string;
+  ticks: number;
+  log: Action[];
+}
 
 export interface LocalRun {
   /** Made on this device; the run's identity on the server too (unique per account). */
@@ -13,6 +22,8 @@ export interface LocalRun {
   /** When it was played (ISO), kept as the run's created_at. */
   at: string;
   stats?: RunStats;
+  /** What the verifier needs to replay it (absent on runs from before it). */
+  replay?: Replay;
   /** The account it has been posted to; absent while it is only on this device. */
   sync?: string;
 }
@@ -74,7 +85,11 @@ export const history = {
   markSynced(ids: string[], userId: string): void {
     const done = new Set(ids);
     const runs = load();
-    for (const r of runs) if (done.has(r.id)) r.sync = userId;
+    for (const r of runs)
+      if (done.has(r.id)) {
+        r.sync = userId;
+        delete r.replay; // the server has it; logs are the bulk of what's stored here
+      }
     save(runs);
   },
 };

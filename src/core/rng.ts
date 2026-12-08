@@ -15,7 +15,7 @@ export function mulberry32(seed: number): () => number {
 
 /** The run's seed: `?seed=` in the URL replays a run, otherwise a fresh one. */
 export function pickSeed(): number {
-  const fromUrl = Number(new URLSearchParams(location.search).get('seed'));
+  const fromUrl = typeof location === 'undefined' ? 0 : Number(new URLSearchParams(location.search).get('seed'));
   return Number.isInteger(fromUrl) && fromUrl > 0 ? fromUrl : 1 + ((Math.random() * 999_999) | 0);
 }
 

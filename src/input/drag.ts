@@ -6,7 +6,8 @@ import type { Tower, TowerType } from '../core/types';
 import { key } from '../core/util';
 import { toWorld } from '../render/camera';
 import { TOWERS } from '../towers';
-import { canAfford, moveTower, placeTower } from '../towers/placement';
+import * as act from '../sim/log';
+import { canAfford } from '../towers/placement';
 import { $ } from '../ui/dom';
 import * as motion from '../ui/motion';
 import { closePopover } from '../ui/popover';
@@ -76,7 +77,7 @@ function onEnd(e: PointerEvent, cancel: boolean): void {
   view.drag = null;
   if (d.from) {
     S.buildSpots.delete(key(d.from.x, d.from.y));
-    if (!cancel && d.cell && (d.cell.x !== d.from.x || d.cell.y !== d.from.y) && moveTower(d.from, d.cell.x, d.cell.y))
+    if (!cancel && d.cell && (d.cell.x !== d.from.x || d.cell.y !== d.from.y) && act.move(d.from, d.cell.x, d.cell.y))
       view.focus = { tower: d.from, until: S.clock + 1.4 };
     emit('changed');
     return;
@@ -89,7 +90,7 @@ function onEnd(e: PointerEvent, cancel: boolean): void {
     return;
   }
   if (!cancel && d.cell) {
-    const t = placeTower(d.cell.x, d.cell.y, d.type);
+    const t = act.place(d.cell.x, d.cell.y, d.type);
     if (t) view.focus = { tower: t, until: S.clock + 1.4 };
   }
   emit('changed');

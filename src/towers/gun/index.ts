@@ -1,6 +1,7 @@
 import { S } from '../../core/state';
 import { aimAndFire } from '../targeting';
 import type { TowerDef } from '../types';
+import { cos, sin } from '../../core/dmath';
 
 /** Dot: quick single shots. */
 export const gun: TowerDef = {
@@ -18,7 +19,7 @@ export const gun: TowerDef = {
   act(t, stats, dt) {
     aimAndFire(t, stats, dt, (target) => {
       S.bullets.push({
-        x: t.x + Math.cos(t.angle) * 0.35, y: t.y + Math.sin(t.angle) * 0.35, px: t.x, py: t.y,
+        x: t.x + cos(t.angle) * 0.35, y: t.y + sin(t.angle) * 0.35, px: t.x, py: t.y,
         speed: 16, color: this.color, done: false, target, damage: stats.damage,
       });
     });

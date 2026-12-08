@@ -77,10 +77,19 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          target: web
           platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+      # the run verifier, from the same build: it replays runs with this commit's rules
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: verifier
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ github.repository }}/verifier:${{ github.sha }}
 
   deploy:
     needs: [publish-image, migrate]

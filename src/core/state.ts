@@ -5,6 +5,7 @@ import type {
 import { FIRST_BREAK, LIVES, START_COINS } from '../config/tuning';
 import { key } from './util';
 import { pickSeed, streams } from './rng';
+import type { Action } from '../sim/log';
 
 export interface State {
   phase: 'play' | 'over';
@@ -15,6 +16,10 @@ export interface State {
   /** Simulation steps per frame: 1 normal, 2 fast. */
   speed: number;
   devUsed: boolean; // runs that used the dev menu are not posted
+  /** Simulation steps done (each `STEP` s). Player actions are logged against it. */
+  tick: number;
+  /** Every player action that changed the game, in order: with the seed, it replays the run exactly. */
+  log: Action[];
   /** Counted for the account's stats; posted with the run. */
   stats: RunStats;
 
@@ -117,8 +122,8 @@ export interface WavePlan {
 /** The live game state. Reassigned by resetState(); importers see the new value (ES live binding). */
 export let S: State;
 
-export function resetState(): void {
-  const seed = pickSeed();
+/** A fresh game; `seed` replays a known run (the verifier), otherwise one is picked. */
+export function resetState(seed = pickSeed()): void {
   S = {
     phase: 'play',
     time: 0,
@@ -126,6 +131,8 @@ export function resetState(): void {
     paused: false,
     speed: 1,
     devUsed: false,
+    tick: 0,
+    log: [],
     stats: { kills: 0, placed: {}, clean: 0, secs: 0 },
     road: [{ x: 0, y: 0 }],
     roadSet: new Set([key(0, 0)]),
@@ -135,7 +142,7 @@ export function resetState(): void {
     depot: {
       kind: 'depot', x: 0, y: 0, level: 1, spent: 0, cooldown: 0, born: 0, job: null,
       upgrades: { walls: 0, guard: 0, field: 0 },
-      gun: { x: 0, y: 0 }, angle: -Math.PI / 2, kick: 0,
+      angle: -Math.PI / 2, kick: 0,
     },
     buildSpots: { extra: new Set(), ok: () => false, has: () => false, add() {}, delete() {} },
     coins: START_COINS,

@@ -6,6 +6,7 @@ import { clamp } from '../core/util';
 import { depotStats, fieldRangeAt, guardBarrel } from '../towers/stats';
 import { ctx } from './canvas';
 import { addFloorPath, fillSweep, house, type Floor, type HouseLook } from './house';
+import { floorsStanding, GUN_FLOOR } from '../world/house';
 import { castOutlineShadow, castRingShadow, DIR, SHADOW_COLOR } from './shadows';
 
 /** Shadow length of the whole house on the ground, and of the upper floor on the roof below. */
@@ -17,19 +18,13 @@ const UPPER_SHADOW = 0.4;
  * the top floor first; healing builds it back. Heights ease toward their target on the always-running
  * clock, so floors sink and rise, never pop. The ground floor always keeps its last third.
  */
-const STEPS = 3;
 const intact = { game: null as unknown, k: [1, 1, 1, 1], at: 0 };
 function standing(): number[] {
   if (intact.game !== S) Object.assign(intact, { game: S, k: [1, 1, 1, 1], at: S.clock });
-  const n = intact.k.length;
-  const hp = clamp(S.lives / S.maxLives, 0, 1);
-  const lost = Math.min(n * STEPS - 1, Math.floor((1 - hp) * n * STEPS + 1e-6)); // steps broken, top floor first
+  const target = floorsStanding();
   const ease = 1 - Math.exp(-Math.min(0.1, S.clock - intact.at) * 5);
   intact.at = S.clock;
-  for (let i = 0; i < n; i++) {
-    const gone = clamp(lost - (n - 1 - i) * STEPS, 0, STEPS); // steps lost on floor i (0 = ground)
-    intact.k[i] += ((STEPS - gone) / STEPS - intact.k[i]) * ease;
-  }
+  for (let i = 0; i < intact.k.length; i++) intact.k[i] += (target[i] - intact.k[i]) * ease;
   return intact.k;
 }
 
@@ -93,7 +88,6 @@ function drawFloor(f: Floor, look: HouseLook, roof: string): void {
  * dark, with a light eye that turns to its target. Each level also makes it wider. It stands on a
  * flat light pad, its place on the roof.
  */
-const GUN_FLOOR = 0.08;
 const GUN_SHRINK = 0.13;
 const GUN_SIDE = '#26262b';
 const gunRadius = (level: number): number => guardBarrel(level);
@@ -133,7 +127,6 @@ function drawGun(look: HouseLook): void {
     ctx.fill();
     ctx.globalAlpha = 1;
   }
-  d.gun = { x: spot.x, y: spot.y - GUN_FLOOR * next }; // the sim fires from the top
   if (grow < 0.01 && first) return;
   const ca = Math.cos(d.angle);
   const sa = Math.sin(d.angle);

@@ -8,6 +8,8 @@ export const CORNER_RADIUS_PX = 16; // soft corners on road and terrain, constan
 
 // map
 export const START_ROAD = 12;
+/** The simulation's fixed step (s): the same steps on every device, so a run replays exactly from its log. */
+export const STEP = 1 / 60;
 export const START_COINS = 8; // enough for four guns
 
 // Waves

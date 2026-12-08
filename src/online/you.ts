@@ -22,6 +22,10 @@ function streak(runs: MyRun[]): number {
   return n;
 }
 
+/** Whether a signed-in run counts on the board: only runs the server replayed do. */
+const board = (r: MyRun): string =>
+  !online.user || r.verify === 'ok' ? '' : !r.verify || r.verify === 'pending' ? ' · checking' : ' · not on the board';
+
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 function ago(iso: string): string {
@@ -65,7 +69,7 @@ function bars(runs: MyRun[]): void {
     if (!b) return;
     const r = last[Number(b.dataset.i)];
     for (const x of $('youBars').children) x.classList.toggle('on', x === b);
-    $('youTip').textContent = `road ${r.road} · wave ${r.wave} · ${ago(r.at)}`;
+    $('youTip').textContent = `road ${r.road} · wave ${r.wave} · ${ago(r.at)}${board(r)}`;
   };
 }
 

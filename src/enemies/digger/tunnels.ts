@@ -11,6 +11,7 @@ import { TOWERS } from '../../towers/index';
 import { depotStats, towerStats } from '../../towers/stats';
 import { refreshBuildSpots } from '../../world/buildSpots';
 import { terrainAt } from '../../world/terrain';
+import { hypot } from '../../core/dmath';
 
 /** Cells a tunnel can't go through: towers, road, other tunnels, lakes. Mountains are fine. */
 function blocked(k: string): boolean {
@@ -245,7 +246,7 @@ export function rerouteAround(k: string): boolean {
  */
 export function collapseTunnelsNear(x: number, y: number, range: number): boolean {
   let caved = false;
-  const near = (c: Point) => Math.hypot(c.x - x, c.y - y) <= range;
+  const near = (c: Point) => hypot(c.x - x, c.y - y) <= range;
   for (const tunnel of [...S.tunnels]) {
     const hit = tunnel.cells.map((c, i) => i).filter((i) => cellOpen(tunnel, i) && near(tunnel.cells[i]));
     if (!hit.length) continue;

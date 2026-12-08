@@ -1,13 +1,12 @@
 // Supabase: sign-in by email and the road leaderboard. Offline play works without it.
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import { SB_KEY, SB_URL } from '../config/supabase';
 import { emit } from '../core/events';
 import type { RunStats } from '../core/state';
-import { history, type LocalRun } from '../core/history';
+import { history, type LocalRun, type Replay } from '../core/history';
 import { record } from '../core/storage';
 import { setDevRole } from '../ui/devMenu';
 
-const SB_URL = 'https://frlbhtyapcqzmfqdrumu.supabase.co';
-const SB_KEY = 'sb_publishable_2L4RBlsSfe4kMGsZfzOPrA_z5BpZL6A'; // publishable key: safe to ship, access is enforced by RLS
 /** True once the magic-link email template includes {{ .Token }} (needs custom SMTP on the free tier). */
 export const OTP_CODE = false;
 
@@ -68,25 +67,40 @@ let flushing: Promise<void> | null = null;
 /** Posts every run not yet on an account to the signed-in one, in one upsert; kept for next time on failure. */
 function flushRuns(): Promise<void> {
   return (flushing ??= (async () => {
-    const { sb, user, profile } = online;
+    const { sb, user } = online;
     const runs = history.pending();
     if (!sb || !user || !runs.length) return; // guests keep their runs until they sign in
     // client_id makes a retry after a lost reply a no-op
     const { error } = await sb.from('runs').upsert(
-      runs.map((r) => ({ client_id: r.id, road: r.road, wave: r.wave, created_at: r.at, stats: r.stats ?? null })),
+      runs.map((r) => ({
+        client_id: r.id, road: r.road, wave: r.wave, created_at: r.at, stats: r.stats ?? null,
+        // the verifier replays these; only a replayed run reaches the board
+        seed: r.replay?.seed ?? null, sim: r.replay?.sim ?? null, ticks: r.replay?.ticks ?? null, log: r.replay?.log ?? null,
+      })),
       { onConflict: 'user_id,client_id', ignoreDuplicates: true },
     );
     if (error) return;
     history.markSynced(runs.map((r) => r.id), user.id);
-    if (profile) profile.best_road = Math.max(profile.best_road, ...runs.map((r) => r.road));
+    // the board's best moves once the verifier has replayed them: ask again in a while
+    setTimeout(() => void refreshBest(), 20_000);
   })().finally(() => (flushing = null)));
 }
 
 // runs finished offline go up as soon as the connection is back
 addEventListener('online', () => void flushRuns());
 
-export async function submitRun(road: number, wave: number, stats?: RunStats): Promise<void> {
-  history.add({ road, wave, at: new Date().toISOString(), stats });
+/** The profile's best road (written by the server once runs are verified). */
+async function refreshBest(): Promise<void> {
+  const { user, profile } = online;
+  if (!user || !profile) return;
+  const fresh = await fetchProfile(user.id);
+  if (!fresh || fresh.best_road === profile.best_road || online.profile !== profile) return;
+  profile.best_road = fresh.best_road;
+  listeners.forEach((fn) => fn());
+}
+
+export async function submitRun(road: number, wave: number, stats: RunStats, replay: Replay): Promise<void> {
+  history.add({ road, wave, at: new Date().toISOString(), stats, replay });
   await flushRuns();
 }
 
@@ -117,9 +131,11 @@ export interface MyRun {
   wave: number;
   at: string;
   stats: RunStats | null;
+  /** The verifier's verdict ('ok' is on the board); null for runs only on this device. */
+  verify: string | null;
 }
 
-const fromLocal = (r: LocalRun): MyRun => ({ road: r.road, wave: r.wave, at: r.at, stats: r.stats ?? null });
+const fromLocal = (r: LocalRun): MyRun => ({ road: r.road, wave: r.wave, at: r.at, stats: r.stats ?? null, verify: null });
 
 /**
  * The player's latest runs (newest first), leaderboard rank and run count. Signed out, or when the server
@@ -131,12 +147,12 @@ export async function fetchMine(): Promise<{ runs: MyRun[]; rank: number; total:
   const pending = history.pending();
   const offline = { runs: pending.map(fromLocal), rank: 0, total: pending.length };
   if (!sb || !user) return offline;
-  const res = await sb.from('runs').select('road,wave,created_at,stats,client_id', { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(200);
+  const res = await sb.from('runs').select('road,wave,created_at,stats,client_id,verify', { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(200);
   if (res.error || !res.data) return offline;
-  const posted = res.data as { road: number; wave: number; created_at: string; stats: RunStats | null; client_id: string | null }[];
+  const posted = res.data as { road: number; wave: number; created_at: string; stats: RunStats | null; client_id: string | null; verify: string }[];
   const onServer = new Set(posted.map((r) => r.client_id));
   const waiting = pending.filter((r) => !onServer.has(r.id)).map(fromLocal); // posted, but the reply was lost
-  const runs = [...waiting, ...posted.map((r) => ({ road: r.road, wave: r.wave, at: r.created_at, stats: r.stats }))].sort((a, b) => (a.at < b.at ? 1 : -1));
+  const runs = [...waiting, ...posted.map((r) => ({ road: r.road, wave: r.wave, at: r.created_at, stats: r.stats, verify: r.verify }))].sort((a, b) => (a.at < b.at ? 1 : -1));
   let rank = 0;
   if (profile && profile.best_road > 0) {
     const { count } = await sb.from('profiles').select('id', { count: 'exact', head: true }).gt('best_road', profile.best_road);
