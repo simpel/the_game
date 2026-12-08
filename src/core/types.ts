@@ -18,7 +18,8 @@ export interface UpgradeJob {
   branch: Branch;
   left: number;
   duration: number;
-  rebuild?: boolean; // a torn-down wall built up again at its level (no new level)
+  rebuild?: boolean; // a torn-down wall (the house's or a gate's) built up again at its level (no new level)
+  restored?: number; // a gate's rebuild: steps of health given back so far
 }
 
 export interface Tower {
@@ -98,6 +99,10 @@ export interface Enemy {
   digging: boolean;
   /** The gate it has run into this frame (reset every frame). */
   atGate?: Tower | null;
+  /** A digger at a gate: seconds pounded toward the next step it knocks off. */
+  pound?: number;
+  /** Turned back by a gate (only diggers force one): walking back out of its tunnel to the road. */
+  backing?: boolean;
   gone: boolean; // reached the depot (no death effects)
   popped: boolean; // death effects done
   tunnelChoice: Map<Tunnel, boolean>;

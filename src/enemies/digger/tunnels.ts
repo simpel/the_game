@@ -1,7 +1,7 @@
 // Digger tunnels (shortcuts). A tunnel joins road index `entry` to road index `exit` (0 = straight into the
 // depot). Diggers walk to the dig front and extend it; every digger works the one active dig, so more diggers
 // dig faster. Finished tunnels are used by everyone (traffic alternates with the road).
-import { DIG_IDLE, DIG_RATE, ROAD_UNDER, SHORTCUT_EXIT, THREAT_COST, TUNNEL_TURN } from '../../config/tuning';
+import { DIG_IDLE, DIG_RATE, ROAD_UNDER, THREAT_COST, TUNNEL_KEEP, TUNNEL_TURN } from '../../config/tuning';
 import { emit } from '../../core/events';
 import { S } from '../../core/state';
 import type { Enemy, Point, Tunnel } from '../../core/types';
@@ -14,11 +14,23 @@ import { refreshBuildSpots } from '../../world/buildSpots';
 import { terrainAt } from '../../world/terrain';
 import { atan2, hypot, sin } from '../../core/dmath';
 
-/** Cells a tunnel can't go through: towers, other tunnels, lakes. Mountains are fine; roads it passes under (at a cost). */
+/**
+ * Cells a tunnel can't go through: towers, other tunnels, lakes, and the ground round the house (tunnels come
+ * out on the road, never in the house). Mountains are fine; roads it passes under (at a cost).
+ */
 function blocked(k: string): boolean {
   if (S.towerAt.has(k) || S.tunnelCells.has(k)) return true;
   const p = parseKey(k);
-  return terrainAt(p.x, p.y) === 'lake';
+  return p.x * p.x + p.y * p.y <= TUNNEL_KEEP * TUNNEL_KEEP || terrainAt(p.x, p.y) === 'lake';
+}
+
+/** Can a tunnel come out on road cell `j` at all: is any neighbour of it free to dig? */
+function canExitAt(j: number): boolean {
+  const c = S.road[j];
+  return NEIGHBOURS_4.some(([dx, dy]) => {
+    const k = key(c.x + dx, c.y + dy);
+    return !blocked(k) && !S.roadSet.has(k);
+  });
 }
 
 /** How strongly each cell is covered by towers (diggers avoid coverage). */
@@ -160,13 +172,18 @@ export function tunnelSpot(t: Tunnel, i: number): { x: number; y: number; angle:
 
 const overlapsExisting = (entry: number, exit: number) => S.tunnels.some((s) => !(entry <= s.exit || exit >= s.entry));
 
+/** May a new tunnel be started now? One per wave, and none while a gate stands in a tunnel. */
+export const mayDig = (): boolean => S.digWave !== S.wave && !S.towers.some((t) => t.type === 'gate');
+
 /**
  * Picks the tunnel that skips the most tower coverage (and road), even if it is longer than the road,
- * starting no further out than `maxEntry` and coming out on the road no nearer the house than `minExit`
- * (0: it may break into the house). Returns the new active dig, or null. At most one new tunnel per wave.
+ * starting no further out than `maxEntry`. `minExit` > 0: a shortcut, coming back out on the road no nearer
+ * the house than that. `minExit` 0: toward the house, coming out on the road as near the house as a tunnel
+ * can reach (never into the house itself). Returns the new active dig, or null. At most one new tunnel per
+ * wave, and none while a gate stands in a tunnel.
  */
 export function planDig(maxEntry = Infinity, minExit = 0): Tunnel | null {
-  if (S.digWave === S.wave) return null;
+  if (!mayDig()) return null;
   const r = S.road;
   const n = Math.min(r.length - 1, Math.floor(maxEntry) + 2);
   const threat = threatMap();
@@ -174,24 +191,46 @@ export function planDig(maxEntry = Infinity, minExit = 0): Tunnel | null {
   for (let k = 1; k <= n; k++) covered[k] = covered[k - 1] + (threat.get(key(r[k].x, r[k].y)) || 0);
   const value = (saved: number, avoided: number) => saved + THREAT_COST * avoided;
 
-  const candidates: { entry: number; exit: number; estimate: number }[] = [];
-  for (let i = n - 2; i >= 6; i--)
-    for (let j = minExit; j < i - 3; j++) {
-      const span = Math.abs(r[i].x - r[j].x) + Math.abs(r[i].y - r[j].y);
-      const v = value(i - j - span, covered[i - 1] - covered[j]);
-      if (span >= 2 && v > 0) candidates.push({ entry: i, exit: j, estimate: v - (overlapsExisting(i, j) ? 100 : 0) });
+  /** Candidates (entry, exit) for these exits, by estimated worth. */
+  const candidatesFor = (exits: number[]) => {
+    const out: { entry: number; exit: number; estimate: number }[] = [];
+    for (let i = n - 2; i >= 6; i--)
+      for (const j of exits) {
+        if (j >= i - 3) continue;
+        const span = Math.abs(r[i].x - r[j].x) + Math.abs(r[i].y - r[j].y);
+        const v = value(i - j - span, covered[i - 1] - covered[j]);
+        if (span >= 2 && v > 0) out.push({ entry: i, exit: j, estimate: v - (overlapsExisting(i, j) ? 100 : 0) });
+      }
+    return out.sort((a, b) => b.estimate - a.estimate);
+  };
+  /** Routes the best few candidates; the one worth most, or null. */
+  const pick = (candidates: { entry: number; exit: number }[]) => {
+    let best: { entry: number; exit: number; cells: Point[]; v: number } | null = null;
+    for (const c of candidates.slice(0, 30)) {
+      const cells = route(r[c.entry], r[c.exit], threat);
+      if (!cells?.length) continue;
+      const saved = c.entry - c.exit - (cells.length + 1);
+      const avoided = covered[c.entry - 1] - covered[c.exit] - cells.reduce((s, q) => s + (threat.get(key(q.x, q.y)) || 0), 0);
+      const v = value(saved, avoided);
+      const ranked = v - (overlapsExisting(c.entry, c.exit) ? 100 : 0); // overlapping only as a last resort
+      if (v > 0 && (!best || ranked > best.v)) best = { entry: c.entry, exit: c.exit, cells, v: ranked };
     }
-  candidates.sort((a, b) => b.estimate - a.estimate);
+    return best;
+  };
 
-  let best: { entry: number; exit: number; cells: Point[]; v: number } | null = null;
-  for (const c of candidates.slice(0, 30)) {
-    const cells = route(r[c.entry], r[c.exit], threat);
-    if (!cells?.length) continue;
-    const saved = c.entry - c.exit - (cells.length + 1);
-    const avoided = covered[c.entry - 1] - covered[c.exit] - cells.reduce((s, q) => s + (threat.get(key(q.x, q.y)) || 0), 0);
-    const v = value(saved, avoided);
-    const ranked = v - (overlapsExisting(c.entry, c.exit) ? 100 : 0); // overlapping only as a last resort
-    if (v > 0 && (!best || ranked > best.v)) best = { entry: c.entry, exit: c.exit, cells, v: ranked };
+  const toHouse = minExit <= 0;
+  let best: ReturnType<typeof pick> = null;
+  if (!toHouse) {
+    const exits: number[] = [];
+    for (let j = minExit; j < n; j++) exits.push(j);
+    best = pick(candidatesFor(exits));
+  } else {
+    // toward the house: the nearest road cell to it a tunnel can come out on that still pays
+    for (let j = 1, tries = 0; j < n - 9 && tries < 6 && !best; j++) {
+      if (!canExitAt(j)) continue;
+      tries++;
+      best = pick(candidatesFor([j]));
+    }
   }
   if (!best) return null;
 
@@ -203,7 +242,7 @@ export function planDig(maxEntry = Infinity, minExit = 0): Tunnel | null {
   S.tunnels.push(tunnel);
   S.digWave = S.wave;
   refreshBuildSpots();
-  emit('banner', 'Diggers!', best.exit < SHORTCUT_EXIT ? 'they are tunnelling toward your house' : 'they are cutting a shortcut');
+  emit('banner', 'Diggers!', toHouse ? 'they are tunnelling toward your house' : 'they are cutting a shortcut');
   return tunnel;
 }
 
@@ -214,6 +253,7 @@ function removeTunnel(tunnel: Tunnel): void {
   for (const e of S.enemies)
     if (e.tunnel === tunnel) {
       e.tunnel = null;
+      e.backing = false;
       e.dist = tunnel.entry;
     }
   if (S.activeDig === tunnel) S.activeDig = null;
