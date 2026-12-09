@@ -55,6 +55,12 @@ async function main(): Promise<void> {
   const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   const { data, error } = await sb.rpc('tune_stats');
   if (error || !data?.length) {
+    // keep the cards from sitting blank: each says there is nothing to show yet
+    const none = { labels: [], series: [], empty: 'No data yet' };
+    for (const id of ['knobs', 'waves', 'deaths']) chart($(id), none);
+    $('nowNote').textContent = 'The live numbers show here once the tuning service is up.';
+    $('deathsNote').textContent = 'The wave each verified run ended on, under the live set.';
+    $('log').innerHTML = '<li><div class="why">No changes yet.</div></li>';
     $('status').textContent = "Couldn't load the stats just now. Try again in a minute.";
     return;
   }
