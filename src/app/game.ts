@@ -67,7 +67,7 @@ function gameOver(): void {
 
 /** The simulation holds still while the player is choosing, dragging or reading. */
 const frozen = (): boolean =>
-  S.paused || Overlay.isOpen('start') || Overlay.isOpen('acct') || Overlay.isOpen('stats') || Overlay.isOpen('leave') || !!view.drag?.moving || !!view.pick;
+  S.paused || Overlay.isOpen('start') || Overlay.isOpen('acct') || Overlay.isOpen('stats') || Overlay.isOpen('leave') || !!view.drag?.moving;
 
 let last = performance.now();
 function frame(now: number): void {

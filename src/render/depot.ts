@@ -1,6 +1,7 @@
 import { PALETTE } from '../config/palette';
 import { DEPOT_RADIUS, WALL_GAP } from '../config/tuning';
 import type { Point } from '../core/types';
+import { on } from '../core/events';
 import { S } from '../core/state';
 import { clamp } from '../core/util';
 import { depotStats, fieldRangeAt, guardBarrel } from '../towers/stats';
@@ -176,9 +177,39 @@ function drawGun(look: HouseLook): void {
   }
 }
 
+/**
+ * A hit on the house flashes red: a glow on the ground that fades and a ring that rushes out from it.
+ * On the always-running clock (looks only, nothing in the rules reads it); a wall hit flashes as well,
+ * though the house itself doesn't shake then.
+ */
+const FLASH = 0.7;
+const flash = { game: null as unknown, at: -9 };
+on('depotHit', () => Object.assign(flash, { game: S, at: S.clock }));
+function drawHitFlash(): void {
+  const t = (S.clock - flash.at) / FLASH;
+  if (flash.game !== S || t < 0 || t >= 1) return;
+  const fade = 1 - t;
+  const r = DEPOT_RADIUS + WALL_GAP + 0.3;
+  ctx.save();
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.3);
+  g.addColorStop(0, `rgba(224,60,40,${0.55 * fade})`);
+  g.addColorStop(1, 'rgba(224,60,40,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(224,60,40,${0.8 * fade})`;
+  ctx.lineWidth = 0.12 * fade + 0.03;
+  ctx.beginPath();
+  ctx.arc(0, 0, r + t * 1.2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** The home base: a two-floor house picked anew each game (see house.ts), with its status floating above. */
 export function drawDepot(): void {
   const look = house();
+  drawHitFlash();
   ctx.save();
   ctx.translate(Math.sin(S.time * 60) * 0.06 * S.depotHit, 0);
   const k = standing();

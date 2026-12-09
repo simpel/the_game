@@ -52,7 +52,7 @@ function rangeRing(x: number, y: number, R: number, color: string, alpha = 1): v
 
 /**
  * The picked item's range grows out from its centre as soon as it is picked, while the camera travels,
- * on the always-running clock: the game is frozen while a menu is open.
+ * on the always-running clock, so it plays the same whether or not the game is paused.
  */
 const GROW = 0.5;
 const grown = { who: null as unknown, at: 0 };
