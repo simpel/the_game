@@ -2,3 +2,6 @@ node_modules
 dist
 .env
 dist-verifier
+*.local
+supabase/.temp/
+supabase/.branches/

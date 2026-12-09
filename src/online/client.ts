@@ -1,6 +1,6 @@
 // Supabase: sign-in by email and the road leaderboard. Offline play works without it.
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
-import { SB_KEY, SB_URL } from '../config/supabase';
+import { backend } from './backend';
 import { emit } from '../core/events';
 import type { RunStats } from '../core/state';
 import { history, type LocalRun, type Replay } from '../core/history';
@@ -31,7 +31,7 @@ export function initOnline(): boolean {
   try {
     // Stay signed in: the session (a refresh token that never expires, swapped for a fresh one before each
     // access token runs out) lives in localStorage; the magic-link redirect is read from the URL.
-    online.sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    online.sb = createClient(backend().url, backend().key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     // Ask the browser not to evict that storage when it is short on space or the site goes unused (Safari, Firefox).
     void navigator.storage?.persist?.().catch(() => {});
   } catch {
@@ -167,3 +167,24 @@ export async function fetchMine(): Promise<{ runs: MyRun[]; rank: number; total:
   }
   return { runs, rank, total: (res.count ?? posted.length) + waiting.length };
 }
+
+/** Where the signed-in player stands among all players, per stat (verified runs); null for guests or offline. */
+export interface Ranks {
+  players: number;
+  /** Place by the average of every stat's place. */
+  overall: number;
+  runs: number;
+  avg_road: number;
+  best_wave: number;
+  kills: number;
+  clean: number;
+  longest: number;
+}
+export async function fetchRanks(): Promise<Ranks | null> {
+  const { sb, user } = online;
+  if (!sb || !user) return null;
+  const { data, error } = await sb.rpc('my_ranks');
+  const row = !error && Array.isArray(data) ? data[0] : null;
+  return row ? (Object.fromEntries(Object.entries(row).map(([k, v]) => [k, Number(v)])) as unknown as Ranks) : null;
+}
+

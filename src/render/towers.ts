@@ -3,6 +3,7 @@ import { S } from '../core/state';
 import type { Point, Tower } from '../core/types';
 import { TOWERS } from '../towers';
 import type { TowerShape } from '../towers/types';
+import { SHOWN_MAX, shown } from '../towers/branches';
 import { ctx } from './canvas';
 import { drawGate, gatePose, gateShadow } from './gate';
 import { castShadow, circlePoints } from './shadows';
@@ -52,14 +53,14 @@ const popIn = (t: TowerLook): number => {
 
 /** Body radius: grows a little per level; non-turrets swell when they fire. */
 const bodyRadius = (t: TowerLook): number =>
-  0.3 * popIn(t) * (1 + 0.04 * (t.level - 1)) * (TOWERS[t.type].turret ? 1 : 1 + 0.18 * t.kick);
+  0.3 * popIn(t) * (1 + 0.04 * (Math.min(t.level, 3 * SHOWN_MAX + 1) - 1)) * (TOWERS[t.type].turret ? 1 : 1 + 0.18 * t.kick);
 
 /** A tower's long shadow: taller with each level. */
 export function towerShadow(t: TowerLook): void {
   if (t.type === 'gate') return gateShadow(t, popIn(t));
   const r = bodyRadius(t);
-  const floors = 1 + (t.upgrades && 'power' in t.upgrades ? t.upgrades.power : 0);
-  castShadow(shapePoints(TOWERS[t.type].shape, t.x, t.y, r), (0.45 + 0.07 * (t.level - 1) + 0.1 * (floors - 1)) * popIn(t));
+  const floors = 1 + shown(t.upgrades && 'power' in t.upgrades ? t.upgrades.power : 0);
+  castShadow(shapePoints(TOWERS[t.type].shape, t.x, t.y, r), (0.45 + 0.07 * (Math.min(t.level, 3 * SHOWN_MAX + 1) - 1) + 0.1 * (floors - 1)) * popIn(t));
 }
 
 /** The same outlines as shapePath, as points (for shadows). */
@@ -123,7 +124,7 @@ export function drawTower(t: TowerLook): void {
   const k = t.kick;
   const ca = Math.cos(t.angle);
   const sa = Math.sin(t.angle);
-  const floors = 1 + (t.upgrades && 'power' in t.upgrades ? t.upgrades.power : 0);
+  const floors = 1 + shown(t.upgrades && 'power' in t.upgrades ? t.upgrades.power : 0);
   const grow = floorGrowth(t, floors);
   const r0 = bodyRadius(t);
   // recoil: a turret's body kicks back
@@ -180,10 +181,11 @@ export function drawTower(t: TowerLook): void {
   }
   // a ring on the ground round the foot (the widest floor, and the diamond's points), clear of the body even though the floors rise above it
   if (t.job) drawProgressRing(t.x, t.y, r0 * 1.2 + 0.14, 1 - t.job.left / t.job.duration, def.color);
-  for (let i = 1; i < t.level; i++) {
+  const pips = Math.min(t.level, 10); // one pip per upgrade, up to nine in a row
+  for (let i = 1; i < pips; i++) {
     ctx.fillStyle = PALETTE.ink;
     ctx.beginPath();
-    ctx.arc(t.x + (i - t.level / 2) * 0.11, t.y + r + 0.2, 0.032, 0, Math.PI * 2);
+    ctx.arc(t.x + (i - pips / 2) * 0.11, t.y + r + 0.2, 0.032, 0, Math.PI * 2);
     ctx.fill();
   }
 }

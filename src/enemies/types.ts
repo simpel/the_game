@@ -28,6 +28,8 @@ export interface EnemyDef {
 
   /** Spawned on its own: queue followers etc. */
   onSpawn?(): void;
+  /** How many more of its kind `onSpawn` queues (counted in its wave's health, sim/purse.ts). */
+  followers?: number;
   /** Each frame, before moving. */
   beforeMove?(e: Enemy, dt: number): void;
   /** Each frame, after moving. */

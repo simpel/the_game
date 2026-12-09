@@ -8,7 +8,8 @@ export const swarm: EnemyDef = {
   name: 'swarms',
   intro: { tier: 2, weight: 1 },
   shape: disc(0.13),
+  followers: 3,
   onSpawn() {
-    S.queue.push('swarm', 'swarm', 'swarm');
+    for (let i = 0; i < 3; i++) S.queue.push('swarm');
   },
 };

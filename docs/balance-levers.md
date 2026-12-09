@@ -2,7 +2,7 @@
 
 Goal: the run feels **fair**, never **boring**, and the player can point at a **decision** that saved them (or lost them the run).
 
-Status: steps 1–6 implemented on 2026-12-07 (heal uses a rising price; send-early lives in a time menu with Pause · Play · Fast · Next wave). Step 7 (data tuning) implemented on 2026-12-09 as live tuning: three global knobs moved hourly by the verifier from verified runs, public at `/stats` (see `src/CLAUDE.md`, Live tuning). Section 2 describes the game before those changes.
+Status: steps 1–6 implemented on 2026-12-07 (heal uses a rising price; send-early lives in a time menu with Pause · Play · Fast · Next wave). Step 7 (data tuning) implemented on 2026-12-09 as live tuning: three global knobs moved hourly by the verifier from verified runs, public at `/tuning` (see `src/CLAUDE.md`, Live tuning). Section 2 describes the game before those changes.
 
 ---
 

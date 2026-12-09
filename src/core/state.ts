@@ -69,6 +69,10 @@ export interface State {
   /** Tier and HP factor of the wave now spawning (each wave spawns at its own strength; breathers are softer). */
   spawnTier: number;
   waveHp: number;
+  /** The wave now spawning: each enemy remembers it, so damage to it pays into that wave's purse. */
+  spawnWave: number;
+  /** One per wave on the road: its coins are paid out as its enemies' health comes off (sim/purse.ts). */
+  purses: Purse[];
   /** Coins promised for sending waves early, paid once every wave on the map is cleared (lost if you fall). */
   premium: number;
   /** Whether anything reached the house this wave (a clean wave pays a bonus). */
@@ -107,6 +111,16 @@ export interface RunStats {
 }
 
 /** One enemy still to spawn, and which wave it belongs to. */
+/** A wave's coins, paid as its health comes off: `paid` = floor(`coins` × `removed` / `total`), at most `coins`. */
+export interface Purse {
+  wave: number;
+  coins: number;
+  /** The wave's health at launch (every planned enemy and the followers it brings). */
+  total: number;
+  removed: number;
+  paid: number;
+}
+
 export interface PlanEntry {
   type: EnemyType;
   wave: number;
@@ -171,6 +185,8 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     plan: [],
     spawnTier: 0,
     waveHp: 1,
+    spawnWave: 0,
+    purses: [],
     premium: 0,
     leaked: false,
     heals: 0,

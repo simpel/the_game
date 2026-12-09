@@ -1,4 +1,5 @@
-// Cleared waves pay coins (more if nothing got through, plus any early-send premium) and grow the road (the score).
+// Waves pay their coins as their health comes off (sim/purse.ts); a cleared map adds the bonuses (clean, stacked,
+// early) and grows the road (the score).
 // Coins are the one currency: towers, upgrades, heals.
 import { CLEAN_BONUS, STACK_CAP, STACK_MULT } from '../config/tuning';
 import { emit } from '../core/events';
@@ -6,6 +7,7 @@ import { S, roadLength } from '../core/state';
 import { record } from '../core/storage';
 import { refreshBuildSpots } from '../world/buildSpots';
 import { growRoad } from '../world/road';
+import { closePurses } from './purse';
 
 /** Coins paid for clearing wave `n`, × the live tuning's coin knob. */
 export const waveCoins = (n: number): number => Math.round((3 + Math.round(n / 2)) * S.tune.coins);
@@ -21,17 +23,16 @@ export function stackBonus(from: number, to: number): number {
 const roadGain = (): number => 3 + Math.min(5, Math.floor(S.tier / 2));
 
 /**
- * Every wave on the map is beaten: each one (several, if some were sent early) pays its coins, a clean bonus
- * if nothing reached the house, the stack bonus if several cleared together, the promised early-send premium, and
- * grows the road.
+ * Every wave on the map is beaten. Its own coins were paid as its health came off (sim/purse.ts); now come a
+ * clean bonus if nothing reached the house, the stack bonus if several cleared together, the promised early-send
+ * premium, and the road grows.
  */
 export function wavesCleared(): void {
   const from = S.tier + 1;
-  let coins = 0;
   let clean = 0;
   let gain = 0;
+  const coins = closePurses(from, S.wave); // paid already, as the waves' health came off: for the banner
   for (let n = from; n <= S.wave; n++) {
-    coins += waveCoins(n);
     if (!S.leaked) {
       clean += CLEAN_BONUS; // nothing reached the house: good play pays
       S.stats.clean++;
@@ -44,11 +45,11 @@ export function wavesCleared(): void {
   const stacked = stackBonus(from, S.wave);
   const premium = S.premium;
   S.premium = 0;
-  S.coins += coins + stacked + clean + premium;
+  S.coins += stacked + clean + premium;
   refreshBuildSpots();
   record.submit(roadLength());
   const title = from === S.wave ? `Wave ${S.wave} cleared` : `Waves ${from}–${S.wave} cleared`;
-  emit('banner', title, [`+${coins} coins`, stacked && `+${stacked} stacked ×${stackMult(S.wave - from + 1)}`, clean && `+${clean} clean`, premium && `+${premium} early`, `+${gain} road`].filter(Boolean).join(' · '));
+  emit('banner', title, [`${coins} earned`, stacked && `+${stacked} stacked ×${stackMult(S.wave - from + 1)}`, clean && `+${clean} clean`, premium && `+${premium} early`, `+${gain} road`].filter(Boolean).join(' · '));
   emit('goal');
   emit('roadGrew');
   emit('changed');

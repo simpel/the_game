@@ -1,5 +1,6 @@
 // The sonic bomb, bought from the house menu: one shockwave rolls out from the house across the whole map and
 // wipes every enemy (and gunner shot) it passes. Enemies still to come keep coming.
+import { credit } from './purse';
 import { SONIC_COST, SONIC_TIME } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
@@ -34,7 +35,11 @@ export function tickShock(dt: number): void {
   w.t += dt;
   if (before < 0 && w.t >= 0) emit('sonic'); // the boom, as the wave leaves the house
   const r = shockRadius(w);
-  for (const e of S.enemies) if (e.hp > 0 && hypot(e.x, e.y) <= r) e.hp = 0;
+  for (const e of S.enemies)
+    if (e.hp > 0 && hypot(e.x, e.y) <= r) {
+      credit(e, e.hp); // a bought blast pays like any other damage
+      e.hp = 0;
+    }
   S.bullets = S.bullets.filter((b) => hypot(b.x, b.y) > r);
   if (w.t >= SONIC_TIME + 0.5) S.shock = null; // the band fades out past the edge
 }

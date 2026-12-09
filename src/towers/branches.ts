@@ -5,7 +5,11 @@ export const TOWER_BRANCHES: TowerBranch[] = ['reach', 'power', 'speed'];
 /** A gate grows stronger (more health) or gets guns that shoot along its tunnel. */
 export const GATE_BRANCHES: TowerBranch[] = ['armor', 'guns'];
 export const DEPOT_BRANCHES: DepotBranch[] = ['walls', 'guard', 'field'];
-export const BRANCH_MAX = 3;
+/** Upgrades have no ceiling (each costs more than the last); drawings stop growing past this level, so a deep
+ *  tower stays a tower and not a skyscraper. */
+export const SHOWN_MAX = 5;
+/** A branch level as drawn. */
+export const shown = (level: number): number => Math.min(level, SHOWN_MAX);
 
 /** Upgrades take time; a tower holds fire meanwhile. */
 export const upgradeTime = (level: number): number => 2 + level * 0.6;

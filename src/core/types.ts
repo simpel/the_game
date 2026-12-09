@@ -5,7 +5,7 @@ export interface Point {
   y: number;
 }
 
-export type TowerType = 'gun' | 'burst' | 'frost' | 'long' | 'gate';
+export type TowerType = 'gun' | 'burst' | 'frost' | 'long' | 'healer' | 'gate';
 export type TowerBranch = 'reach' | 'power' | 'speed' | 'armor' | 'guns';
 export type DepotBranch = 'walls' | 'guard' | 'field';
 export type Branch = TowerBranch | DepotBranch;
@@ -80,6 +80,8 @@ export interface Tunnel {
 
 export interface Enemy {
   type: EnemyType;
+  /** The wave it came with: damage to it pays into that wave's purse. */
+  wave: number;
   hp: number;
   maxHp: number;
   /** Position along the road, in cells from the depot (falls as the enemy advances). */

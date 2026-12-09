@@ -9,6 +9,8 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 - `pnpm typecheck` — `tsc -p .` (TypeScript 7, no emit).
 - `pnpm build` — typecheck, then `vite build` → `dist/`, then the run verifier → `dist-verifier/` (`vite.verifier.config.ts`).
 - `pnpm verify-run <run.json>` — replay one run with the built verifier (after `pnpm build`).
+- `pnpm db:start` — local Supabase in Docker (ports 553xx: API :55321, Studio :55323, Mailpit :55324 for magic links), migrations + `supabase/seed.sql` (24 players, six tuning sets, ~350 verified runs), then writes `.env.development.local` so `pnpm dev` uses it (restart dev). `pnpm db:stop` stops it and points dev back at the online project; `pnpm db:reset` reapplies migrations and the seed.
+- `pnpm verifier:local` — the verifier (and tuner) against the local stack (after `pnpm build`).
 
 ## Stack
 

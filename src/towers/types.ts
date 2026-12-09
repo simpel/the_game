@@ -1,4 +1,4 @@
-import type { Tower, TowerType } from '../core/types';
+import type { Tower, TowerBranch, TowerType } from '../core/types';
 
 export type TowerShape = 'circle' | 'square' | 'tri' | 'diamond' | 'octa' | 'gate';
 
@@ -25,6 +25,8 @@ export interface TowerDef {
   slow?: number;
   /** Has a barrel that turns towards its target (false: pulses in place). */
   turret: boolean;
+  /** Upgrade button text that differs from the usual (BRANCH_TEXT), e.g. a healer's Power heals more. */
+  upgradeText?: Partial<Record<TowerBranch, string>>;
   /** How much diggers avoid its coverage (1 = a killing tower). */
   threat: number;
   /** Called when the tower is ready to act (not upgrading, not jammed). */

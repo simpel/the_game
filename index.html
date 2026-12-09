@@ -68,35 +68,33 @@
 </div>
 <div id="banner"><b id="bannerT"></b><span class="lbl" id="bannerS"></span></div>
 <div id="hint" class="lbl">drag a tower onto the map</div>
-<div id="devBar" hidden></div>
+<div id="user" hidden><button id="userBtn" type="button" aria-haspopup="true" aria-expanded="false"><span id="userAv"></span><span id="userName">Guest</span><i data-lucide="chevron-down"></i></button>
+    <div id="userDrop" role="menu" hidden><button type="button" id="uStats" role="menuitem">Stats</button><button type="button" id="uProfile" role="menuitem">Profile</button><button type="button" id="uOut" role="menuitem">Sign out</button></div></div>
+<div id="dev" hidden><div id="devPanel" hidden></div><button id="devFab" type="button" aria-label="Dev tools">dev</button></div>
 <div id="bar"><div id="tray" style="display:flex;gap:12px"></div>
 </div>
 
-<div id="start" class="ov" data-modal hidden><div id="title">Road</div><span class="lbl">hold the road · best <span id="startBest">0</span></span><button class="pill" id="playBtn">Play</button><button class="pill" id="scoresBtn" hidden>Leaderboard</button><button class="pill" id="statsBtn" hidden>Stats</button><button class="pill" id="startAcct" hidden><span id="startAcctLabel">Sign in</span></button><button class="pill ghost" id="aboutBtn">About</button></div>
+<div id="start" class="ov" data-modal hidden><div id="title">Road</div><span class="lbl">hold the road · best <span id="startBest">0</span></span><button class="pill" id="playBtn">Play</button><div class="menu"><button class="pill sec" id="scoresBtn" hidden>Leaderboard</button><button class="pill sec" id="aboutBtn">About</button></div>
+</div>
 <div id="leave" class="ov" data-modal hidden><span class="lbl">game paused</span><button class="pill" id="leaveNo">Resume</button><button class="pill ghost" id="leaveYes">End game</button><p class="msg">Ending the game loses this run.</p></div>
 <div id="over" class="ov" data-modal hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">road held</span><div id="big">0</div><span class="lbl" id="overBest"></span><button class="pill" id="again">Again</button></div>
 <div id="board" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">Leaderboard</span><ol id="lb"></ol></div>
-<div id="about" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">About</span><div id="aboutName">Road</div><p class="msg">Made with ❤️ by Joel Sandén in Falkenberg, Sweden.</p><a class="pill ghost" id="tuneLink" href="/stats">How the game tunes itself</a></div>
+<div id="about" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><span class="lbl">About</span><div id="aboutName">Road</div><p class="msg">Made with ❤️ by Joel Sandén in Falkenberg, Sweden.</p><a class="pill ghost" id="tuneLink" href="/tuning">How the game tunes itself</a></div>
 <div id="stats" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><div class="sheet">
   <span class="lbl" id="statsWho"></span>
   <div id="you">
-    <div id="youBest"><span id="youRoad"></span><span class="lbl">best road <span id="youRank"></span></span></div>
+    <div id="youBest"><span id="youHero"><span id="youRoad"></span><small id="youOf"></small></span><span class="lbl" id="youHeroLbl">your best score</span></div>
     <div id="youMore" hidden>
       <div id="youTiles"></div>
-      <div id="youBars" role="list"></div>
-      <p id="youTip" class="lbl"></p>
+      <div id="youChart"></div>
     </div>
   </div>
   <div id="statsNudge" hidden><p>These runs are only on this device.</p><button class="pill" id="statsSignIn">Sign in to save them</button></div>
 </div></div>
 <div id="acct" class="ov" hidden><button class="back" type="button"><i data-lucide="chevron-left"></i>Menu</button><div class="sheet">
   <div id="aIn" hidden>
-    <h2>Profile</h2>
-    <span class="lbl">signed in as</span>
-    <p id="aEmailNow"></p>
-    <span class="lbl" style="margin-top:14px;display:block">your name on the board</span>
+    <span class="lbl" style="display:block">your name on the board</span>
     <input id="nameIn" class="in" maxlength="24" autocomplete="nickname" style="margin-top:8px">
-    <button class="pill ghost" id="outBtn" style="margin-top:18px">Sign out</button>
   </div>
   <div id="aOut">
     <h2>Sign in</h2><p style="margin-bottom:14px">You are playing as a guest: runs stay on this device. Sign in by email to keep them on an account and reach the leaderboard.</p>

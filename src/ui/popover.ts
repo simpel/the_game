@@ -3,16 +3,17 @@ import { DEPOT_RADIUS, HEALTH_UP, ROAD_WIDTH, SONIC_COST, SONIC_LEAD, WALL_GAP }
 import { emit } from '../core/events';
 import { roadLength, S } from '../core/state';
 import { roadPos } from '../world/road';
-import type { Upgradable } from '../core/types';
+import type { TowerBranch, Upgradable } from '../core/types';
+import { TOWERS } from '../towers';
 import { clamp } from '../core/util';
 import { cam, cameraGoal, cameraMoving, fitCamera } from '../render/camera';
 import { house } from '../render/house';
 import { screen } from '../render/canvas';
-import { BRANCH_MAX, BRANCH_TEXT, DEPOT_BRANCHES, GATE_BRANCHES, TOWER_BRANCHES } from '../towers/branches';
+import { BRANCH_TEXT, DEPOT_BRANCHES, GATE_BRANCHES, TOWER_BRANCHES } from '../towers/branches';
 import * as act from '../sim/log';
 import { canSonic } from '../sim/sonic';
 import { refund } from '../towers/placement';
-import { atMax, canHeal, canRepair, gateTorn, healCost, repairCost, upgradeCost, wallTorn } from '../towers/upgrades';
+import { canHeal, canRepair, gateTorn, healCost, repairCost, upgradeCost, wallTorn } from '../towers/upgrades';
 import { $ } from './dom';
 import { setCount } from './counter';
 import { BRANCH_ICONS } from './icons';
@@ -78,19 +79,18 @@ export function renderPopover(): void {
   branches.forEach((b, i) => {
     const btn = box.children[i] as HTMLButtonElement;
     const n = (t.upgrades as Record<string, number>)[b];
-    const next = BRANCH_TEXT[b].next;
+    const next = (t.kind === 'tower' && TOWERS[t.type].upgradeText?.[b as TowerBranch]) || BRANCH_TEXT[b].next;
     // a torn-down wall is bought again at its level: the button says Rebuild
     const rebuild = t.kind === 'depot' && b === 'walls' && wallTorn();
     const label = rebuild ? 'rebuild the wall' : Array.isArray(next) ? next[n ? 1 : 0] : next;
     const cost = upgradeCost(t, b);
-    const max = atMax(t, b);
     // the price badge, the same as on the tray (grey when you can't afford it)
-    const price = max ? null : { n: cost, cls: S.coins < cost ? 'poor' : '' };
+    const price = { n: cost, cls: S.coins < cost ? 'poor' : '' };
     setParts(btn, BRANCH_ICONS[b][1], price, rebuild ? 'Rebuild' : BRANCH_TEXT[b].name); // the border shows the level
-    btn.setAttribute('aria-label', max ? `${BRANCH_ICONS[b][0]} at max` : `${rebuild ? 'Walls' : 'Upgrade ' + BRANCH_ICONS[b][0]}: ${label}, ${cost} coin${cost === 1 ? '' : 's'}`);
-    const f = (n / BRANCH_MAX) * 100; // the border fills clockwise with this branch's level
+    btn.setAttribute('aria-label', `${rebuild ? 'Walls' : 'Upgrade ' + BRANCH_ICONS[b][0]}: ${label}, ${cost} coin${cost === 1 ? '' : 's'}`);
+    const f = (1 - 0.7 ** n) * 100; // the border fills clockwise with this branch's level, never quite full (no ceiling)
     btn.style.background = `linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(var(--ink) 0 ${f}%,var(--edge) ${f}% 100%) border-box`;
-    btn.disabled = max || S.coins < cost || !!t.job;
+    btn.disabled = S.coins < cost || !!t.job;
     btn.onclick = () => {
       if (act.upgrade(t, b)) closePopover();
       emit('changed');

@@ -5,8 +5,10 @@ import { DEFAULT_TUNE, toTune, type Tune } from '../core/tune';
 import { S } from '../core/state';
 import { store } from '../core/storage';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { backend } from './backend';
 
-const KEY = 'tune';
+// one cache per backend: set ids differ between the local stack and the online project
+const KEY = `tune:${backend().url}`;
 
 function cached(): Tune {
   try {

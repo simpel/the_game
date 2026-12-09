@@ -1,5 +1,5 @@
 // The app shell: new game, game over, the frame loop, and the dev console handle.
-import { ChevronLeft, createIcons } from 'lucide';
+import { ChevronDown, ChevronLeft, createIcons } from 'lucide';
 import { STEP } from '../config/tuning';
 import { emit, on } from '../core/events';
 import { roadLength, S } from '../core/state';
@@ -14,6 +14,8 @@ import { bindPointer } from '../input/pointer';
 import { bindAudio } from '../audio';
 import { bindAccount } from '../online/account';
 import { initOnline, submitRun } from '../online/client';
+import { bindDev } from '../ui/devMenu';
+import { initRouter } from './router';
 import { currentTune } from '../online/tune';
 import { cam, fitCamera, tickCamera, toScreen } from '../render/camera';
 import { draw } from '../render/draw';
@@ -100,7 +102,7 @@ function update(dt: number): void {
 
 export function start(): void {
   Overlay.init();
-  createIcons({ icons: { ChevronLeft } });
+  createIcons({ icons: { ChevronLeft, ChevronDown } });
   on('gameOver', gameOver);
   bindAudio();
   bindPointer();
@@ -128,10 +130,12 @@ export function start(): void {
   $('startBest').textContent = record.best;
   $('playBtn').onclick = () => Overlay.close('start');
   $('aboutBtn').onclick = () => Overlay.open('about');
-  Overlay.open('start');
+  Overlay.still(() => Overlay.open('start')); // the router may put another screen over it at once
   requestAnimationFrame(frame);
   initOnline();
   bindAccount(); // works offline too: the profile shows this device's history
+  bindDev();
+  initRouter(newGame); // the URL picks the first screen, then follows the screens
 
   // console / test handle (dev only): window.game.S, window.game.spawn('digger'), …
   if (import.meta.env.DEV)

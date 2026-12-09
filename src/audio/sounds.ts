@@ -16,6 +16,10 @@ export const fireSounds: Record<TowerType | 'guard', () => void> = {
     tone({ freq: 220, to: 110, dur: 0.12, gain: 0.12 });
     noise({ dur: 0.08, freq: 900, gain: 0.04 });
   },
+  healer: () => {
+    if (!allow('healer', 0.3)) return;
+    tone({ freq: 659.25, to: 987.77, dur: 0.28, type: 'sine', gain: 0.05, attack: 0.03 }); // a soft rising chime
+  },
   frost: () => {
     if (!allow('frost', 0.2)) return;
     tone({ freq: 1318.5, to: 1046.5, dur: 0.35, gain: 0.04, attack: 0.02 });

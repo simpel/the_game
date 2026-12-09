@@ -5,17 +5,18 @@ import { ENEMIES } from './index';
 import { placeOnPath } from './movement';
 
 /** Difficulty: each wave spawns a step stronger than the last (wave n at tier n − 1, even when sent early). */
-export const difficulty = (): number => 1 + S.spawnTier * 0.7;
-export function baseHp(): number {
-  const w = difficulty();
-  return (1.4 + w * 0.6 + w * w * 0.08) * S.tune.hp; // × the live tuning's health knob
+export const difficulty = (tier = S.spawnTier): number => 1 + tier * 0.7;
+/** A plain enemy's health at `tier` (the spawning wave's by default), × the live tuning's health knob. */
+export function baseHp(tier = S.spawnTier): number {
+  const w = difficulty(tier);
+  return (1.4 + w * 0.6 + w * w * 0.08) * S.tune.hp;
 }
 
 export function spawnEnemy(type: EnemyType, hp: number, dist: number, age = 0): Enemy {
   const def = ENEMIES[type];
   const lv = difficulty();
   const e: Enemy = {
-    type, hp, maxHp: hp, dist, tunnel: null, tunnelPos: 0, remaining: dist,
+    type, wave: S.spawnWave, hp, maxHp: hp, dist, tunnel: null, tunnelPos: 0, remaining: dist,
     speed: def.speed * (1 + lv * 0.015), slow: 0, x: 0, y: 0, angle: 0, age, flash: 0,
     armor: def.armor ? def.armor * (0.5 + lv * 0.06) : 0, regen: 0, digging: false, gone: false, popped: false,
     tunnelChoice: new Map(),
@@ -61,7 +62,8 @@ export function spawnNext(): number {
     return 0.35;
   }
   const { type, wave, hp } = S.plan.shift()!;
-  S.spawnTier = wave - 1; // followers queued by this one (swarms) share its strength
+  S.spawnTier = wave - 1; // followers queued by this one (swarms) share its strength and wave
+  S.spawnWave = wave;
   S.waveHp = hp;
   ENEMIES[type].onSpawn?.();
   spawnAtEntry(type);

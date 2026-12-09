@@ -1,10 +1,12 @@
-// The signed-in "You" view in the account sheet: best road and rank, a few stat tiles, and the last runs as bars.
+// The Stats view: your overall rank as the heading (your best score for guests), stat tiles (with where you stand among all players), and
+// your last runs' scores as dots, your three best in gold, silver and bronze.
+import { towerIcon } from '../ui/tray';
 import { TOWERS } from '../towers';
 import type { TowerType } from '../core/types';
 import { setCount } from '../ui/counter';
 import { $, escapeHtml } from '../ui/dom';
 import { history } from '../core/history';
-import { fetchMine, online, type MyRun } from './client';
+import { fetchMine, fetchRanks, online, type MyRun, type Ranks } from './client';
 
 const DAY = 864e5;
 const dayOf = (iso: string): number => {
@@ -36,6 +38,10 @@ function ago(iso: string): string {
 interface Tile {
   label: string;
   value: number | string;
+  /** Shown as the tower itself (drawn like the tray's) instead of a value. */
+  tower?: TowerType;
+  /** Which of the player's ranks (my_ranks) goes under it. */
+  rank?: Exclude<keyof Ranks, 'players' | 'overall'>;
 }
 
 export function tiles(runs: MyRun[], total: number): Tile[] {
@@ -46,31 +52,61 @@ export function tiles(runs: MyRun[], total: number): Tile[] {
   const fav = (Object.entries(placed) as [TowerType, number][]).sort((a, b) => b[1] - a[1])[0];
   const longest = Math.max(0, ...withStats.map((r) => r.stats!.secs));
   return [
-    { label: 'runs', value: total },
-    { label: 'average road', value: runs.length ? Math.round(runs.reduce((a, r) => a + r.road, 0) / runs.length) : 0 },
-    { label: 'best wave', value: Math.max(0, ...runs.map((r) => r.wave)) },
+    { label: 'runs', value: total, rank: 'runs' },
     { label: 'day streak', value: streak(runs) },
-    { label: 'kills', value: withStats.length ? sum((r) => r.stats!.kills) : '–' },
-    { label: 'clean waves', value: withStats.length ? sum((r) => r.stats!.clean) : '–' },
-    { label: 'longest run', value: longest ? clock(longest) : '–' },
-    { label: 'favourite', value: fav ? TOWERS[fav[0]].name : '–' },
+    { label: 'kills', value: withStats.length ? sum((r) => r.stats!.kills) : '–', rank: 'kills' },
+    { label: 'clean waves', value: withStats.length ? sum((r) => r.stats!.clean) : '–', rank: 'clean' },
+    { label: 'longest run', value: longest ? clock(longest) : '–', rank: 'longest' },
+    { label: 'favourite', value: fav ? TOWERS[fav[0]].name : '–', tower: fav?.[0] },
   ];
 }
 
-function bars(runs: MyRun[]): void {
-  const last = runs.slice(0, 10).reverse(); // oldest to newest, left to right
-  const max = Math.max(1, ...last.map((r) => r.road));
-  const best = Math.max(...last.map((r) => r.road));
-  $('youBars').innerHTML = last
-    .map((r, i) => `<button class="bar${r.road === best ? ' top' : ''}" role="listitem" data-i="${i}" style="height:${Math.max(8, (r.road / max) * 100)}%" aria-label="road ${r.road}, wave ${r.wave}, ${escapeHtml(ago(r.at))}"></button>`)
-    .join('');
-  $('youBars').onclick = (e: MouseEvent) => {
-    const b = (e.target as HTMLElement).closest('.bar') as HTMLElement | null;
-    if (!b) return;
-    const r = last[Number(b.dataset.i)];
-    for (const x of $('youBars').children) x.classList.toggle('on', x === b);
-    $('youTip').textContent = `road ${r.road} · wave ${r.wave} · ${ago(r.at)}${board(r)}`;
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag: string, attrs: Record<string, string | number>): SVGElement => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  return e;
+};
+
+const MEDALS = ['#d9a531', '#a9b1ba', '#b87333']; // gold, silver, bronze: your three best runs shown
+
+/** Your last 30 runs' scores (road), oldest left; your three best of them in gold, silver and bronze. Tap a dot. */
+function progress(runs: MyRun[]): void {
+  const chart = $('youChart');
+  const pts = runs.slice(0, 30).reverse();
+  const medal = new Map([...pts].sort((a, b) => b.road - a.road).slice(0, 3).map((r, i) => [r, i]));
+  const W = Math.max(240, chart.clientWidth || 300);
+  const H = 130;
+  const pad = 10;
+  const top = Math.max(1, ...pts.map((r) => r.road)) * 1.1;
+  const x = (i: number): number => (pts.length === 1 ? W / 2 : pad + ((W - 2 * pad) * i) / (pts.length - 1));
+  const y = (v: number): number => H - pad - ((H - 2 * pad) * v) / top;
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': `your last ${pts.length} runs` });
+  root.append(svg('line', { x1: pad, x2: W - pad, y1: H - pad, y2: H - pad, stroke: 'var(--edge)', 'stroke-width': 1 }));
+  pts.forEach((r, i) => {
+    const m = medal.get(r);
+    root.append(svg('circle', { cx: x(i), cy: y(r.road), r: m == null ? 3.5 : 6.5 - m * 0.5, fill: m == null ? '#cdc3b2' : MEDALS[m], stroke: 'var(--bg)', 'stroke-width': 1.5 }));
+    root.append(svg('circle', { class: 'hit', cx: x(i), cy: y(r.road), r: 12, 'data-i': i }));
+  });
+  const tip = document.createElement('div');
+  tip.className = 'chartTip';
+  tip.hidden = true;
+  chart.replaceChildren(root, tip);
+
+  // a tooltip over each dot: on hover, and on tap (phones); tapping elsewhere hides it
+  const show = (hit: Element | null): void => {
+    if (!hit) return void (tip.hidden = true);
+    const i = Number(hit.getAttribute('data-i'));
+    const r = pts[i];
+    const m = medal.get(r);
+    tip.textContent = `${m == null ? '' : ['🥇 ', '🥈 ', '🥉 '][m]}score ${r.road} · wave ${r.wave} · ${ago(r.at)}${board(r)}`;
+    tip.hidden = false;
+    tip.style.left = `${Math.min(Math.max(x(i), 70), W - 70)}px`;
+    tip.style.top = `${y(r.road)}px`;
   };
+  chart.onpointerover = (e: PointerEvent) => e.pointerType === 'mouse' && show((e.target as Element).closest('circle.hit'));
+  chart.onpointerleave = () => (tip.hidden = true);
+  chart.onclick = (e: MouseEvent) => show((e.target as Element).closest('circle.hit'));
 }
 
 let seq = 0;
@@ -79,16 +115,39 @@ export async function renderYou(): Promise<void> {
   const mine = ++seq;
   // guests: the best of this device's runs not on an account (not another player's best on a shared device)
   const guestBest = (): number => Math.max(0, ...history.pending().map((r) => r.road));
-  setCount($('youRoad'), online.user ? (online.profile?.best_road ?? guestBest()) : guestBest());
-  $('youRank').textContent = '';
-  const data = await fetchMine();
+  const best = online.user ? (online.profile?.best_road ?? guestBest()) : guestBest();
+  // the heading: the best score until the ranks arrive (and for guests, who have none)
+  const hero = (value: number, label: string, of = ''): void => {
+    setCount($('youRoad'), value);
+    $('youOf').textContent = of;
+    $('youHeroLbl').textContent = label;
+  };
+  if (!$('youOf').textContent) hero(best, 'your best score'); // a rank already shown stays until the new one comes
+  const [data, ranks] = await Promise.all([fetchMine(), fetchRanks().catch(() => null)]);
   if (mine !== seq) return; // a newer render
   $('youMore').hidden = !data.runs.length;
-  $('youRank').textContent = data.rank ? `· rank #${data.rank}` : '';
-  $('youTiles').innerHTML = tiles(data.runs, data.total)
-    .map((t, i) => `<div class="tile"><b id="tile${i}"></b><span class="lbl">${t.label}</span></div>`)
+  if (ranks) hero(ranks.overall, 'overall rank', ` of ${ranks.players}`);
+  else hero(best, 'your best score');
+  // signed in with a rank: the best score moves into a wide tile first, with its leaderboard place
+  const bestTile = ranks
+    ? `<div class="tile wide"><b id="tileBest"></b><span class="lbl">best score</span>${data.rank ? `<span class="rank">#${data.rank} of ${ranks.players}</span>` : ''}</div>`
+    : '';
+  $('youTiles').innerHTML = bestTile + tiles(data.runs, data.total)
+    .map((t, i) => {
+      const r = t.rank && ranks ? `<span class="rank">#${ranks[t.rank]} of ${ranks.players}</span>` : '';
+      return `<div class="tile"><b id="tile${i}"></b><span class="lbl">${t.label}</span>${r}</div>`;
+    })
     .join('');
-  tiles(data.runs, data.total).forEach((t, i) => (typeof t.value === 'number' ? setCount($('tile' + i), t.value) : ($('tile' + i).textContent = t.value)));
-  bars(data.runs);
-  $('youTip').textContent = 'last runs · tap a bar';
+  if (ranks) setCount($('tileBest'), best);
+  tiles(data.runs, data.total).forEach((t, i) => {
+    const el = $('tile' + i);
+    if (t.tower) {
+      const icon = towerIcon(t.tower); // the tower as it looks on the map, not its name
+      icon.setAttribute('role', 'img');
+      icon.setAttribute('aria-label', String(t.value));
+      el.replaceChildren(icon);
+    } else if (typeof t.value === 'number') setCount(el, t.value);
+    else el.textContent = t.value;
+  });
+  if (data.runs.length) progress(data.runs);
 }

@@ -1,4 +1,4 @@
-/* The public stats page (stats.html): the game's colours and type, a single column of cards. */
+/* The public tuning page (tuning.html): the game's colours and type, a single column of cards. */
 :root{--bg:#efe9df;--ink:#3a3a40;--muted:#a39a8f;--card:#fbfaf7;--edge:#d9d0c1;--gold:#d9a531;--red:#e05a47;--blue:#4a90b8;--green:#5aa469}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);

@@ -28,6 +28,8 @@ interface GameEvents {
   upgradeDone: [];
   /** The house was healed. */
   healed: [];
+  /** A wave's purse paid `coins` as damage landed on an enemy at (x, y) (sim/purse.ts). */
+  earned: [x: number, y: number, coins: number];
   /** A wave was cleared (coins paid, road grown). */
   goal: [];
   waveStart: [];

@@ -3,7 +3,7 @@ import { GATE_HP_UP, HEAL_COST, HEALTH_UP, REPAIR_PER_COIN, UPGRADE_GROWTH, WALL
 import { emit } from '../core/events';
 import { S } from '../core/state';
 import type { Branch, Tower, Upgradable } from '../core/types';
-import { BRANCH_MAX, upgradeTime } from './branches';
+import { upgradeTime } from './branches';
 import { TOWERS } from './index';
 import { ipow } from '../core/dmath';
 
@@ -21,11 +21,9 @@ export const upgradeCost = (t: Upgradable, b: Branch): number =>
 export const wallTorn = (): boolean => S.depot.upgrades.walls > 0 && S.wall <= 0;
 const wallRebuild = (t: Upgradable, b: Branch): boolean => t.kind === 'depot' && b === 'walls' && wallTorn();
 
-/** Whether branch b is at its max level (a torn-down wall can still be rebuilt). */
-export const atMax = (t: Upgradable, b: Branch): boolean => level(t, b) >= BRANCH_MAX && !wallRebuild(t, b);
-
+/** No branch has a ceiling: the climbing price (UPGRADE_GROWTH per upgrade) is the only limit. */
 export function canUpgrade(t: Upgradable, b: Branch): boolean {
-  return !t.job && !atMax(t, b) && S.coins >= upgradeCost(t, b);
+  return !t.job && S.coins >= upgradeCost(t, b);
 }
 
 export function startUpgrade(t: Upgradable, b: Branch): boolean {

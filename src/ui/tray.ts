@@ -19,7 +19,7 @@ const ICON = 40; // px, the icon canvas inside a 54px button
 const iconScale = (type: TowerType): number => (type === 'gate' ? 24 : 46);
 
 /** The tower as it looks on the map, drawn by the map's own code into a small canvas. */
-function towerIcon(type: TowerType): HTMLCanvasElement {
+export function towerIcon(type: TowerType): HTMLCanvasElement {
   const c = document.createElement('canvas');
   const dpr = Math.min(devicePixelRatio || 1, 3);
   c.width = c.height = ICON * dpr;

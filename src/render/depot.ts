@@ -5,6 +5,7 @@ import { on } from '../core/events';
 import { S } from '../core/state';
 import { clamp } from '../core/util';
 import { depotStats, fieldRangeAt, guardBarrel } from '../towers/stats';
+import { shown } from '../towers/branches';
 import { ctx } from './canvas';
 import { addFloorPath, fillSweep, house, type Floor, type HouseLook } from './house';
 import { floorsStanding, GUN_FLOOR } from '../world/house';
@@ -108,7 +109,7 @@ function drawGun(look: HouseLook): void {
   const f = building('guard');
   const lvl = d.upgrades.guard;
   if (!lvl && f === null) return;
-  const next = f === null ? lvl : lvl + 1;
+  const next = shown(f === null ? lvl : lvl + 1); // floors stop growing past SHOWN_MAX
   const first = !lvl;
   const pad = first && f !== null ? stage(f, 3, 0) : 1;
   const grow = f === null ? 1 : first ? stage(f, 3, 1) : easeOut(f); // the newest floor's height
@@ -296,7 +297,7 @@ function wallShape(look: HouseLook) {
   const now = S.depot.upgrades.walls;
   const f = building('walls');
   const k = wallStanding();
-  const fullAt = (l: number) => (l ? 0.05 + 0.045 * l : 0);
+  const fullAt = (l: number) => (l ? 0.05 + 0.045 * shown(l) : 0);
   let lvl = now;
   let rise = fullAt(now) * (S.wallMax ? k : 0);
   let crenel = now >= 3 && k > 0.98 ? 1 : 0;
@@ -314,7 +315,7 @@ function wallShape(look: HouseLook) {
     crenel = lvl >= 3 ? stage(f, n, courses, backOut) : 0;
   }
   if (!lvl || rise < 0.005) return null;
-  return { lvl, rise, crenel, ring: ringAround(look, WALL_GAP), width: 0.07 + 0.02 * lvl };
+  return { lvl, rise, crenel, ring: ringAround(look, WALL_GAP), width: 0.07 + 0.02 * shown(lvl) };
 }
 
 /** The wall's shadow, on the shared shadow layer: as long per unit of height as the house's, kept off the house. */

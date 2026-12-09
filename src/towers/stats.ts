@@ -3,6 +3,7 @@ import { S } from '../core/state';
 import type { Tower } from '../core/types';
 import { TOWERS } from './index';
 import { ipow } from '../core/dmath';
+import { SHOWN_MAX } from './branches';
 
 /** A tower's live numbers: base × global perks × its own upgrades. */
 export function towerStats(t: Pick<Tower, 'type'> & Partial<Pick<Tower, 'upgrades'>>) {
@@ -26,7 +27,7 @@ export function towerStats(t: Pick<Tower, 'type'> & Partial<Pick<Tower, 'upgrade
 export const fieldRangeAt = (level: number): number => (level ? DEPOT_RADIUS + 0.8 + 0.5 * level : 0);
 
 /** The guard gun's radius at a level: wider each level (shots start at its edge). */
-export const guardBarrel = (level: number): number => 0.14 + 0.035 * (Math.max(1, level) - 1);
+export const guardBarrel = (level: number): number => 0.14 + 0.035 * (Math.min(SHOWN_MAX, Math.max(1, level)) - 1);
 
 /** The depot's guard gun shoots the closest enemy; its slow field slows everything near it. */
 export function depotStats() {

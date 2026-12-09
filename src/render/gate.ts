@@ -2,6 +2,7 @@ import { S } from '../core/state';
 import type { Point } from '../core/types';
 import { GATE_SPAN, gateCell, gatePosts, gunMount } from '../towers/gate';
 import { tunnelSpot } from '../enemies/digger/tunnels';
+import { shown } from '../towers/branches';
 import { ctx } from './canvas';
 import { castShadow, circlePoints } from './shadows';
 import type { TowerLook } from './towers';
@@ -17,8 +18,8 @@ export function gatePose(t: Pick<TowerLook, 'x' | 'y'>): { x: number; y: number;
   return g ? tunnelSpot(g.tunnel, g.i) : { x: t.x, y: t.y, angle: Math.PI / 2 }; // off any tunnel (a ghost, the tray): the wall lies flat
 }
 
-const armorOf = (t: TowerLook): number => t.upgrades?.armor ?? 0;
-const gunsOf = (t: TowerLook): number => t.upgrades?.guns ?? 0;
+const armorOf = (t: TowerLook): number => shown(t.upgrades?.armor ?? 0);
+const gunsOf = (t: TowerLook): number => shown(t.upgrades?.guns ?? 0);
 /** Depth along the tunnel and full height: a bulkier, taller wall each Armor level. */
 const depthOf = (t: TowerLook): number => 0.3 + 0.04 * armorOf(t);
 const heightOf = (t: TowerLook): number => 0.2 + 0.05 * armorOf(t);

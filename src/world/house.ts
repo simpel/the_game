@@ -1,6 +1,7 @@
 // The home base's plan: a four-floor house with a footprint of five or more sides, picked per seed.
 // Pure geometry (no canvas): the sim fires the guard gun from its roof, so the plan comes from the run's
 // seed, and a replay of the run builds the same house.
+import { SHOWN_MAX } from '../towers/branches';
 import { DEPOT_RADIUS, ROAD_WIDTH } from '../config/tuning';
 import { mulberry32 } from '../core/rng';
 import { S } from '../core/state';
@@ -221,5 +222,5 @@ export function floorsStanding(): number[] {
 /** Where the guard gun's shots start: the top of its stack on the ground floor's roof. */
 export function gunTop(level: number): Point {
   const h = house();
-  return { x: h.gun.x, y: h.gun.y - h.ground.rise * floorsStanding()[0] - GUN_FLOOR * level };
+  return { x: h.gun.x, y: h.gun.y - h.ground.rise * floorsStanding()[0] - GUN_FLOOR * Math.min(level, SHOWN_MAX) }; // the drawn stack stops at SHOWN_MAX floors
 }

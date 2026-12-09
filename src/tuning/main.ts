@@ -1,8 +1,8 @@
-// The public stats page (stats.html): the live tuning sets and how verified runs went under each, read from
+// The public tuning page (tuning.html, /tuning): the live tuning sets and how verified runs went under each, read from
 // two public Supabase functions (tune_stats, tune_deaths; supabase/migrations/…_live_tuning.sql). No sign-in.
-import './stats.css';
+import './tuning.css';
 import { createClient } from '@supabase/supabase-js';
-import { SB_KEY, SB_URL } from '../config/supabase';
+import { backend } from '../online/backend';
 import { MEDIAN_BAND, MIN_RUNS, TOP_BAND } from '../server/tuner';
 import { chart } from './chart';
 
@@ -52,7 +52,7 @@ function changelog(sets: SetRow[]): void {
 }
 
 async function main(): Promise<void> {
-  const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const sb = createClient(backend().url, backend().key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   const { data, error } = await sb.rpc('tune_stats');
   if (error || !data?.length) {
     // keep the cards from sitting blank: each says there is nothing to show yet

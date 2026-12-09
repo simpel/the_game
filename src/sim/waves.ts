@@ -10,6 +10,7 @@ import type { EnemyType } from '../core/types';
 import { ENEMIES } from '../enemies';
 import { newcomers, pickType, pool, spawnNext } from '../enemies/spawn';
 import { stackBonus, wavesCleared } from './progression';
+import { openPurse } from './purse';
 
 export const waveSize = (n: number): number => WAVE_BASE + WAVE_GROWTH * n;
 
@@ -55,7 +56,9 @@ function launchNext(note: string): void {
   S.wave = p.wave;
   S.waveState = 'wave';
   const hp = p.kind === 'breather' ? BREATHER_HP : 1;
-  S.plan.push(...p.types.map((type) => ({ type, wave: p.wave, hp })));
+  const entries = p.types.map((type) => ({ type, wave: p.wave, hp }));
+  S.plan.push(...entries);
+  openPurse(p.wave, entries); // its coins come as its health comes off
   if (fresh) {
     S.leaked = false;
     S.spawnTimer = 0;
