@@ -6,6 +6,7 @@ import type { RunStats } from '../core/state';
 import { history, type LocalRun, type Replay } from '../core/history';
 import { record } from '../core/storage';
 import { setDevRole } from '../ui/devMenu';
+import { fetchTune } from './tune';
 
 /** True once the magic-link email template includes {{ .Token }} (needs custom SMTP on the free tier). */
 export const OTP_CODE = false;
@@ -36,6 +37,7 @@ export function initOnline(): boolean {
   } catch {
     return false; // e.g. storage blocked in a sandboxed preview: play offline
   }
+  void fetchTune(online.sb).catch(() => {}); // offline: the last set seen stays
   online.sb.auth.onAuthStateChange((_event, session) => {
     const u = session?.user ?? null;
     if (u?.id === online.user?.id) return;
@@ -80,6 +82,7 @@ function flushRuns(): Promise<void> {
         client_id: r.id, road: r.road, wave: r.wave, created_at: r.at, stats: r.stats ?? null,
         // the verifier replays these; only a replayed run reaches the board
         seed: r.replay?.seed ?? null, sim: r.replay?.sim ?? null, ticks: r.replay?.ticks ?? null, log: r.replay?.log ?? null,
+        tune_id: r.replay?.tune ?? null,
       })),
       { onConflict: 'user_id,client_id', ignoreDuplicates: true },
     );

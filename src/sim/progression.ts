@@ -7,8 +7,8 @@ import { record } from '../core/storage';
 import { refreshBuildSpots } from '../world/buildSpots';
 import { growRoad } from '../world/road';
 
-/** Coins paid for clearing wave `n`. */
-export const waveCoins = (n: number): number => 3 + Math.round(n / 2);
+/** Coins paid for clearing wave `n`, × the live tuning's coin knob. */
+export const waveCoins = (n: number): number => Math.round((3 + Math.round(n / 2)) * S.tune.coins);
 /** Pay multiplier for clearing `k` waves at once: 1 alone, +STACK_MULT per extra wave, at most STACK_CAP. */
 export const stackMult = (k: number): number => Math.min(STACK_CAP, 1 + STACK_MULT * Math.max(0, k - 1));
 /** Extra coins for clearing waves `from`..`to` together rather than one by one. */

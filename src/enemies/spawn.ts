@@ -8,7 +8,7 @@ import { placeOnPath } from './movement';
 export const difficulty = (): number => 1 + S.spawnTier * 0.7;
 export function baseHp(): number {
   const w = difficulty();
-  return 1.4 + w * 0.6 + w * w * 0.08;
+  return (1.4 + w * 0.6 + w * w * 0.08) * S.tune.hp; // × the live tuning's health knob
 }
 
 export function spawnEnemy(type: EnemyType, hp: number, dist: number, age = 0): Enemy {

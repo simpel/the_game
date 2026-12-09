@@ -1,0 +1,34 @@
+// The live tuning: a few multipliers the tuner (src/server/tuner.ts) moves from how verified runs went, one
+// global set for everyone. Each set is a row in `tunes` (id = version); a run keeps the id it was played under
+// and the verifier replays it with that row, so replays stay exact. Rules code reads them from `S.tune`.
+
+export interface Tune {
+  /** The `tunes` row this set came from. */
+  id: number;
+  /** × coins a cleared wave pays. */
+  coins: number;
+  /** × enemy health. */
+  hp: number;
+  /** × the lives an enemy takes off the house when it gets there. */
+  hit: number;
+}
+
+/** The first row (`tunes` id 1): used offline until a fresher set has been fetched once. */
+export const DEFAULT_TUNE: Tune = { id: 1, coins: 1, hp: 1, hit: 1 };
+
+/** Bounds the tuner keeps every knob inside. */
+export const TUNE_MIN = 0.5;
+export const TUNE_MAX = 2;
+
+const knob = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= TUNE_MIN && v <= TUNE_MAX ? v : null);
+
+/** A row from the server or storage as a `Tune`, or null if any field is off. */
+export function toTune(row: unknown): Tune | null {
+  if (!row || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  const coins = knob(Number(r.coins));
+  const hp = knob(Number(r.hp));
+  const hit = knob(Number(r.hit));
+  if (!Number.isInteger(r.id) || (r.id as number) < 1 || coins == null || hp == null || hit == null) return null;
+  return { id: r.id as number, coins, hp, hit };
+}

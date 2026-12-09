@@ -12,6 +12,8 @@ export interface Replay {
   sim: string;
   ticks: number;
   log: Action[];
+  /** The `tunes` row it was played under (absent on runs from before live tuning: the first set). */
+  tune?: number;
 }
 
 export interface LocalRun {

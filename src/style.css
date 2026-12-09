@@ -175,3 +175,4 @@ number-flow{font-variant-numeric:tabular-nums}
 .bar.top{background:#d9a531}
 .bar.on{background:var(--ink)}
 #acct #youTip{margin:0;min-height:14px;font-size:11px}
+a.pill{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}

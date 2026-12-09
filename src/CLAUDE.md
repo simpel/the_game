@@ -16,8 +16,9 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 | `render/` | `canvas`, `camera`, `draw.ts` (frame order), one file per thing drawn |
 | `ui/` | DOM: `hud` (refreshes on `changed`), `popover`, `tray`, `overlay`, `dropMenu` (HUD menus), `timeMenu`, `settingsMenu` (cog: sound, fit map), `devMenu`, `view.ts` (pick, drag, edit mode) |
 | `input/` | `pointer` (canvas gestures), `drag` (towers), `modes` (overview ⇄ edit), `keyboard` |
-| `online/` | Supabase client, account sheet, leaderboard |
-| `server/` | Node only: `replay.ts` (replays a run from seed + log), `worker.ts` (the verifier service), `check.ts` (CLI) |
+| `online/` | Supabase client, account sheet, leaderboard, `tune.ts` (the live tuning set) |
+| `stats/` | the public stats page (`stats.html`): how the live tuning moves |
+| `server/` | Node only: `replay.ts` (replays a run from seed + log), `worker.ts` (the verifier service, runs the tuner), `tuner.ts` (live tuning), `check.ts` (CLI) |
 | `audio/` | synthesized sound (Web Audio, no files): `engine.ts` (context, limiter, mute, throttle), `sounds.ts` (one recipe per moment), `index.ts` (event → sound) |
 | `app/game.ts` | `newGame`, game over, frame loop, `window.game` dev handle |
 
@@ -57,6 +58,14 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 - Time button (`ui/timeMenu.ts`): a gold pie grows through the break like a clock (`tickClock`, per frame) and, during a wave, shows what is left of the running wave(s) (`enemiesLeft() / S.wavePeak`), shrinking as enemies fall; its centre the wave number (the coming one during a break; dark while paused), a badge the early-send coins; tapping it opens Pause · Play · Fast · Next wave. Fast is `S.speed = 2`: `update()` runs `step` twice per frame. Keys: P/Esc pause, F fast, N next wave.
 - Coins are the only currency. Towers: dragged out of the tray, `placeTower` charges `cost`. Upgrades: `upgradeCost` = ceil(tower cost × `UPGRADE_GROWTH`^(level − 1)), `level` counting every branch (Dot 2·4·6·10·17…); the house counts as cost 2. Income is deliberately tight: `waveCoins` = 3 + n/2, `CLEAN_BONUS` 1. House health (`S.lives`): starts at `LIVES` (100); an enemy reaching it takes its `damage` × `HIT_SCALE` × its health share (`hp / maxHp`: a wounded enemy hits softer; the same share scales what it takes off the wall). The house menu's health upgrade (`healDepot`; towers repair instead, see Tower health) adds `HEALTH_UP` for `healCost()` = `HEAL_COST` + upgrades bought this run, with no ceiling: past 100 it is a stronger house. `S.maxLives` stays the start value, the reference for the floors and the alarm. Every price shows as the same gold badge, grey when you can't afford it.
 - `t.spent` counts everything paid for a tower; selling gives back half.
+
+## Live tuning
+
+- Three global knobs (`core/tune.ts`, read from `S.tune`): `coins` × `waveCoins`, `hp` × `baseHp`, `hit` × the lives an enemy takes off the house. One set for everyone; never per player.
+- Each set is a `tunes` row (id = version, newest unretired one is live). `online/tune.ts` fetches it at start and caches it for offline play; `newGame` passes `currentTune()` to `newRun`. A run keeps `S.tune.id` in its replay (`runs.tune_id`) and the verifier replays it with that row. Runs on a set retired more than 3 days ago are `version`.
+- The tuner (`server/tuner.ts`, run hourly by `server/worker.ts`) judges the live set from its verified runs on the current `SIM_VERSION`: at least `MIN_RUNS` runs and `MIN_HOURS` live, then the median wave should sit in `MEDIAN_BAND` (coins/hp move) and the 90th percentile in `TOP_BAND` (hit moves), at most `MAX_STEP` per change. It writes through `advance_tune` (service role only), with a plain-words reason.
+- `stats.html` (`src/stats/`, plain TS + SVG) is the public page: knobs over time, waves per set against the bands, where runs end, the changelog. It reads the public `tune_stats()` / `tune_deaths()` functions; no player data.
+- Debug a verdict on a tuned run: add the row's set as `"tune": { "id", "coins", "hp", "hit" }` to the run JSON for `pnpm verify-run`.
 
 ## Tower and house menu
 

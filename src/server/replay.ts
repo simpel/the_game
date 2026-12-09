@@ -1,6 +1,7 @@
 // Replays a run from its seed and action log with the game's own simulation, headless. The result is what
 // the run really scored; a log the game refuses, or one that never ends the run, is not a played game.
 import { roadLength, S } from '../core/state';
+import { DEFAULT_TUNE, type Tune } from '../core/tune';
 import { apply, type Action } from '../sim/log';
 import { newRun, simStep } from '../sim/run';
 import { SIM_VERSION } from '../sim/version';
@@ -15,6 +16,8 @@ export interface Submitted {
   log: unknown;
   road: number;
   wave: number;
+  /** The live tuning it was played under (the `tunes` row); runs from before it play the first set. */
+  tune?: Tune | null;
 }
 
 export type Verdict =
@@ -32,7 +35,7 @@ export function replay(run: Submitted): Verdict {
   const log = run.log as unknown[];
   if (!log.every(isAction)) return { verify: 'invalid', reason: 'malformed action' };
 
-  newRun(run.seed);
+  newRun(run.seed, run.tune ?? DEFAULT_TUNE);
   let i = 0;
   while (S.phase === 'play') {
     for (; i < log.length && log[i][0] === S.tick; i++)

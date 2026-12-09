@@ -2,13 +2,14 @@
 // drive the game through these, so a replay is the same game the player saw.
 import { START_ROAD, STEP } from '../config/tuning';
 import { resetState, roadLength, S } from '../core/state';
+import type { Tune } from '../core/tune';
 import { refreshBuildSpots } from '../world/buildSpots';
 import { growRoad } from '../world/road';
 import { step } from './update';
 import { planWave } from './waves';
 
-export function newRun(seed?: number): void {
-  resetState(seed);
+export function newRun(seed?: number, tune?: Tune): void {
+  resetState(seed, tune);
   growRoad(START_ROAD);
   refreshBuildSpots();
   S.next = planWave(1);

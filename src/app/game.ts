@@ -14,6 +14,7 @@ import { bindPointer } from '../input/pointer';
 import { bindAudio } from '../audio';
 import { bindAccount } from '../online/account';
 import { initOnline, submitRun } from '../online/client';
+import { currentTune } from '../online/tune';
 import { cam, fitCamera, tickCamera, toScreen } from '../render/camera';
 import { draw } from '../render/draw';
 import { newRun, simStep } from '../sim/run';
@@ -34,7 +35,7 @@ import { view } from '../ui/view';
 import { standAt } from '../towers/gate';
 
 export function newGame(): void {
-  newRun();
+  newRun(undefined, currentTune());
   Object.assign(view, { pick: null, drag: null, edit: false, focus: null });
   closePopover();
   closeMenus();
@@ -62,7 +63,7 @@ function gameOver(): void {
   Overlay.open('over');
   emit('changed');
   // dev-assisted runs are not posted
-  if (!S.devUsed) void submitRun(roadLength(), S.wave, S.stats, { seed: S.seed, sim: SIM_VERSION, ticks: S.tick, log: S.log });
+  if (!S.devUsed) void submitRun(roadLength(), S.wave, S.stats, { seed: S.seed, sim: SIM_VERSION, ticks: S.tick, log: S.log, tune: S.tune.id });
 }
 
 /** The simulation holds still while the player is choosing, dragging or reading. */

@@ -1,5 +1,6 @@
 // Replays one run from a JSON file, for debugging a verdict: node dist-verifier/check.mjs run.json
-// The file holds the row's fields: { seed, sim, ticks, log, road, wave }.
+// The file holds the row's fields: { seed, sim, ticks, log, road, wave }, plus `tune` ({ id, coins, hp, hit },
+// the run's `tunes` row) for runs played under a set other than the first.
 import { readFileSync } from 'node:fs';
 import { replay } from './replay';
 
