@@ -3,12 +3,14 @@ import { createFileRoute } from '@tanstack/react-router';
 import css from '../tuning/tuning.css?url';
 import { MEDIAN_BAND, MIN_RUNS, TOP_BAND } from '../server/tuner';
 import { Chart, type ChartSpec } from '../tuning/Chart';
-import { fetchTuning, type SetRow } from '../tuning/data';
+import { fetchQueue, fetchTuning, type SetRow } from '../tuning/data';
 
 const C = { gold: '#d9a531', red: '#e05a47', blue: '#4a90b8', ink: '#3a3a40', green: '#5aa469' };
 // fixed locale and zone: the server and the browser must print the same date
 const date = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const x2 = (v: number): string => `×${Number(v).toFixed(2)}`;
+const n = (v: number): string => v.toLocaleString('en-GB');
+const ago = (iso: string): string => new Date(iso).toLocaleString('en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
 const one = (v: number | null): string => (v == null ? '–' : (Math.round(v * 10) / 10).toString());
 const NONE: ChartSpec = { labels: [], series: [], empty: 'No data yet' };
 
@@ -21,7 +23,10 @@ export const Route = createFileRoute('/tuning')({
     ],
     links: [{ rel: 'stylesheet', href: css }],
   }),
-  loader: () => fetchTuning(),
+  loader: async () => {
+    const [tuning, queue] = await Promise.all([fetchTuning(), fetchQueue()]);
+    return { tuning, queue };
+  },
   staleTime: 60_000,
   component: Tuning,
 });
@@ -39,7 +44,7 @@ function Tile({ color, value, label }: { color: string; value: string; label: st
 }
 
 function Tuning() {
-  const data = Route.useLoaderData();
+  const { tuning: data, queue } = Route.useLoaderData();
   const sets = data?.sets ?? [];
   const live: SetRow | undefined = sets.find((s) => !s.retired_at) ?? sets[sets.length - 1];
   const labels = sets.map((s) => `#${s.id}`);
@@ -73,6 +78,36 @@ function Tuning() {
               (left ? `; the tuner judges it after ${left} more.` : `: typical run ends at wave ${one(live.median_wave)}, the best tenth reaches ${one(live.p90_wave)}.`)
             : 'The live numbers show here once the tuning service is up.'}
         </p>
+      </section>
+
+      <section className="card">
+        <span className="lbl">games played</span>
+        {queue ? (
+          <>
+            <div className="tiles">
+              <Tile color={C.ink} value={n(queue.total)} label="all time" />
+              <Tile color={C.green} value={n(queue.ok)} label="verified" />
+              <Tile color={C.gold} value={n(queue.pending)} label="not yet checked" />
+            </div>
+            <p className="note">
+              {`Every posted run is replayed on the server before it counts. ${queue.rejected ? `${n(queue.rejected)} didn't replay and stay off the board.` : 'None have failed the replay.'}`}
+            </p>
+            {queue.waiting.length > 0 && (
+              <ol id="queue">
+                {queue.waiting.map((r) => (
+                  <li key={r.id}>
+                    <span className="who">{r.name}</span>
+                    <span>{`road ${n(r.road)} · wave ${r.wave}`}</span>
+                    <span className="when">{ago(r.at)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {queue.pending > queue.waiting.length && <p className="note">{`Showing the newest ${queue.waiting.length}.`}</p>}
+          </>
+        ) : (
+          <p className="note">Couldn't load the run counts just now.</p>
+        )}
       </section>
 
       <section className="card">

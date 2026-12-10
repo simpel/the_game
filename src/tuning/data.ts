@@ -1,4 +1,4 @@
-// The tuning page's data, read on the server (tune_stats, tune_deaths: prisma/migrations/…_game_rules). No player data.
+// The tuning page's data, read on the server (tune_stats, tune_deaths: prisma/migrations/…_game_rules), and the verifier queue (display names only, as on the board).
 import { createServerFn } from '@tanstack/react-start';
 import { prisma } from '../db/prisma.server';
 
@@ -52,6 +52,35 @@ export const fetchTuning = createServerFn({ method: 'GET' }).handler(async (): P
     return { sets, shown: shown.id, deaths: deaths.map((r) => ({ wave: Number(r.wave), runs: Number(r.runs) })), at: new Date().toISOString() };
   } catch (e) {
     console.error('[tuning]', e);
+    return null;
+  }
+});
+
+export interface QueueData {
+  /** Every run ever posted, and how the verifier judged them. */
+  total: number;
+  ok: number;
+  pending: number;
+  rejected: number;
+  /** Runs the verifier hasn't replayed yet, newest first (at most 50). */
+  waiting: { id: string; name: string; road: number; wave: number; at: string }[];
+}
+
+export const fetchQueue = createServerFn({ method: 'GET' }).handler(async (): Promise<QueueData | null> => {
+  try {
+    const [c] = await prisma.$queryRaw<{ total: bigint; ok: bigint; pending: bigint }[]>`
+      select count(*) total, count(*) filter (where verify = 'ok') ok, count(*) filter (where verify = 'pending') pending from runs`;
+    const rows = await prisma.$queryRaw<{ id: bigint; name: string; road: number; wave: number; at: Date }[]>`
+      select r.id, p.display_name name, r.road, r.wave, r.created_at at
+      from runs r join profiles p on p.id = r.user_id
+      where r.verify = 'pending' order by r.created_at desc limit 50`;
+    const total = Number(c.total), ok = Number(c.ok), pending = Number(c.pending);
+    return {
+      total, ok, pending, rejected: total - ok - pending,
+      waiting: rows.map((r) => ({ id: String(r.id), name: r.name, road: r.road, wave: r.wave, at: r.at.toISOString() })),
+    };
+  } catch (e) {
+    console.error('[tuning queue]', e);
     return null;
   }
 });
