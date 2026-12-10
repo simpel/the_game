@@ -1,143 +1,43 @@
-import { DEPOT_RADIUS, HEALTH_UP, ROAD_WIDTH, SONIC_COST, SONIC_LEAD, WALL_GAP } from '../config/tuning';
-// The upgrade popover above a picked tower or the depot.
+// The tower and house menu's layout and actions: where the arc goes, the camera's box for it, and what its buttons
+// do. The buttons themselves are React (game/Popover.tsx).
+import { DEPOT_RADIUS, ROAD_WIDTH, SONIC_LEAD, WALL_GAP } from '../config/tuning';
 import { emit } from '../core/events';
 import { roadLength, S } from '../core/state';
 import { roadPos } from '../world/road';
-import type { TowerBranch, Upgradable } from '../core/types';
-import { TOWERS } from '../towers';
+import type { Upgradable } from '../core/types';
 import { clamp } from '../core/util';
 import { cam, cameraGoal, cameraMoving, fitCamera } from '../render/camera';
 import { house } from '../render/house';
 import { screen } from '../render/canvas';
-import { BRANCH_TEXT, DEPOT_BRANCHES, GATE_BRANCHES, TOWER_BRANCHES } from '../towers/branches';
 import * as act from '../sim/log';
-import { canSonic } from '../sim/sonic';
-import { refund } from '../towers/placement';
-import { canHeal, canRepair, gateTorn, healCost, repairCost, upgradeCost, wallTorn } from '../towers/upgrades';
-import { $ } from './dom';
-import { setCount } from './counter';
-import { BRANCH_ICONS } from './icons';
 import * as motion from './motion';
 import gsap from 'gsap';
+import { flushSync } from 'react-dom';
 import { view } from './view';
 import { standAt } from '../towers/gate';
 
-/**
- * A menu button's parts: icon, price badge, label. The markup is rebuilt only when the icon, label
- * or badge presence changes; a new price just updates the badge in place. Rebuilding mid-entrance
- * would swap in fresh, un-animated parts (a flicker), and the animation's inline styles must not
- * be copied, so we compare against what we wrote, not innerHTML.
- */
-function setParts(btn: HTMLElement, icon: string, price: { n: number; prefix?: string; cls: string } | null, name: string): void {
-  const shape = icon + (price ? '<em class="price"></em>' : '') + tag(name);
-  if (btn.dataset.shape !== shape) {
-    btn.dataset.shape = shape;
-    btn.innerHTML = shape;
-  }
-  const em = btn.querySelector('em.price');
-  if (!em || !price) return;
-  setCount(em as HTMLElement, price.n, price.prefix); // a price that changes rolls to its new value
-  const cls = 'price' + (price.cls ? ' ' + price.cls : '');
-  if (em.className !== cls) em.className = cls;
-}
-
-// The icon from index.html, read once before any animation styles land on it.
-const icons = new Map<HTMLElement, string>();
-function iconOf(btn: HTMLElement): string {
-  if (!icons.has(btn)) icons.set(btn, btn.querySelector('svg')!.outerHTML);
-  return icons.get(btn)!;
-}
+/** Bumped on every open, so the menu (game/Popover.tsx) mounts afresh: its own arc and entrance. */
+export let popKey = 0;
 
 export function openPopover(t: Upgradable): void {
   view.pick = t;
   view.focus = null;
-  renderPopover();
-  emit('changed');
+  popKey++;
+  // rendered now, not on React's schedule: the camera (input/modes focusItem) centres the menu's laid-out span next
+  flushSync(() => emit('changed'));
 }
 
 export function closePopover(): void {
+  if (!view.pick) return;
   view.pick = null;
-  $('pop').hidden = true;
+  emit('changed');
 }
 
-export function renderPopover(): void {
-  const t = view.pick;
-  if (!t) return closePopover();
-  const branches = t.kind === 'depot' ? DEPOT_BRANCHES : t.type === 'gate' ? GATE_BRANCHES : TOWER_BRANCHES;
-  const box = $('brs');
-  // the same buttons are updated in place (this runs on every 'changed'), so the open animation isn't cut short
-  if (box.dataset.for !== branches.join()) {
-    box.innerHTML = '';
-    for (const b of branches) {
-      const btn = document.createElement('button');
-      btn.className = 'pb br';
-      btn.style.border = '2.5px solid transparent';
-      box.appendChild(btn);
-    }
-    box.dataset.for = branches.join();
-  }
-  branches.forEach((b, i) => {
-    const btn = box.children[i] as HTMLButtonElement;
-    const n = (t.upgrades as Record<string, number>)[b];
-    const next = (t.kind === 'tower' && TOWERS[t.type].upgradeText?.[b as TowerBranch]) || BRANCH_TEXT[b].next;
-    // a torn-down wall is bought again at its level: the button says Rebuild
-    const rebuild = t.kind === 'depot' && b === 'walls' && wallTorn();
-    const label = rebuild ? 'rebuild the wall' : Array.isArray(next) ? next[n ? 1 : 0] : next;
-    const cost = upgradeCost(t, b);
-    // the price badge, the same as on the tray (grey when you can't afford it)
-    const price = { n: cost, cls: S.coins < cost ? 'poor' : '' };
-    setParts(btn, BRANCH_ICONS[b][1], price, rebuild ? 'Rebuild' : BRANCH_TEXT[b].name); // the border shows the level
-    btn.setAttribute('aria-label', `${rebuild ? 'Walls' : 'Upgrade ' + BRANCH_ICONS[b][0]}: ${label}, ${cost} coin${cost === 1 ? '' : 's'}`);
-    const f = (1 - 0.7 ** n) * 100; // the border fills clockwise with this branch's level, never quite full (no ceiling)
-    btn.style.background = `linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(var(--ink) 0 ${f}%,var(--edge) ${f}% 100%) border-box`;
-    btn.disabled = S.coins < cost || !!t.job;
-    btn.onclick = () => {
-      if (act.upgrade(t, b)) closePopover();
-      emit('changed');
-    };
-  });
-  // the house buys +HEALTH_UP health (no ceiling); a tower is healed back to full. A tower at full health
-  // shows no price and nothing to buy (the button stays, greyed, so it's easy to find).
-  const heal = $('healBtn');
-  heal.hidden = false;
-  if (t.kind === 'depot') {
-    setParts(heal, iconOf(heal), { n: healCost(), cls: S.coins < healCost() ? 'poor' : '' }, `+${HEALTH_UP} health`);
-    (heal as HTMLButtonElement).disabled = !canHeal();
-    heal.setAttribute('aria-label', `${HEALTH_UP} more health for ${healCost()} coins`);
-  } else {
-    const full = t.hp >= t.maxHp;
-    const cost = repairCost(t);
-    const rebuilding = !!t.job?.rebuild;
-    // a torn-down gate is built up again (like the house wall): the button says Rebuild
-    const label = rebuilding || gateTorn(t) ? 'Rebuild' : t.hp <= 0 ? 'Repair' : 'Heal';
-    setParts(heal, iconOf(heal), full || rebuilding ? null : { n: cost, cls: S.coins < cost ? 'poor' : '' }, label);
-    (heal as HTMLButtonElement).disabled = !canRepair(t);
-    heal.setAttribute('aria-label', rebuilding ? 'Rebuilding' : full ? 'Heal (full health)' : `${label} to full health for ${cost} coin${cost === 1 ? '' : 's'}`);
-  }
-  // the house's sonic bomb: one shockwave that wipes every enemy on the map
-  const sonic = $('sonicBtn') as HTMLButtonElement;
-  sonic.hidden = t.kind !== 'depot';
-  if (t.kind === 'depot') {
-    setParts(sonic, iconOf(sonic), { n: SONIC_COST, cls: S.coins < SONIC_COST ? 'poor' : '' }, 'Sonic bomb');
-    sonic.disabled = !canSonic();
-    sonic.setAttribute('aria-label', `Sonic bomb: wipe every enemy on the map for ${SONIC_COST} coins`);
-  }
-  const sell = $('pickBtn');
-  sell.hidden = t.kind === 'depot';
-  if (t.kind !== 'depot') {
-    // the coins you get back, bottom left so it doesn't read as a price
-    setParts(sell, iconOf(sell), { n: refund(t), prefix: '+', cls: 'refund' }, 'Sell');
-    sell.setAttribute('aria-label', `Sell tower for ${refund(t)} coins`);
-  }
-  const pop = $('pop');
-  const opening = pop.hidden;
-  pop.hidden = false;
-  positionPopover(opening); // before it is drawn, so nothing flashes at an old spot
-  if (opening) {
-    // the camera zooms and glides into place first; the menu comes out once it is there (positionPopover)
-    gsap.set(menuButtons(), { autoAlpha: 0 });
-    menuWaiting = true;
-  }
+/** The menu has just been rendered: lay it out where the camera is heading, hidden until the camera lands. */
+export function popoverOpened(): void {
+  positionPopover(true);
+  gsap.set(menuButtons(), { autoAlpha: 0 });
+  menuWaiting = true;
 }
 
 /** The label beside a button, on the side away from what was picked: just what it is. */
@@ -150,7 +50,8 @@ const SPACING = 22; // between neighbouring buttons on the arc
 export const MENU_MARGIN = { side: 12, top: 72, bottom: 96 };
 const MARGIN = MENU_MARGIN; // screen edges, the HUD on top, the tray below
 
-const menuButtons = (): HTMLElement[] => [...$('brs').children, $('healBtn'), $('sonicBtn'), $('pickBtn')].filter((b) => !(b as HTMLElement).hidden) as HTMLElement[];
+/** The menu's buttons, in arc order (game/Popover.tsx renders them in this order). */
+const menuButtons = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>('#pop .pb'));
 
 /** How far the house reaches from its centre, in cells: its farthest corner, raised by its ground floor. */
 function houseReach(): number {
@@ -206,7 +107,7 @@ function arc(n: number, R: number, da: number, h: number) {
 
 /** Road centreline points every half cell, for keeping the menu off the road. */
 function roadSamples(): { x: number; y: number }[] {
-  const out = [];
+  const out: { x: number; y: number }[] = [];
   for (let d = 0; d <= roadLength(); d += 0.5) out.push(roadPos(d));
   return out;
 }
@@ -255,7 +156,8 @@ function arcCost(t: Upgradable, p: { x: number; y: number }, z: number, at: { x:
  */
 export function positionPopover(opening = false): void {
   const t = view.pick;
-  if (!t) return;
+  const pop = document.getElementById('pop');
+  if (!t || !pop) return;
   // where the item will be once the camera has centred it: the menu waits there, it doesn't chase the camera
   // once it is out, it is fixed to the ground: the current camera places it and its zoom scales it
   const goal = opening || menuWaiting ? cameraGoal() : cam;
@@ -291,7 +193,6 @@ export function positionPopover(opening = false): void {
   }
   const cx = p.x + nudge.x * k;
   const cy = p.y + nudge.y * k;
-  const pop = $('pop');
   pop.style.left = Math.round(cx) + 'px';
   pop.style.top = Math.round(cy) + 'px';
   pop.style.transform = `scale(${k})`;

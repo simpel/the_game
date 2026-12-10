@@ -12,7 +12,7 @@ import { gateSpot, standAt } from '../towers/gate';
 
 export function drawBuildSpots(v0: Point, v1: Point): void {
   if (!draggingOnMap() && !view.edit) return;
-  if (draggingOnMap() && view.drag.type === 'gate') return drawGateSpots();
+  if (draggingOnMap() && view.drag!.type === 'gate') return drawGateSpots();
   ctx.fillStyle = PALETTE.buildDot;
   for (let x = Math.floor(v0.x); x <= Math.ceil(v1.x); x++)
     for (let y = Math.floor(v0.y); y <= Math.ceil(v1.y); y++)

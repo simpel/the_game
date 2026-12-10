@@ -1,39 +1,22 @@
-// Everything on screen that isn't the canvas, refreshed on the simulation's 'changed' event.
-import { on } from '../core/events';
+// What the HUD does on sim events that isn't a re-render: banners, the hurt and lives badges, zooming out as the
+// map grows, a buzz when the house is hit. The HUD itself is React (game/Hud.tsx), redrawn on 'changed'.
+import { emit, on } from '../core/events';
 import { S } from '../core/state';
-import { refreshDev } from './devMenu';
-import { $ } from './dom';
-import { renderTime, tickClock } from './timeMenu';
 import * as motion from './motion';
-import { healPicked, removePicked, renderPopover, sonicPicked } from './popover';
 import { fitCamera, toScreen } from '../render/camera';
 import { house } from '../render/house';
-import { renderTray } from './tray';
 import { view } from './view';
 
-export function refreshHud(): void {
-  const coinBtn = $('coinBtn');
-  motion.count($('coinN'), S.coins, 'coin');
-  coinBtn.setAttribute('aria-label', `${S.coins} coins`);
-
-  if (view.pick) renderPopover();
-  renderTray();
-
-  renderTime();
-  refreshDev();
-
-  const hint = $('hint');
-  const text =
-    S.paused ? 'paused · build freely'
-    : !S.towers.length && S.phase === 'play' ? 'drag a tower onto the map'
-    : '';
-  if (text) hint.textContent = text;
-  hint.style.opacity = text ? 1 : 0;
+/** Which HUD drop menu is open (time or settings); one at a time. */
+export const menus = { open: null as null | 'time' | 'cog' };
+export function closeMenus(): void {
+  if (!menus.open) return;
+  menus.open = null;
+  emit('changed');
 }
-
-/** Per frame: the time button's pie. */
-export function tickHud(): void {
-  tickClock();
+export function toggleMenu(which: 'time' | 'cog'): void {
+  menus.open = menus.open === which ? null : which;
+  emit('changed');
 }
 
 // Banners queue: each gets its moment, so "Waves cleared" isn't cut off by the next wave starting right behind it.
@@ -43,31 +26,31 @@ function showBanner(title: string, sub = ''): void {
   const at = Math.max(performance.now(), bannerFree);
   bannerFree = at + BANNER_GAP;
   setTimeout(() => {
-    $('bannerT').textContent = title;
-    $('bannerS').textContent = sub;
-    motion.banner($('banner'));
+    const el = document.getElementById('banner');
+    if (!el) return;
+    el.querySelector('b')!.textContent = title;
+    el.querySelector('span')!.textContent = sub;
+    motion.banner(el);
   }, at - performance.now());
 }
 
-on('changed', refreshHud);
-on('banner', showBanner);
-// the map grew: zoom out to show all of it, unless the player is busy building
-on('roadGrew', () => {
-  if (!view.edit && !view.drag) fitCamera();
-});
-on('depotHit', () => navigator.vibrate?.(30));
-on('hurt', (x, y, r, amount, who) => {
-  if (who === S.depot) {
-    // the house: lives left, always centred above its outline
-    const pts = house().ground.outline;
-    const xs = pts.map((q) => q.x);
-    const p = toScreen((Math.min(...xs) + Math.max(...xs)) / 2, Math.min(...pts.map((q) => q.y)));
-    motion.livesLeft(p.x, p.y - 4, S.lives);
-    return;
-  }
-  const p = toScreen(x, y + r); // bottom edge of what was hit
-  motion.hurt(who, p.x, p.y, amount);
-});
-$('pickBtn').onclick = removePicked;
-$('healBtn').onclick = healPicked;
-$('sonicBtn').onclick = sonicPicked;
+export function bindHudEvents(): void {
+  on('banner', showBanner);
+  // the map grew: zoom out to show all of it, unless the player is busy building
+  on('roadGrew', () => {
+    if (!view.edit && !view.drag) fitCamera();
+  });
+  on('depotHit', () => navigator.vibrate?.(30));
+  on('hurt', (x, y, r, amount, who) => {
+    if (who === S.depot) {
+      // the house: lives left, always centred above its outline
+      const pts = house().ground.outline;
+      const xs = pts.map((q) => q.x);
+      const p = toScreen((Math.min(...xs) + Math.max(...xs)) / 2, Math.min(...pts.map((q) => q.y)));
+      motion.livesLeft(p.x, p.y - 4, S.lives);
+      return;
+    }
+    const p = toScreen(x, y + r); // bottom edge of what was hit
+    motion.hurt(who, p.x, p.y, amount);
+  });
+}

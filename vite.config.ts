@@ -1,10 +1,18 @@
 import { defineConfig } from 'vite';
+import { tanstackStart } from '@tanstack/react-start/plugin/vite';
+import viteReact from '@vitejs/plugin-react';
+import { nitro } from 'nitro/vite';
 import { simVersion } from './tools/simVersion';
 
+// TanStack Start: every screen is a route in src/routes, rendered on the server, then hydrated.
+// `pnpm build` writes the Node server to .output/ (run with `pnpm start`).
 export default defineConfig({
-  // the game, and the public stats page (how the live tuning moves)
-  input: { main: 'index.html', tuning: 'tuning.html' },
   server: { port: 3000, strictPort: true },
   preview: { port: 3000, strictPort: true },
   define: { __SIM_VERSION__: JSON.stringify(simVersion()) },
+  plugins: [
+    tanstackStart(),
+    nitro(), // the Node server in .output/ (node-server preset)
+    viteReact(), // after Start's plugin
+  ],
 });

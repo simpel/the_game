@@ -1,0 +1,36 @@
+// Who is playing, read on the server from the session cookie: sent with the first page so it renders signed in
+// (no Guest → name flash), and asked again after signing in or out.
+import { createServerFn } from '@tanstack/react-start';
+import { getCookie } from '@tanstack/react-start/server';
+import { currentUser } from '../auth/auth.server';
+import { profileOf } from './profile.server';
+
+export interface Profile {
+  display_name: string;
+  best_road: number;
+  role: string | null;
+}
+
+export interface SessionUser {
+  id: string;
+  email: string | null;
+}
+
+export interface SessionData {
+  user: SessionUser | null;
+  profile: Profile | null;
+  /** This device's best road, from the `roadBest` cookie. */
+  best: number;
+}
+
+export const fetchSession = createServerFn({ method: 'GET' }).handler(async (): Promise<SessionData> => {
+  const best = Number(getCookie('roadBest')) || 0;
+  try {
+    const user = await currentUser();
+    if (!user) return { user: null, profile: null, best };
+    return { user, profile: await profileOf(user.id), best };
+  } catch (e) {
+    console.error('[session]', e);
+    return { user: null, profile: null, best }; // database unreachable: render as a guest
+  }
+});

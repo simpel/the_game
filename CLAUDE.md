@@ -4,33 +4,38 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 
 ## Commands
 
-- `pnpm install` — pnpm is the package manager (`pnpm-lock.yaml`).
-- `pnpm dev` — Vite on http://localhost:3000 (strict port; only one dev server per project).
+- `pnpm install` — pnpm is the package manager (`pnpm-lock.yaml`); its postinstall runs `prisma generate` (client in `src/generated/`, gitignored).
+- `pnpm dev` — TanStack Start (Vite) on http://localhost:3000 (strict port; only one dev server per project).
 - `pnpm typecheck` — `tsc -p .` (TypeScript 7, no emit).
-- `pnpm build` — typecheck, then `vite build` → `dist/`, then the run verifier → `dist-verifier/` (`vite.verifier.config.ts`).
+- `pnpm build` — `prisma generate`, typecheck, `vite build` → `.output/` (Node server, Nitro), then the run verifier → `dist-verifier/` (`vite.verifier.config.ts`). `pnpm start` runs `.output/` (needs the env below).
 - `pnpm verify-run <run.json>` — replay one run with the built verifier (after `pnpm build`).
-- `pnpm db:start` — local Supabase in Docker (ports 553xx: API :55321, Studio :55323, Mailpit :55324 for magic links), migrations + `supabase/seed.sql` (24 players, six tuning sets, ~350 verified runs), then writes `.env.development.local` so `pnpm dev` uses it (restart dev). `pnpm db:stop` stops it and points dev back at the online project; `pnpm db:reset` reapplies migrations and the seed.
-- `pnpm verifier:local` — the verifier (and tuner) against the local stack (after `pnpm build`).
+- `pnpm db:start` — local Postgres in Docker (`docker-compose.dev.yml`, port 55432), migrations, then `prisma/seed.sql` (24 players, six tuning sets, ~350 verified runs). `pnpm db:stop` stops it; `pnpm db:reset` drops, re-migrates and re-seeds; `pnpm db:migrate` makes a new migration from `prisma/schema.prisma`.
+- `pnpm verifier:local` — the verifier (and tuner) against the local database (after `pnpm build`).
+- Env: `.env.local` (gitignored, loaded before `.env`; see `.env.example`): `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, optional `RESEND_API_KEY` and `EMAIL_FROM`. Without a Resend key, sign-in emails (link + code) print to the dev server's console.
 
 ## Stack
 
-- Vite, TypeScript, `@supabase/supabase-js` (sign-in, leaderboard), GSAP for DOM/UI motion only, `number-flow` (web component) for every count in the DOM.
+- TanStack Start (React 19, file routes in `src/routes/`, server-rendered), Vite 8, TypeScript, Nitro for the Node server.
+- Postgres via Prisma 7 (`prisma/schema.prisma`, `prisma/migrations/`; game rules in SQL in `…_game_rules`), Better Auth (email link + 6-digit code, cookie sessions; `src/auth/`), Resend for email.
+- GSAP for DOM/UI motion only, `number-flow` (web component) for every count in the DOM (`ui/Count.tsx`).
 - The canvas never uses GSAP: it animates on the game clock (`S.time`), so pause and overlays freeze it.
-- No CDN, no framework. `index.html` holds the DOM; `src/style.css` the styles.
+- No CDN. Styles in `src/style.css` (game) and `src/tuning/tuning.css` (/tuning).
 
 ## Code map
 
-- `src/main.ts` — entry: CSS + `app/game.ts` `start()`.
+- `src/routes/` — `__root.tsx` (document, head tags, the session from the cookie), `_game.tsx` (canvas, user menu, the game chunk) with one route per screen (`/`, `/play`, `/leaderboard`, `/about`, `/stats`, `/profile`, `/sign-in`), `tuning.tsx`, `api/auth/$.ts` (Better Auth), `health.ts`.
+- `src/game/` — the in-game React UI (`Stage.tsx`: HUD, tray, tower menu, dev floater, pause and game-over), loaded in the browser only.
+- `src/online/` — server functions (`api.ts`, `session.ts`, `board.ts`) and the browser's account store (`client.ts`).
 - `src/` folders by concern; one folder per tower type (`towers/<type>/`) and per enemy type (`enemies/<type>/`).
 - `src/ui/motion.ts` — GSAP helpers for overlays, cards, popovers.
-- `supabase/migrations/` — schema and roles for the online board; CI applies them on `main` before the deploy.
-- `src/server/` — the run verifier (Node): replays posted runs; only verified runs reach the board.
+- `src/server/` — the run verifier (Node, plain `pg`): replays posted runs; only verified runs reach the board.
+- Files named `*.server.ts` never reach the browser (TanStack Start refuses the build); server functions (`createServerFn`) live in plain files and may import them inside handlers.
 
 See `src/CLAUDE.md` for how the game code works.
 
 ## Working on it
 
-- Verify gameplay changes in the browser, not just with `tsc`. In dev, `window.game` exposes `S`, `cam`, `spawn`, `place`, `act` (logged actions), `update`, `simStep`, `planDig`, … for scripted checks (e.g. run `game.update(0.02)` in a loop).
+- Verify gameplay changes in the browser, not just with `tsc`. In dev, `window.game` (on any screen once the game has loaded) exposes `S`, `cam`, `spawn`, `place`, `act` (logged actions), `update`, `simStep`, `planDig`, … for scripted checks (e.g. run `game.update(0.02)` in a loop).
 - Any change under `core`, `config`, `geometry`, `world`, `towers`, `enemies` or `sim` is a new rules version: runs from clients still on the old version stay off the board. Keep sim code deterministic (see `src/CLAUDE.md`, Simulation); a scripted run whose saved history entry replays to `ok` with `pnpm verify-run` is the check.
 - The browser pane may be hidden, which throttles `requestAnimationFrame`; drive `game.update` directly when timing matters.
 - Runs that used the dev menu are not posted to the leaderboard (`S.devUsed`).

@@ -8,7 +8,7 @@ pnpm dev         # Vite, http://localhost:3000
 pnpm build     # -> dist/
 ```
 
-- Stack: Vite, TypeScript, `@supabase/supabase-js`, GSAP (UI motion only, `src/ui/motion.ts`; canvas animates on the game clock). No CDN.
+- Stack: TanStack Start (React, server-rendered routes), Vite, TypeScript, Postgres + Prisma, Better Auth, Resend, GSAP (UI motion only, `src/ui/motion.ts`; canvas animates on the game clock). No CDN.
 - Code: `src/` by concern: `core` (state, types, events), `world` (road, terrain), `towers/<type>/`, `enemies/<type>/`, `sim`, `render`, `ui`, `input`, `online`, `app`. See `src/CLAUDE.md`.
 
 Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0.0.1:3000).
@@ -27,12 +27,11 @@ Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0
 - Upgrades take a few seconds (ring around the tower); the tower holds fire meanwhile
 - Score = road length
 
-## Online (Supabase)
+## Online
 
-- Project `frlbhtyapcqzmfqdrumu`. Client config: `SB_URL` / `SB_KEY` in `src/config/supabase.ts` (publishable key; RLS enforces access).
-- Schema: `supabase/migrations/` (`profiles` incl. `role`, `runs`, triggers). Idempotent and additive only (the old client must keep working while the new one rolls out). CI applies them on main before the deploy (`migrate` job); new ones: `supabase migration new <name>`.
+- Postgres (Road's own, beside the app on Coolify), through Prisma: `prisma/schema.prisma`, migrations in `prisma/migrations/` (additive only: the running version must keep working while the new one rolls out). The `migrate` container applies them on every deploy; new ones: `pnpm db:migrate`.
+- Local: `pnpm db:start` (Postgres in Docker on :55432, migrated and seeded), settings in `.env.local` (see `.env.example`).
 - Verified board: clients post each run with its seed and action log; the verifier container (`src/server/worker.ts`) replays it with the game's own simulation and only runs that replay to the claimed road reach the board. Unverified runs stay in the player's history.
-- Dev menu (spawn any enemy, coins, goal, lives, clear): shown on localhost and for profiles with `role = 'dev'` — `update public.profiles set role = 'dev' where id = '<user id>';`. Runs that used it are not posted.
-- Auth: email magic link. Add the hosted URL to Auth → URL Configuration → Redirect URLs.
-- Sign-in codes: set `OTP_CODE=true` once the Magic Link template includes `{{ .Token }}` (free tier needs custom SMTP to edit templates).
-- Game works offline / without key; the account button only appears when the client initialises.
+- Dev menu (spawn any enemy, coins, goal, lives, clear): shown on localhost and for profiles with `role = 'dev'` — `update profiles set role = 'dev' where id = '<user id>';`. Runs that used it are not posted.
+- Auth: Better Auth. One email (Resend) with a sign-in link and a 6-digit code; sessions in cookies, so pages render signed in.
+- The game works offline; runs wait on the device until you're signed in and online.

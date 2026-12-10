@@ -10,7 +10,6 @@ import { gateSpot } from '../towers/gate';
 import { TOWERS } from '../towers';
 import * as act from '../sim/log';
 import { canAfford } from '../towers/placement';
-import { $ } from '../ui/dom';
 import * as motion from '../ui/motion';
 import { closePopover } from '../ui/popover';
 import { view } from '../ui/view';
@@ -53,11 +52,10 @@ function snapToTunnel(w: { x: number; y: number }): void {
     });
 }
 
-export function startTrayDrag(e: PointerEvent, type: TowerType): void {
+export function startTrayDrag(e: PointerEvent, type: TowerType, button: HTMLElement): void {
   if (S.phase !== 'play') return;
   e.preventDefault();
   closePopover();
-  const button = e.currentTarget as HTMLElement;
   try {
     button.releasePointerCapture(e.pointerId);
   } catch {
@@ -117,12 +115,16 @@ function onEnd(e: PointerEvent, cancel: boolean): void {
   emit('changed');
 }
 
+let hintTimer: ReturnType<typeof setTimeout> | undefined;
+/** A hint over the tray for a moment ("drag it onto the map"), then back to the usual one. */
 function flashHint(text: string): void {
-  const hint = $('hint');
-  hint.textContent = text;
-  hint.style.opacity = 1;
-  clearTimeout(hint._t);
-  hint._t = setTimeout(() => emit('changed'), 1500);
+  view.flash = text;
+  emit('changed');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => {
+    view.flash = null;
+    emit('changed');
+  }, 1500);
 }
 
 function notEnough(d: { type: TowerType; button?: HTMLElement }): void {

@@ -2,7 +2,8 @@
 import gsap from 'gsap';
 import { setCount } from './counter';
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// imported by screens the server renders too: only the browser has matchMedia
+const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 gsap.defaults({ overwrite: 'auto' });
 if (reduce) gsap.globalTimeline.timeScale(20);
 

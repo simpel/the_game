@@ -33,7 +33,7 @@ const DECK = 0.05; // the deck's thickness
 /** The height share drawn: it eases down a step per hit and back up when repaired (render-only). */
 const sinkSeen = new WeakMap<object, number>();
 function standing(t: TowerLook): number {
-  const real = t.maxHp ? Math.max(0, t.hp / t.maxHp) : 1;
+  const real = t.maxHp ? Math.max(0, t.hp! / t.maxHp) : 1;
   const was = sinkSeen.get(t) ?? real;
   const now = was + (real - was) * 0.12;
   sinkSeen.set(t, now);
@@ -96,7 +96,7 @@ export function drawGate(t: TowerLook, grow: number): void {
   const p = gatePose(t);
   const hit = t.hitAt == null ? 0 : Math.max(0, 1 - (S.clock - t.hitAt) / 0.3);
   const shudder = Math.sin(S.clock * 70) * 0.025 * hit;
-  const broken = t.maxHp ? t.hp <= 0 : false;
+  const broken = t.maxHp ? t.hp! <= 0 : false;
   const h = heightOf(t) * Math.max(0.15, standing(t));
   const side = broken ? BROKEN : METAL_SIDE;
   const top = broken ? BROKEN : METAL;

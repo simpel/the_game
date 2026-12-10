@@ -3,5 +3,5 @@ dist
 .env
 dist-verifier
 *.local
-supabase/.temp/
-supabase/.branches/
+.output
+src/generated

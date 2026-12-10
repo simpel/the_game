@@ -63,7 +63,7 @@ export function advance(e: Enemy, step: number): void {
       e.tunnelPos = end;
       if (end !== front) {
         if (e.type === 'digger') {
-          e.atGate = gate.gate; // only a digger forces a gate: it stops and pounds it (poundGate)
+          e.atGate = gate!.gate; // only a digger forces a gate: it stops and pounds it (poundGate)
           break;
         }
         e.backing = true; // the rest turn back

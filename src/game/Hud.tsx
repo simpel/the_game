@@ -1,0 +1,156 @@
+// The HUD: coins and the time button centred at the top, leave top left, the cog top right, and their drop menus
+// (a column of round buttons under the button; one open at a time, a tap anywhere else closes it).
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { ui } from '../app/bridge';
+import { isMuted } from '../audio';
+import { emit } from '../core/events';
+import { S } from '../core/state';
+import { overview } from '../input/modes';
+import { nextWave } from '../sim/log';
+import { sendPremium } from '../sim/waves';
+import { Count } from '../ui/Count';
+import { useGameTick } from '../ui/hooks';
+import { closeMenus, menus, toggleMenu } from '../ui/hud';
+import { COG_ICON, FIT_ICON, SOUND_OFF_ICON, SOUND_ON_ICON } from '../ui/icons';
+import { ChevronLeft, Svg } from '../ui/Glyphs';
+import * as motion from '../ui/motion';
+import { toggleMute } from '../ui/settingsMenu';
+import { setMode, TIME_ICONS, TIME_LABELS, timeMode, type TimeMode } from '../ui/timeMenu';
+
+/** The wave the time button shows: during a break, the one the pie is counting down to. */
+const shownWave = (): number => (S.waveState === 'break' && S.phase === 'play' ? S.wave + 1 : S.wave);
+
+export function Hud() {
+  useGameTick();
+  const timeBtn = useRef<HTMLButtonElement>(null);
+  const cogBtn = useRef<HTMLButtonElement>(null);
+  const bonus = sendPremium();
+  const wave = shownWave();
+  return (
+    <>
+      <div id="hud">
+        <div className="btns">
+          <div id="coinBtn" className="ib" role="status" aria-label={`${S.coins} coins`}>
+            <Count id="coinN" value={S.coins} float="coin" />
+          </div>
+          <button
+            id="timeBtn"
+            ref={timeBtn}
+            className={'ib' + (S.paused ? ' on' : '')}
+            aria-haspopup="true"
+            aria-expanded={menus.open === 'time'}
+            aria-label={`Wave ${wave}, ${TIME_LABELS[timeMode()].toLowerCase()}${bonus ? ` (send the next wave now for +${bonus} coins if you hold)` : ''}`}
+            onClick={() => toggleMenu('time')}
+          >
+            <svg className="pie" viewBox="0 0 44 44" aria-hidden="true">
+              <circle id="clockFill" cx="22" cy="22" r="11" pathLength={100} />
+            </svg>
+            <Count id="timeIcon" value={wave} float="wave" />
+            {bonus > 0 && (
+              <em id="timeBadge" className="price">
+                <Count value={bonus} prefix="+" />
+              </em>
+            )}
+          </button>
+        </div>
+        <button
+          id="leaveBtn"
+          className="ib"
+          aria-label="Leave game"
+          onClick={() => {
+            ui.leave = true; // ask first (game/Stage shows the pause dialog)
+            emit('changed');
+          }}
+        >
+          <ChevronLeft />
+        </button>
+        <button id="cogBtn" ref={cogBtn} className="ib" aria-label="Settings" aria-haspopup="true" aria-expanded={menus.open === 'cog'} onClick={() => toggleMenu('cog')}>
+          <Svg html={COG_ICON} />
+        </button>
+      </div>
+      {menus.open === 'time' && <TimeMenu anchor={timeBtn} bonus={bonus} />}
+      {menus.open === 'cog' && <CogMenu anchor={cogBtn} />}
+    </>
+  );
+}
+
+/** A drop menu under its button; the buttons come out one after another. */
+function DropMenu({ id, anchor, children }: { id: string; anchor: RefObject<HTMLButtonElement | null>; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const r = anchor.current!.getBoundingClientRect();
+    const m = ref.current!;
+    m.style.left = `${r.left}px`;
+    m.style.top = `${r.bottom + 8}px`;
+    motion.menuIn(Array.from(m.querySelectorAll('button')), 0);
+  }, [anchor]);
+  useEffect(() => {
+    const close = (e: PointerEvent): void => {
+      const t = e.target as Node;
+      if (!ref.current?.contains(t) && !anchor.current?.contains(t)) closeMenus();
+    };
+    addEventListener('pointerdown', close);
+    return () => removeEventListener('pointerdown', close);
+  }, [anchor]);
+  return (
+    <div id={id} className="dropMenu" role="menu" ref={ref}>
+      {children}
+    </div>
+  );
+}
+
+function TimeMenu({ anchor, bonus }: { anchor: RefObject<HTMLButtonElement | null>; bonus: number }) {
+  const items: (TimeMode | 'next')[] = ['pause', 'play', 'fast', 'next'];
+  const aria: Record<TimeMode | 'next', string> = { pause: 'Pause', play: 'Play', fast: 'Fast forward', next: 'Send next wave' };
+  return (
+    <DropMenu id="timeMenu" anchor={anchor}>
+      {items.map((t) => (
+        <button
+          key={t}
+          className={'ib' + (t === timeMode() ? ' on' : '')}
+          role="menuitem"
+          aria-label={aria[t]}
+          disabled={S.phase !== 'play'}
+          onClick={() => {
+            if (t === 'next') nextWave();
+            else setMode(t);
+            closeMenus();
+          }}
+        >
+          <Svg html={TIME_ICONS[t]} />
+          {t === 'next' && bonus > 0 && (
+            <em className="price">
+              <Count value={bonus} prefix="+" />
+            </em>
+          )}
+          <span className="tag">{TIME_LABELS[t]}</span>
+        </button>
+      ))}
+    </DropMenu>
+  );
+}
+
+function CogMenu({ anchor }: { anchor: RefObject<HTMLButtonElement | null> }) {
+  const muted = isMuted();
+  return (
+    <DropMenu id="cogMenu" anchor={anchor}>
+      {/* stays open: you see it flip */}
+      <button className={'ib' + (muted ? ' on' : '')} role="menuitem" aria-label={muted ? 'Sound off (tap to turn on)' : 'Sound on (tap to mute)'} onClick={toggleMute}>
+        <Svg html={muted ? SOUND_OFF_ICON : SOUND_ON_ICON} />
+        <span className="tag">{muted ? 'Sound off' : 'Sound on'}</span>
+      </button>
+      <button
+        className="ib"
+        role="menuitem"
+        aria-label="Fit map"
+        onClick={() => {
+          overview();
+          closeMenus();
+        }}
+      >
+        <Svg html={FIT_ICON} />
+        <span className="tag">Fit map</span>
+      </button>
+    </DropMenu>
+  );
+}

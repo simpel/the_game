@@ -23,6 +23,8 @@ export const view = {
   edit: false,
   /** A just-placed tower shows its range for a moment. */
   focus: null as { tower: Tower; until: number } | null,
+  /** A hint shown for a moment over the tray, in place of the usual one. */
+  flash: null as string | null,
 };
 
 export const draggingOnMap = (): boolean => !!view.drag?.moving;

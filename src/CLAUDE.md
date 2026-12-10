@@ -14,13 +14,17 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 | `enemies/` | registry `index.ts`, one folder per type exporting an `EnemyDef`; `spawn`, `movement`, `lifecycle`, `damage`; diggers' tunnels in `digger/tunnels.ts` |
 | `sim/` | `run.ts` (`newRun`, `simStep`), `log.ts` (player actions, logged), `update.ts` (`step`, `tickAlways`), `waves.ts` (break → wave), `progression.ts` (wave reward), `combat.ts`, `effects.ts`, `version.ts` (rules hash) |
 | `render/` | `canvas`, `camera`, `draw.ts` (frame order), one file per thing drawn |
-| `ui/` | DOM: `hud` (refreshes on `changed`), `popover`, `tray`, `overlay`, `dropMenu` (HUD menus), `timeMenu`, `settingsMenu` (cog: sound, fit map), `devMenu`, `view.ts` (pick, drag, edit mode) |
+| `ui/` | shared UI: `Screen.tsx` (every overlay screen), `Count.tsx` (rolling numbers), `hooks.ts` (`useGameTick`: re-render on `changed`; `useOnline`), `UserMenu.tsx`; game UI logic the React parts call: `hud` (events, drop menus), `popover` (menu layout, per frame), `timeMenu`, `settingsMenu`, `devMenu`, `tray` (tower icons), `view.ts` (pick, drag, edit mode) |
+| `game/` | the in-game React UI (browser only): `Stage`, `Hud`, `Popover`, `Tray`, `DevMenu` |
+| `routes/` | TanStack Start routes: one per screen, server-rendered |
 | `input/` | `pointer` (canvas gestures), `drag` (towers), `modes` (overview ⇄ edit), `keyboard` |
-| `online/` | Supabase client, account sheet, leaderboard, `tune.ts` (the live tuning set) |
-| `tuning/` | the public tuning page (`tuning.html`, `/tuning`): how the live tuning moves |
-| `server/` | Node only: `replay.ts` (replays a run from seed + log), `worker.ts` (the verifier service, runs the tuner), `tuner.ts` (live tuning), `check.ts` (CLI) |
+| `online/` | server functions (`api.ts`: sign-in email, runs, ranks, tuning; `session.ts`; `board.ts`), the browser's account store (`client.ts`), `Account.tsx`, `You.tsx` (Stats), `tune.ts` (the live tuning set) |
+| `auth/` | Better Auth: `auth.server.ts` (config), `email.server.ts` (Resend), `client.ts` |
+| `db/` | `prisma.server.ts`: the one Prisma client |
+| `tuning/` | the public tuning page's chart and data (`routes/tuning.tsx`, `/tuning`): how the live tuning moves |
+| `server/` | Node only: `replay.ts` (replays a run from seed + log), `worker.ts` (the verifier service over `pg`, runs the tuner), `tuner.ts` (live tuning), `check.ts` (CLI) |
 | `audio/` | synthesized sound (Web Audio, no files): `engine.ts` (context, limiter, mute, throttle), `sounds.ts` (one recipe per moment), `index.ts` (event → sound) |
-| `app/game.ts` | `newGame`, game over, frame loop, `window.game` dev handle |
+| `app/game.ts` | `newGame`, game over, frame loop, `window.game` dev handle; `app/bridge.ts`: which screen shows (`ui.path`, `ui.leave`) |
 
 ## Adding a type
 
@@ -41,7 +45,7 @@ Dependencies point down this list; nothing in `core`, `world`, `towers`, `enemie
 - Rules code uses `core/dmath.ts` (`sin`, `cos`, `atan2`, `hypot`, `ipow`) instead of `Math.sin`, `cos`, `atan2`, `hypot`, `pow` or `**`: those may differ in the last bit between engines (an iPhone run is replayed in Node). `+ - * /`, `Math.sqrt`, `floor`, `round`, `min`, `max`, `abs` are exact everywhere. Drawing code (`drawOver`, `render/`) and cosmetic effects can use Math.*.
 - The house gun fires from `gunTop` (world/house.ts: the seeded plan and the floors standing at the current lives), not from where it's drawn.
 - The run ends inside the step that takes the last life (`S.phase = 'over'` in `enemies/lifecycle.ts`), then `gameOver` is emitted.
-- `app/game.ts` freezes the steps while an overlay (start, account, stats, leave) is open, a tower is dragged, or paused. An open tower or house menu does not freeze the game. `tickAlways` (effects, `S.clock`) still runs.
+- `app/game.ts` freezes the steps on every route but `/play`, while the pause dialog is open (`ui.leave`), a tower is dragged, or paused. An open tower or house menu does not freeze the game. `tickAlways` (effects, `S.clock`) still runs.
 - Two clocks: `S.time` stops with the simulation; `S.clock` always runs. Build feedback that must play while paused (tower pop-ins, the range ring after placing) uses `S.clock`; nothing in the rules may.
 
 ## Waves and coins
@@ -63,9 +67,9 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 ## Live tuning
 
 - Three global knobs (`core/tune.ts`, read from `S.tune`): `coins` × `waveCoins`, `hp` × `baseHp`, `hit` × the lives an enemy takes off the house. One set for everyone; never per player.
-- Each set is a `tunes` row (id = version, newest unretired one is live). `online/tune.ts` fetches it at start and caches it for offline play; `newGame` passes `currentTune()` to `newRun`. A run keeps `S.tune.id` in its replay (`runs.tune_id`) and the verifier replays it with that row. Runs on a set retired more than 3 days ago are `version`.
-- The tuner (`server/tuner.ts`, run hourly by `server/worker.ts`) judges the live set from its verified runs on the current `SIM_VERSION`: at least `MIN_RUNS` runs and `MIN_HOURS` live, then the median wave should sit in `MEDIAN_BAND` (coins/hp move) and the 90th percentile in `TOP_BAND` (hit moves), at most `MAX_STEP` per change. It writes through `advance_tune` (service role only), with a plain-words reason.
-- `tuning.html` (`/tuning`, `src/tuning/`, plain TS + SVG) is the public page: knobs over time, waves per set against the bands, where runs end, the changelog. It reads the public `tune_stats()` / `tune_deaths()` functions; no player data.
+- Each set is a `tunes` row (id = version, newest unretired one is live). `online/tune.ts` fetches it at start (`liveTune`) and caches it for offline play; `newGame` passes `currentTune()` to `newRun`. A run keeps `S.tune.id` in its replay (`runs.tune_id`) and the verifier replays it with that row. Runs on a set retired more than 3 days ago are `version`.
+- The tuner (`server/tuner.ts`, run hourly by `server/worker.ts`) judges the live set from its verified runs on the current `SIM_VERSION`: at least `MIN_RUNS` runs and `MIN_HOURS` live, then the median wave should sit in `MEDIAN_BAND` (coins/hp move) and the 90th percentile in `TOP_BAND` (hit moves), at most `MAX_STEP` per change. It writes through `advance_tune` (SQL, in `prisma/migrations/…_game_rules`), with a plain-words reason.
+- `/tuning` (`routes/tuning.tsx`, server-rendered React + SVG) is the public page: knobs over time, waves per set against the bands, where runs end, the changelog. It reads the `tune_stats()` / `tune_deaths()` SQL functions on the server; no player data.
 - Debug a verdict on a tuned run: add the row's set as `"tune": { "id", "coins", "hp", "hit" }` to the run JSON for `pnpm verify-run`.
 
 ## Tower and house menu
@@ -124,21 +128,29 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 ## Runs and sync
 
 - Every finished run (not dev-assisted) goes into `core/history.ts` (localStorage `runHistory`, newest first, 500 kept) before anything else, with an id made on the device; guests keep a history and offline play loses nothing. Read fresh on every call, so tabs don't clobber each other. `record.best` is the device's best road (start and game-over screens).
-- A run has no `sync` until it is posted; `flushRuns` (`online/client.ts`) upserts all pending runs to the signed-in account (on sign-in or session restore, after each run, and on the browser's `online` event) and stamps them with the user id, so another account on the same device never inherits them. The upsert ignores duplicates on `(user_id, client_id)`, so a retry after a lost reply is harmless.
-- Each run carries its replay (`seed`, `sim` = `SIM_VERSION`, `ticks`, `log`), dropped from the device once posted. The server never trusts the claimed road: the verifier (`server/worker.ts`, a container beside the web one, secret key) takes `verify = 'pending'` runs, replays them (`server/replay.ts`) and sets `verify` (`ok`, `mismatch`, `invalid`, `version`, `nolog`). Only `ok` runs raise `profiles.best_road` (the `road_on_run` trigger), so only they reach the board; the rest stay in the player's history. Clients can't write `verify` (column grants).
+- A run has no `sync` until it is posted; `flushRuns` (`online/client.ts`) posts all pending runs to the signed-in account (`postRuns`, a server function) (on sign-in or session restore, after each run, and on the browser's `online` event) and stamps them with the user id, so another account on the same device never inherits them. Duplicates on `(user_id, client_id)` are skipped, so a retry after a lost reply is harmless.
+- Each run carries its replay (`seed`, `sim` = `SIM_VERSION`, `ticks`, `log`), dropped from the device once posted. The server never trusts the claimed road: the verifier (`server/worker.ts`, a container beside the web one, straight to Postgres) takes `verify = 'pending'` runs, replays them (`server/replay.ts`) and sets `verify` (`ok`, `mismatch`, `invalid`, `version`, `nolog`). Only `ok` runs raise `profiles.best_road` (the `road_on_run` trigger), so only they reach the board; the rest stay in the player's history. Clients never write `verify`: `postRuns` sets every run `pending` (or `nolog`).
 - `SIM_VERSION` is a hash of the sim folders' source (`tools/simVersion.ts`, baked in by Vite): a run is only replayed by a verifier with the same rules, so any rules change makes runs played on the old client `version` (off the board). Both images come from one commit, so the served game and the verifier always match.
 - Debug a verdict: save the row's `seed, sim, ticks, log, road, wave` as JSON and run `pnpm build && pnpm verify-run run.json`.
-- The profile sheet (`online/you.ts`): guests see the runs not on any account (and their best); signed-in players see the account's runs plus any still pending, each bar's tip saying whether it is on the board.
-- Schema changes are additive: CI applies `supabase/migrations/` before the deploy, and the running client must keep working against the new schema.
+- The Stats sheet (`online/You.tsx`): guests see the runs not on any account (and their best); signed-in players see the account's runs plus any still pending, each bar's tip saying whether it is on the board.
+- Schema changes are additive: the `migrate` container applies `prisma/migrations/` on every deploy before the new web starts, and the running version must keep working against the new schema.
+
+## Accounts
+
+- Better Auth (`auth/auth.server.ts`), sessions in cookies (a year, renewed daily). Sign-in: `requestSignIn` (`online/api.ts`) asks Better Auth for a magic link and an email OTP, collects both (`collecting`) and sends one email (`auth/email.server.ts`, Resend). The link (`/api/auth/magic-link/verify`) lands on `/profile` signed in; the code is checked by `authClient.signIn.emailOtp`. A new user gets a profile (`databaseHooks`). Throttle: one email per address a minute.
+- The root route's loader (`fetchSession`) reads the session on the server, so every page renders signed in; `seedSession` gives the browser the same state before hydration, `refreshSession` asks again after signing in or out. On the server, components read the session from `SessionContext` (module state there is shared by every request).
+- Roles: `profiles.role` 'dev' unlocks the dev floater: `update profiles set role = 'dev' where id = '…';`.
 
 ## Screens
 
-- Every screen has a URL (`app/router.ts`): `/` menu, `/play` the game (paused or over too), `/leaderboard`, `/about`, `/stats` (the player's runs), `/profile` (`/sign-in` for a guest). The top open overlay decides the path (`Overlay.onChange`); loading a path or going back/forward opens that screen. The public tuning page is `/tuning` (`tuning.html`). The user menu (`#user`, top right: Stats · Profile · Sign out, or Stats · Sign in) shows on every screen but the game.
+- Every screen is a route (`src/routes/_game/`): `/` menu, `/play` the game (paused or over too), `/leaderboard`, `/about`, `/stats` (the player's runs), `/profile` (`/sign-in` for a guest; each redirects to the other as the session changes). The server renders the screen; the game (canvas, HUD, tray) loads after hydration (`game/Stage.tsx`, lazy, client only). The public tuning page is `/tuning`. The user menu (`ui/UserMenu.tsx`, top right: Stats · Profile · Sign out, or Stats · Sign in) shows on every screen but the game.
+- Screens (`ui/Screen.tsx`) fade in when opened in the browser, never on the first page (the server rendered it); a closing one leaves a copy that fades out over the next. The game's own dialogs (pause, game over) are Screens inside `Stage`.
+- In-game React re-renders on the sim's `changed` (`useGameTick`) and reads `S` directly. Per-frame work stays imperative: the time button's pie (`tickClock`) and the tower menu's placement (`positionPopover`) write to the DOM by id; React never sets a changing text child under a NumberFlow (`Count` renders the first value only).
 
-- Start scene (`#start` overlay): title, best road, Play, and the account button (sign in / signed in as). The new map waits blurred and frozen behind it. The account sheet opens over it.
+- Menu (`/`): title, best road (the server knows it from the `roadBest` cookie and the profile), Play. The new map waits blurred and frozen behind it.
 - HUD: coins (a gold coin) and the time button centred at the top, the cog in the top-right corner. No score during play; the road length shows on game over.
-- Counts animate: every number in the DOM (coins, wave, badges, prices) goes through `ui/counter.ts` `setCount` (NumberFlow), never `textContent`. The coin and wave buttons themselves never move: only the number rolls (1.2 s) and the difference floats off (`motion.count`: a rise floats up, a drop sinks grey).
-- Dev floater (`ui/devMenu.ts`): a round button bottom right (localhost, or a profile with role 'dev'; D toggles it). Game cheats (coins, health, win wave, spawn) set `S.devUsed`; account (sign in as a seeded local player with the seed's local password, the sign-in sheet, sign out; on the local stack it signs in by itself at load as the last pick, player 1 (dev) by default, until you sign out) and backend (local ⇄ online, `online/backend.ts`, dev with a local stack only) don't.
+- Counts animate: every number in the DOM (coins, wave, badges, prices) goes through `ui/Count.tsx` (`setCount`, NumberFlow), never text. The coin and wave buttons themselves never move: only the number rolls (1.2 s) and the difference floats off (`motion.count`: a rise floats up, a drop sinks grey).
+- Dev floater (`ui/devMenu.ts`, `game/DevMenu.tsx`): a round button bottom right (localhost, or a profile with role 'dev'; D toggles it). Game cheats (coins, health, win wave, spawn) set `S.devUsed`; account actions don't. In dev it lists the seeded players and signs in as one with no email (`devSignIn`: a code made and used on the server, dev builds only); at load it signs in as the last pick, player 1 (dev) by default, until you sign out.
 
 ## Sound
 

@@ -24,5 +24,7 @@ export const record = {
     if (length <= record.best) return;
     record.best = length;
     store.setItem('roadBest', String(length));
+    // mirrored in a cookie, so the server renders the start screen with it
+    if (typeof document !== 'undefined') document.cookie = `roadBest=${length}; path=/; max-age=31536000; samesite=lax`;
   },
 };

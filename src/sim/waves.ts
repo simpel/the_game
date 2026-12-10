@@ -26,7 +26,7 @@ export function planWave(n: number): WavePlan {
   const kind: WavePlan['kind'] = isBoss(n) ? 'boss' : isRush(n) ? 'rush' : isRush(n - 1) || isBoss(n - 1) ? 'breather' : 'normal';
   const tier = n - 1;
   const from = pool(tier);
-  const known = from.filter(([t]) => t !== 'grunt' && ENEMIES[t].intro.tier < tier);
+  const known = from.filter(([t]) => t !== 'grunt' && ENEMIES[t].intro!.tier < tier);
   const theme: EnemyType | null = kind === 'rush' && known.length ? known[Math.floor(S.rng.waves() * known.length)][0] : null;
   const size = Math.round(waveSize(n) * (kind === 'rush' ? RUSH_SIZE : kind === 'breather' ? BREATHER_SIZE : 1));
   const types: EnemyType[] = [...newcomers(tier)];

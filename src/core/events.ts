@@ -46,9 +46,15 @@ interface GameEvents {
 type Listener<K extends keyof GameEvents> = (...args: GameEvents[K]) => void;
 const listeners = new Map<keyof GameEvents, ((...args: never[]) => void)[]>();
 
-export function on<K extends keyof GameEvents>(name: K, fn: Listener<K>): void {
+/** Listens to `name`; returns the unsubscribe (React components let go when they unmount). */
+export function on<K extends keyof GameEvents>(name: K, fn: Listener<K>): () => void {
   if (!listeners.has(name)) listeners.set(name, []);
-  listeners.get(name)!.push(fn as (...args: never[]) => void);
+  const list = listeners.get(name)!;
+  list.push(fn as (...args: never[]) => void);
+  return () => {
+    const i = list.indexOf(fn as (...args: never[]) => void);
+    if (i >= 0) list.splice(i, 1);
+  };
 }
 
 export function emit<K extends keyof GameEvents>(name: K, ...args: GameEvents[K]): void {

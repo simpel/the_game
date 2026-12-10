@@ -1,5 +1,5 @@
-// The app shell: new game, game over, the frame loop, and the dev console handle.
-import { ChevronDown, ChevronLeft, createIcons } from 'lucide';
+// The game in the browser: new game, game over, the frame loop, and the dev console handle. Loaded after the page
+// has hydrated (game/Stage.tsx); the screens over it are routes, and `ui` (app/bridge) says which one is showing.
 import { STEP } from '../config/tuning';
 import { emit, on } from '../core/events';
 import { roadLength, S } from '../core/state';
@@ -12,11 +12,11 @@ import { bindKeyboard } from '../input/keyboard';
 import { enterEdit, overview } from '../input/modes';
 import { bindPointer } from '../input/pointer';
 import { bindAudio } from '../audio';
-import { bindAccount } from '../online/account';
-import { initOnline, submitRun } from '../online/client';
-import { bindDev } from '../ui/devMenu';
-import { initRouter } from './router';
+import { submitRun } from '../online/client';
 import { currentTune } from '../online/tune';
+import { bindHudEvents, closeMenus } from '../ui/hud';
+import { tickClock } from '../ui/timeMenu';
+import { bridge, ui } from './bridge';
 import { cam, fitCamera, tickCamera, toScreen } from '../render/camera';
 import { draw } from '../render/draw';
 import { newRun, simStep } from '../sim/run';
@@ -24,15 +24,8 @@ import * as act from '../sim/log';
 import { planWave, startWave } from '../sim/waves';
 import { tickAlways } from '../sim/update';
 import { SIM_VERSION } from '../sim/version';
-import { $ } from '../ui/dom';
-import { tickHud } from '../ui/hud';
 import { resetCounts } from '../ui/motion';
-import { Overlay } from '../ui/overlay';
 import { closePopover, positionPopover } from '../ui/popover';
-import { resetTray } from '../ui/tray';
-import { closeMenus } from '../ui/dropMenu';
-import { bindSettingsMenu } from '../ui/settingsMenu';
-import { bindTimeMenu } from '../ui/timeMenu';
 import { view } from '../ui/view';
 import { standAt } from '../towers/gate';
 
@@ -41,9 +34,7 @@ export function newGame(): void {
   Object.assign(view, { pick: null, drag: null, edit: false, focus: null });
   closePopover();
   closeMenus();
-  Overlay.close('over');
   fitCamera(true);
-  resetTray();
   resetCounts();
   emit('changed');
 }
@@ -60,17 +51,13 @@ function gameOver(): void {
   closePopover();
   closeMenus();
   record.submit(roadLength());
-  $('big').textContent = roadLength();
-  $('overBest').textContent = `your best ${record.best}`;
-  Overlay.open('over');
-  emit('changed');
+  emit('changed'); // the game-over screen (game/Stage) shows itself
   // dev-assisted runs are not posted
   if (!S.devUsed) void submitRun(roadLength(), S.wave, S.stats, { seed: S.seed, sim: SIM_VERSION, ticks: S.tick, log: S.log, tune: S.tune.id });
 }
 
-/** The simulation holds still while the player is choosing, dragging or reading. */
-const frozen = (): boolean =>
-  S.paused || Overlay.isOpen('start') || Overlay.isOpen('acct') || Overlay.isOpen('stats') || Overlay.isOpen('leave') || !!view.drag?.moving;
+/** The simulation holds still while the player is choosing, dragging or reading: any screen but the game itself. */
+const frozen = (): boolean => S.paused || ui.path !== '/play' || ui.leave || !!view.drag?.moving;
 
 let last = performance.now();
 function frame(now: number): void {
@@ -91,7 +78,7 @@ let owed = 0;
 function update(dt: number): void {
   tickCamera(dt);
   tickAlways(dt);
-  tickHud();
+  tickClock();
   if (frozen() && S.phase !== 'over') return void (owed = 0);
   owed = Math.min(owed + dt, 0.25); // a long stall (tab in the background) doesn't fast-forward the game
   while (owed >= STEP) {
@@ -100,42 +87,20 @@ function update(dt: number): void {
   }
 }
 
-export function start(): void {
-  Overlay.init();
-  createIcons({ icons: { ChevronLeft, ChevronDown } });
+let started = false;
+/** Starts the game once (the canvas is already in the page); `keys` are the keyboard's ways out to the routes. */
+export function start(keys: { play: () => void }): void {
+  if (started) return;
+  started = true;
   on('gameOver', gameOver);
+  bindHudEvents();
   bindAudio();
   bindPointer();
   bindDrag();
-  bindKeyboard(newGame);
-  bindTimeMenu();
-  bindSettingsMenu();
-  $('again').onclick = newGame;
-  // leave a run: ask first, then a fresh map waits behind the menu
-  $('leaveBtn').onclick = () => Overlay.open('leave');
-  $('leaveNo').onclick = () => Overlay.close('leave');
-  $('leaveYes').onclick = () => {
-    Overlay.close('leave');
-    newGame();
-    Overlay.toMenu();
-  };
-  // every screen's top-left button: a fresh map waits behind the menu
-  for (const b of document.querySelectorAll<HTMLElement>('.back'))
-    b.onclick = () => {
-      if (S.phase === 'over') newGame();
-      Overlay.toMenu();
-    };
+  bindKeyboard({ newGame, play: keys.play });
+  bridge.newGame = newGame;
   newGame();
-  // the start scene: the fresh map waits, blurred, behind it
-  $('startBest').textContent = record.best;
-  $('playBtn').onclick = () => Overlay.close('start');
-  $('aboutBtn').onclick = () => Overlay.open('about');
-  Overlay.still(() => Overlay.open('start')); // the router may put another screen over it at once
   requestAnimationFrame(frame);
-  initOnline();
-  bindAccount(); // works offline too: the profile shows this device's history
-  bindDev();
-  initRouter(newGame); // the URL picks the first screen, then follows the screens
 
   // console / test handle (dev only): window.game.S, window.game.spawn('digger'), …
   if (import.meta.env.DEV)
@@ -165,6 +130,5 @@ export function start(): void {
       threatMap,
       gameOver,
       newGame,
-      Overlay,
     };
 }

@@ -4,28 +4,45 @@
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -p . && vite build && vite build -c vite.verifier.config.ts",
+    "dev": "vite dev",
+    "build": "prisma generate && tsc -p . && vite build && vite build -c vite.verifier.config.ts",
     "preview": "vite preview",
     "verify-run": "node dist-verifier/check.mjs",
-    "db:start": "supabase start && sh tools/localEnv.sh",
-    "db:stop": "supabase stop && rm -f .env.development.local",
-    "db:reset": "supabase db reset",
-    "verifier:local": "node --env-file=.env.development.local dist-verifier/worker.mjs",
+    "db:start": "docker compose -f docker-compose.dev.yml up -d --wait && prisma migrate deploy && prisma db seed",
+    "db:stop": "docker compose -f docker-compose.dev.yml stop",
+    "db:reset": "prisma migrate reset --force",
+    "verifier:local": "node --env-file=.env.local dist-verifier/worker.mjs",
     "typecheck": "tsc -p .",
     "docker:build": "docker build -t road .",
-    "docker:run": "docker run --rm -p 8080:80 road",
-    "coolify": "tools/server/coolify-tunnel.sh"
+    "docker:run": "docker run --rm -p 8080:3000 --env-file .env.local road",
+    "coolify": "tools/server/coolify-tunnel.sh",
+    "start": "node .output/server/index.mjs",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate dev"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "dotenv": "^18.0.10",
+    "prisma": "^7.10.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "better-auth": "^1.7.30",
     "gsap": "^3.15.1",
-    "lucide": "^1.88.0",
-    "number-flow": "^0.6.2"
+    "nitro": "3.0.261103-rc",
+    "number-flow": "^0.6.2",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "resend": "^6.43.0"
   }
 }

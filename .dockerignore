@@ -4,3 +4,10 @@ dist
 .claude
 screenshots
 *.png
+.output
+dist-verifier
+src/generated
+# local secrets never go into an image
+.env
+.env.*
+!.env.example

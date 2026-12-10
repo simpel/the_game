@@ -1,0 +1,19 @@
+# Local Postgres for `pnpm dev` (`pnpm db:start` starts it, migrates and seeds; `pnpm db:stop` stops it).
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: road
+      POSTGRES_PASSWORD: road
+      POSTGRES_DB: road
+    ports:
+      - "55432:5432"
+    volumes:
+      - road-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U road"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  road-db:

@@ -1,0 +1,206 @@
+// The game's server functions: everything the browser reads from or writes to the database goes through here,
+// checked against the signed-in session (the browser never talks to the database itself).
+import { createServerFn } from '@tanstack/react-start';
+import { getRequestHeaders } from '@tanstack/react-start/server';
+import { auth, collecting, currentUser } from '../auth/auth.server';
+import { sendSignInEmail } from '../auth/email.server';
+import type { RunStats } from '../core/state';
+import { prisma } from '../db/prisma.server';
+import type { Prisma } from '../generated/prisma/client';
+
+const EMAIL = /^\S+@\S+\.\S+$/;
+
+// ---- sign-in ----
+
+/** Last sign-in email per address: one a minute, so the form can't be used to flood an inbox. */
+const lastSent = new Map<string, number>();
+
+/** Asks Better Auth for a sign-in link and a code, and sends both in one email. */
+export const requestSignIn = createServerFn({ method: 'POST' })
+  .validator((d: unknown) => {
+    const email = String((d as { email?: unknown })?.email ?? '').trim().toLowerCase();
+    if (!EMAIL.test(email) || email.length > 254) throw new Error('Enter a valid email');
+    return { email };
+  })
+  .handler(async ({ data: { email } }): Promise<{ ok: true } | { error: string }> => {
+    const now = Date.now();
+    if (now - (lastSent.get(email) ?? 0) < 60_000) return { error: 'An email is on its way: check your inbox (and spam) first' };
+    lastSent.set(email, now);
+    const bag: { url?: string; otp?: string } = {};
+    collecting.set(email, bag);
+    try {
+      const headers = getRequestHeaders();
+      // the link lands on the profile, signed in; a used or expired one back on the sign-in sheet
+      await auth.api.signInMagicLink({ body: { email, callbackURL: '/profile', errorCallbackURL: '/sign-in?expired=1' }, headers });
+      await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' }, headers });
+    } finally {
+      collecting.delete(email);
+    }
+    await sendSignInEmail(email, bag);
+    return { ok: true };
+  });
+
+// ---- profile ----
+
+export const saveName = createServerFn({ method: 'POST' })
+  .validator((d: unknown) => {
+    const name = String((d as { name?: unknown })?.name ?? '').trim().slice(0, 24);
+    if (!name) throw new Error('Pick a name');
+    return { name };
+  })
+  .handler(async ({ data: { name } }) => {
+    const user = await currentUser();
+    if (!user) throw new Error('Not signed in');
+    await prisma.profile.update({ where: { id: user.id }, data: { displayName: name } });
+    return { name };
+  });
+
+// ---- runs ----
+
+/** A run as the device posts it (core/history.ts), with its replay for the verifier. */
+export interface PostedRun {
+  client_id: string;
+  road: number;
+  wave: number;
+  created_at: string;
+  stats: RunStats | null;
+  seed: number | null;
+  sim: string | null;
+  ticks: number | null;
+  log: unknown[] | null;
+  tune_id: number | null;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const int = (v: unknown): number | null => (Number.isInteger(v) ? (v as number) : null);
+
+/**
+ * Posts runs played on this device to the signed-in account. A run already posted (same client id) is skipped, so
+ * a retry after a lost reply is harmless. The verdict is never taken from the client: every run starts 'pending'.
+ */
+export const postRuns = createServerFn({ method: 'POST' })
+  .validator((d: unknown): PostedRun[] => {
+    const list = (d as { runs?: unknown })?.runs;
+    if (!Array.isArray(list) || list.length > 500) throw new Error('Bad runs');
+    return list.filter((r) => r && UUID.test(r.client_id) && int(r.road) != null && int(r.wave) != null) as PostedRun[];
+  })
+  .handler(async ({ data: runs }) => {
+    const user = await currentUser();
+    if (!user) throw new Error('Not signed in');
+    if (!runs.length) return { posted: 0 };
+    // a set the database doesn't know (another backend's cache, say) replays with the first set
+    const tunes = new Set((await prisma.tune.findMany({ select: { id: true } })).map((t) => t.id));
+    const { count } = await prisma.run.createMany({
+      skipDuplicates: true,
+      data: runs.map((r) => ({
+        userId: user.id,
+        clientId: r.client_id,
+        road: r.road,
+        wave: r.wave,
+        createdAt: new Date(Date.parse(r.created_at) || Date.now()),
+        stats: (r.stats ?? undefined) as Prisma.InputJsonValue | undefined,
+        seed: int(r.seed),
+        sim: typeof r.sim === 'string' ? r.sim.slice(0, 32) : null,
+        ticks: int(r.ticks),
+        log: Array.isArray(r.log) ? (r.log as Prisma.InputJsonValue) : undefined,
+        verify: Array.isArray(r.log) ? 'pending' : 'nolog',
+        tuneId: r.tune_id != null && tunes.has(r.tune_id) ? r.tune_id : null,
+      })),
+    });
+    return { posted: count };
+  });
+
+/** One of the signed-in player's runs, as the Stats view shows it. */
+export interface ServerRun {
+  road: number;
+  wave: number;
+  at: string;
+  stats: RunStats | null;
+  client_id: string | null;
+  verify: string;
+}
+
+/** The account's latest runs (newest first), its run count and its place on the board (0 if not on it). */
+export const myRuns = createServerFn({ method: 'GET' }).handler(async (): Promise<{ runs: ServerRun[]; total: number; rank: number } | null> => {
+  const user = await currentUser();
+  if (!user) return null;
+  const [rows, total, profile] = await Promise.all([
+    prisma.run.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, take: 200, select: { road: true, wave: true, createdAt: true, stats: true, clientId: true, verify: true } }),
+    prisma.run.count({ where: { userId: user.id } }),
+    prisma.profile.findUnique({ where: { id: user.id }, select: { bestRoad: true } }),
+  ]);
+  const rank = profile && profile.bestRoad > 0 ? (await prisma.profile.count({ where: { bestRoad: { gt: profile.bestRoad } } })) + 1 : 0;
+  return {
+    runs: rows.map((r) => ({ road: r.road, wave: r.wave, at: r.createdAt.toISOString(), stats: r.stats as RunStats | null, client_id: r.clientId, verify: r.verify })),
+    total,
+    rank,
+  };
+});
+
+/** Where the signed-in player stands among all players, per stat (verified runs); null for guests. */
+export interface Ranks {
+  players: number;
+  /** Place by the average of every stat's place. */
+  overall: number;
+  runs: number;
+  avg_road: number;
+  best_wave: number;
+  kills: number;
+  clean: number;
+  longest: number;
+}
+
+export const myRanks = createServerFn({ method: 'GET' }).handler(async (): Promise<Ranks | null> => {
+  const user = await currentUser();
+  if (!user) return null;
+  const rows = await prisma.$queryRaw<Record<string, bigint>[]>`select * from player_ranks(${user.id})`;
+  return rows[0] ? (Object.fromEntries(Object.entries(rows[0]).map(([k, v]) => [k, Number(v)])) as unknown as Ranks) : null;
+});
+
+/** The profile's best road (written by the database once runs are verified). */
+export const myBest = createServerFn({ method: 'GET' }).handler(async (): Promise<number | null> => {
+  const user = await currentUser();
+  if (!user) return null;
+  return (await prisma.profile.findUnique({ where: { id: user.id }, select: { bestRoad: true } }))?.bestRoad ?? null;
+});
+
+// ---- live tuning ----
+
+/** The live tuning set. */
+export const liveTune = createServerFn({ method: 'GET' }).handler(async () => {
+  const t = await prisma.tune.findFirst({ where: { retiredAt: null }, orderBy: { id: 'desc' }, select: { id: true, coins: true, hp: true, hit: true } });
+  return t && { id: t.id, coins: Number(t.coins), hp: Number(t.hp), hit: Number(t.hit) };
+});
+
+// ---- dev (local database only) ----
+
+const SEEDED = '00000000-0000-4000-8000-0000000000'; // + two digits: player 1..24 (prisma/seed.sql)
+
+/** The seeded players, best first: the dev floater's account list. Empty outside dev. */
+export const devPlayers = createServerFn({ method: 'GET' }).handler(async () => {
+  if (!import.meta.env.DEV) return [];
+  const rows = await prisma.profile.findMany({ where: { id: { startsWith: SEEDED } }, orderBy: { bestRoad: 'desc' }, select: { id: true, displayName: true, bestRoad: true, role: true } });
+  return rows.map((p) => ({ id: p.id, display_name: p.displayName, best_road: p.bestRoad, role: p.role }));
+});
+
+/** Dev only: signs in as a seeded player without an email (a code made and used on the spot). */
+export const devSignIn = createServerFn({ method: 'POST' })
+  .validator((d: unknown) => {
+    const id = String((d as { id?: unknown })?.id ?? '');
+    if (!id.startsWith(SEEDED)) throw new Error('Not a seeded player');
+    return { id };
+  })
+  .handler(async ({ data: { id } }) => {
+    if (!import.meta.env.DEV) throw new Error('Dev only');
+    const email = `player${Number(id.slice(-2))}@example.test`;
+    const bag: { otp?: string } = {};
+    collecting.set(email, bag);
+    try {
+      await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' } });
+    } finally {
+      collecting.delete(email);
+    }
+    if (!bag.otp) throw new Error('No code');
+    await auth.api.signInEmailOTP({ body: { email, otp: bag.otp }, headers: getRequestHeaders() });
+    return { ok: true };
+  });

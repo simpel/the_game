@@ -77,6 +77,8 @@ function shapePoints(shape: TowerShape, x: number, y: number, r: number): Point[
       return [P(0, -1.15), P(1.15, 0), P(0, 1.15), P(-1.15, 0)];
     case 'octa':
       return Array.from({ length: 8 }, (_, i) => P(Math.cos((i + 0.5) * (Math.PI / 4)) * 1.05, Math.sin((i + 0.5) * (Math.PI / 4)) * 1.05));
+    default:
+      return circlePoints(x, y, r);
   }
 }
 
@@ -163,16 +165,16 @@ export function drawTower(t: TowerLook): void {
     ctx.globalAlpha /= k;
   }
   // damage greys the tower over as health drops; broken, it is almost all grey
-  const hurt = t.maxHp ? 1 - t.hp / t.maxHp : 0;
+  const hurt = t.maxHp ? 1 - t.hp! / t.maxHp : 0;
   if (hurt > 0) {
-    const a = t.hp <= 0 ? 0.75 : 0.12 + 0.4 * hurt;
+    const a = t.hp! <= 0 ? 0.75 : 0.12 + 0.4 * hurt;
     ctx.globalAlpha *= a;
     ctx.fillStyle = '#8a857d';
     shapePath(def.shape, x, y, r);
     ctx.fill();
     ctx.globalAlpha /= a;
   }
-  if (t.jam > 0) {
+  if (t.jam! > 0) {
     ctx.globalAlpha *= 0.55;
     ctx.fillStyle = '#8a857d';
     shapePath(def.shape, x, y, r);

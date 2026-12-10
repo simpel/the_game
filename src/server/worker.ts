@@ -1,16 +1,15 @@
 // The run verifier: a small Node service beside the web container (docker-compose.prod.yml). It takes runs
 // the clients posted (verify = 'pending'), replays each with the game's own simulation, and writes the
-// verdict with a Supabase secret key. Only runs it marks 'ok' reach the leaderboard (the road_on_run trigger).
-// It also runs the tuner (tuner.ts) every hour: the live tuning moves from the runs it has verified.
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { SB_URL } from '../config/supabase';
+// verdict straight to Postgres (DATABASE_URL). Only runs it marks 'ok' reach the leaderboard (the road_on_run
+// trigger). It also runs the tuner (tuner.ts) every hour: the live tuning moves from the runs it has verified.
+import pg from 'pg';
 import { SIM_VERSION } from '../sim/version';
 import { toTune, type Tune } from '../core/tune';
 import { replay, type Submitted } from './replay';
 import { MIN_HOURS, propose } from './tuner';
 
-const KEY = process.env.SUPABASE_SECRET_KEY;
-const URL = process.env.SUPABASE_URL || SB_URL;
+const DATABASE_URL = process.env.DATABASE_URL;
+type Db = pg.Pool;
 const BATCH = 10;
 const IDLE_MS = 5000;
 const TUNE_EVERY_MS = 60 * 60 * 1000;
@@ -28,58 +27,56 @@ const tunes = new Map<number, TuneRow>();
 
 /** The `tunes` row `id`, from the cache or fetched (rows never change, except being retired); null if there is
  *  no such row, undefined if it couldn't be read just now. */
-async function tuneRow(sb: SupabaseClient, id: number): Promise<TuneRow | null | undefined> {
+async function tuneRow(db: Db, id: number): Promise<TuneRow | null | undefined> {
   const known = tunes.get(id);
   if (known && !known.retired_at) tunes.delete(id); // may have been retired since: read it again
   else if (known) return known;
-  const { data, error } = await sb.from('tunes').select('id,coins,hp,hit,retired_at').eq('id', id).maybeSingle();
-  if (error) return undefined;
+  let data: { id: number; coins: string; hp: string; hit: string; retired_at: Date | null } | undefined;
+  try {
+    data = (await db.query('select id, coins, hp, hit, retired_at from tunes where id = $1', [id])).rows[0];
+  } catch {
+    return undefined;
+  }
   const tune = toTune(data);
   if (!tune) return null;
-  const row = { ...tune, retired_at: (data as { retired_at: string | null }).retired_at };
+  const row = { ...tune, retired_at: data!.retired_at?.toISOString() ?? null };
   tunes.set(id, row);
   return row;
 }
 
 /** One look by the tuner: judge the live set from its verified runs on these rules, and start the next if needed. */
-async function tuneTick(sb: SupabaseClient): Promise<void> {
-  const { data: live, error } = await sb.from('tunes').select('id,coins,hp,hit,created_at').is('retired_at', null).maybeSingle();
+async function tuneTick(db: Db): Promise<void> {
+  const live = (await db.query('select id, coins, hp, hit, created_at from tunes where retired_at is null')).rows[0];
   const cur = toTune(live);
-  if (error || !cur) return log('tuner: no live set', error?.message ?? '');
-  if (Date.now() - Date.parse((live as { created_at: string }).created_at) < MIN_HOURS * 3600_000) return;
-  const { data: runs, error: rerr } = await sb.from('runs').select('wave').eq('tune_id', cur.id).eq('verify', 'ok').eq('sim', SIM_VERSION).limit(10_000);
-  if (rerr) return log('tuner: read failed:', rerr.message);
-  const next = propose(cur, (runs as { wave: number }[]).map((r) => r.wave));
+  if (!cur) return log('tuner: no live set');
+  if (Date.now() - (live.created_at as Date).getTime() < MIN_HOURS * 3600_000) return;
+  const runs = (await db.query(`select wave from runs where tune_id = $1 and verify = 'ok' and sim = $2 limit 10000`, [cur.id, SIM_VERSION])).rows as { wave: number }[];
+  const next = propose(cur, runs.map((r) => r.wave));
   if (!next) return log(`tuner: set ${cur.id} stays (${runs.length} runs)`);
-  const { data: id, error: werr } = await sb.rpc('advance_tune', {
-    from_id: cur.id, new_coins: next.coins, new_hp: next.hp, new_hit: next.hit, why: next.reason, seen: next.seen,
-  });
-  log(werr ? `tuner: write failed: ${werr.message}` : `tuner: set ${id} — ${next.reason}`);
+  const id = (await db.query('select advance_tune($1, $2, $3, $4, $5, $6) as id', [cur.id, next.coins, next.hp, next.hit, next.reason, JSON.stringify(next.seen)])).rows[0]?.id;
+  log(id == null ? `tuner: set ${cur.id} was no longer live` : `tuner: set ${id} — ${next.reason}`);
 }
 
 async function main(): Promise<void> {
-  if (!KEY) {
+  if (!DATABASE_URL) {
     // don't crash-loop the deploy: say what's missing and wait to be configured
-    log('SUPABASE_SECRET_KEY is not set; not verifying runs');
+    log('DATABASE_URL is not set; not verifying runs');
     while (!stopping) await sleep(60_000);
     return;
   }
-  const sb = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const db = new pg.Pool({ connectionString: DATABASE_URL, max: 2 });
   log(`verifier up, rules ${SIM_VERSION}`);
   let tunedAt = 0;
   while (!stopping) {
     if (Date.now() - tunedAt > TUNE_EVERY_MS) {
       tunedAt = Date.now();
-      await tuneTick(sb).catch((e) => log('tuner threw:', (e as Error).message));
+      await tuneTick(db).catch((e) => log('tuner threw:', (e as Error).message));
     }
-    const { data, error } = await sb
-      .from('runs')
-      .select('id,seed,sim,ticks,log,road,wave,tune_id')
-      .eq('verify', 'pending')
-      .order('created_at', { ascending: true })
-      .limit(BATCH);
-    if (error) {
-      log('read failed:', error.message);
+    let data: (Submitted & { id: string; tune_id: number | null })[];
+    try {
+      data = (await db.query(`select id::text, seed, sim, ticks, log, road, wave, tune_id from runs where verify = 'pending' order by created_at limit $1`, [BATCH])).rows;
+    } catch (e) {
+      log('read failed:', (e as Error).message);
       await sleep(IDLE_MS * 3);
       continue;
     }
@@ -87,8 +84,8 @@ async function main(): Promise<void> {
       await sleep(IDLE_MS);
       continue;
     }
-    for (const row of data as (Submitted & { id: number; tune_id: number | null })[]) {
-      const tune = row.tune_id == null ? null : await tuneRow(sb, row.tune_id);
+    for (const row of data) {
+      const tune = row.tune_id == null ? null : await tuneRow(db, row.tune_id);
       if (tune === undefined) {
         log(`run ${row.id}: tuning set ${row.tune_id} unreadable, trying later`);
         await sleep(IDLE_MS);
@@ -106,15 +103,17 @@ async function main(): Promise<void> {
       }
       const ms = Math.round(performance.now() - started);
       const reason = verdict.verify === 'ok' ? null : verdict.reason;
-      const { error: werr } = await sb
-        .from('runs')
-        .update({ verify: verdict.verify, verify_note: reason, verified_at: new Date().toISOString() })
-        .eq('id', row.id)
-        .eq('verify', 'pending');
-      log(`run ${row.id}: ${verdict.verify} in ${ms} ms${reason ? ` (${reason})` : ''}${werr ? ` — write failed: ${werr.message}` : ''}`);
+      let werr = '';
+      try {
+        await db.query(`update runs set verify = $1, verify_note = $2, verified_at = now() where id = $3::bigint and verify = 'pending'`, [verdict.verify, reason, row.id]);
+      } catch (e) {
+        werr = (e as Error).message;
+      }
+      log(`run ${row.id}: ${verdict.verify} in ${ms} ms${reason ? ` (${reason})` : ''}${werr ? ` — write failed: ${werr}` : ''}`);
       if (stopping) break;
     }
   }
+  await db.end();
   log('verifier stopped');
 }
 

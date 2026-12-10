@@ -1,26 +1,31 @@
-import { $, escapeHtml } from '../ui/dom';
-import { Overlay } from '../ui/overlay';
-import { fetchBoard, online } from './client';
+// The leaderboard, fetched on the server so /leaderboard arrives filled in.
+import { createServerFn } from '@tanstack/react-start';
+import { currentUser } from '../auth/auth.server';
+import { prisma } from '../db/prisma.server';
 
-const TROPHY = ['#d9a531', '#a9b1ba', '#b87333']; // gold, silver, bronze
-const trophy = (color: string): string =>
-  `<svg viewBox="0 0 24 24" fill="${color}" fill-opacity=".25" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
-
-/** The highscores sheet, opened from the game-over screen. */
-export function openBoard(): void {
-  Overlay.open('board');
-  showBoard();
+export interface BoardRow {
+  id: string;
+  display_name: string;
+  best_road: number;
+  rank: number;
 }
 
-export async function showBoard(): Promise<void> {
-  const list = $('lb');
-  const rows = await fetchBoard();
-  if (!rows) {
-    list.innerHTML = '';
-    return;
+/** Top 8, plus the signed-in player's own row if they are further down; null when the database can't be reached. */
+export const fetchBoard = createServerFn({ method: 'GET' }).handler(async (): Promise<BoardRow[] | null> => {
+  try {
+    const top = await prisma.profile.findMany({ where: { bestRoad: { gt: 0 } }, orderBy: { bestRoad: 'desc' }, take: 8, select: { id: true, displayName: true, bestRoad: true } });
+    const rows: BoardRow[] = top.map((r, i) => ({ id: r.id, display_name: r.displayName, best_road: r.bestRoad, rank: i + 1 }));
+    const user = await currentUser();
+    if (user && !rows.some((r) => r.id === user.id)) {
+      const me = await prisma.profile.findUnique({ where: { id: user.id }, select: { displayName: true, bestRoad: true } });
+      if (me && me.bestRoad > 0) {
+        const ahead = await prisma.profile.count({ where: { bestRoad: { gt: me.bestRoad } } });
+        rows.push({ id: user.id, display_name: me.displayName, best_road: me.bestRoad, rank: ahead + 1 });
+      }
+    }
+    return rows;
+  } catch (e) {
+    console.error('[board]', e);
+    return null;
   }
-  const me = online.user?.id;
-  list.innerHTML = rows
-    .map((r) => `<li class="${r.id === me ? 'me' : ''}"><span class="r">${r.rank <= 3 ? trophy(TROPHY[r.rank - 1]) : r.rank}</span><span class="n">${escapeHtml(r.display_name)}</span><span class="v">${r.best_road}</span></li>`)
-    .join('');
-}
+});

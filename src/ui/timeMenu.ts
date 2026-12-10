@@ -1,16 +1,12 @@
 // The time button: a pie grows through the break like a clock, its centre
 // shows the wave number (dark while paused), and a badge shows the early-send coins. Tapping it drops a column of
-// Pause · Play · Fast · Next wave. Next wave carries the coins for sending it early.
+// Pause · Play · Fast · Next wave. Next wave carries the coins for sending it early. The button and menu are React
+// (game/Hud.tsx); this holds the modes and the per-frame pie.
 import { FIRST_BREAK, WAVE_BREAK } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
-import { nextWave } from '../sim/log';
-import { enemiesLeft, sendPremium } from '../sim/waves';
-import { $ } from './dom';
+import { enemiesLeft } from '../sim/waves';
 import { FAST_ICON, NEXT_ICON, PAUSE_ICON, PLAY_ICON } from './icons';
-import { setCount } from './counter';
-import * as motion from './motion';
-import { bindDropMenu, closeMenu, isMenuOpen } from './dropMenu';
 
 type Mode = 'pause' | 'play' | 'fast';
 const ICONS: Record<Mode | 'next', string> = { pause: PAUSE_ICON, play: PLAY_ICON, fast: FAST_ICON, next: NEXT_ICON };
@@ -28,31 +24,10 @@ export function setMode(m: Mode): void {
 export const togglePause = (): void => setMode(S.paused ? (S.speed > 1 ? 'fast' : 'play') : 'pause');
 export const toggleFast = (): void => setMode(mode() === 'fast' ? 'play' : 'fast');
 
-const menu = (): HTMLElement => $('timeMenu');
-
-const badge = (n: number): string => (n > 0 ? `<em class="price">+${n}</em>` : '');
-
-/** The button and (when open) the menu, refreshed with the HUD. */
-export function renderTime(): void {
-  const btn = $('timeBtn');
-  const bonus = sendPremium();
-  // the wave number: during a break, the one the pie is counting down to
-  const wave = S.waveState === 'break' && S.phase === 'play' ? S.wave + 1 : S.wave;
-  motion.count($('timeIcon'), wave, 'wave');
-  const tag = $('timeBadge');
-  tag.hidden = !bonus;
-  if (bonus) setCount(tag, bonus, '+');
-  btn.classList.toggle('on', S.paused);
-  btn.setAttribute('aria-label', `Wave ${wave}, ${LABELS[mode()].toLowerCase()}${bonus ? ` (send the next wave now for +${bonus} coins if you hold)` : ''}`);
-  if (!isMenuOpen('timeMenu')) return;
-  for (const b of menu().querySelectorAll<HTMLButtonElement>('button')) {
-    const t = b.dataset.t as Mode | 'next';
-    const html = ICONS[t] + (t === 'next' ? badge(bonus) : '') + `<span class="tag">${LABELS[t]}</span>`;
-    if (b.innerHTML !== html) b.innerHTML = html;
-    b.classList.toggle('on', t === mode());
-    b.disabled = S.phase !== 'play';
-  }
-}
+export const timeMode = mode;
+export const TIME_ICONS = ICONS;
+export const TIME_LABELS = LABELS;
+export type TimeMode = Mode;
 
 /** Per frame: a pie grows through the break like a clock hand sweeping, full when the next wave comes. */
 export function tickClock(): void {
@@ -63,16 +38,7 @@ export function tickClock(): void {
     const total = S.wave === 0 ? FIRST_BREAK : WAVE_BREAK;
     fill = total > 0 ? 1 - Math.min(1, Math.max(0, S.breakLeft) / total) : 1; // no break: new road drawing out
   } else if (S.phase === 'play') fill = S.wavePeak > 0 ? Math.min(1, enemiesLeft() / S.wavePeak) : 0;
-  $('clockFill').style.strokeDasharray = `${fill * 100} 100`;
+  const pie = document.getElementById('clockFill');
+  if (pie) pie.style.strokeDasharray = `${fill * 100} 100`;
 }
 
-export function bindTimeMenu(): void {
-  bindDropMenu('timeBtn', 'timeMenu', renderTime);
-  for (const b of menu().querySelectorAll<HTMLButtonElement>('button'))
-    b.onclick = () => {
-      const t = b.dataset.t as Mode | 'next';
-      if (t === 'next') nextWave();
-      else setMode(t);
-      closeMenu('timeMenu');
-    };
-}
