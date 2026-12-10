@@ -64,6 +64,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #user{position:fixed;top:max(16px,env(safe-area-inset-top));right:20px;z-index:7}
 #userBtn{display:flex;align-items:center;gap:8px;height:44px;padding:0 10px 0 6px;border:none;border-radius:22px;background:var(--card);box-shadow:0 2px 10px rgba(60,50,40,.1);font-weight:600;font-size:14px;max-width:min(220px,60vw)}
 #userBtn svg{width:16px;height:16px;flex:none;color:var(--muted)}
+#userBtn.signIn{padding:0 18px;color:var(--ink);text-decoration:none}
 #userAv{width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
 #userName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #userDrop{position:absolute;right:0;top:calc(100% + 8px);min-width:170px;background:var(--card);border-radius:16px;box-shadow:0 8px 28px rgba(60,50,40,.16);padding:6px;display:flex;flex-direction:column}

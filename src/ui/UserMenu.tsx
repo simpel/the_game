@@ -1,5 +1,5 @@
-// The user menu, top right on every screen but the game itself: who is playing (initial and name, or Guest) and
-// Stats · Profile · Sign out, or Stats · Sign in for a guest.
+// The user menu, top right on every screen but the game itself: who is playing (initial and name) and
+// Stats · Profile · Sign out; a guest sees just Sign in.
 import { Link, useLocation } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { S } from '../core/state';
@@ -25,7 +25,16 @@ export function UserMenu() {
   useEffect(() => setOpen(false), [path]);
   // the game hides it, unless the run is over
   if (path === '/play' && S?.phase !== 'over') return null;
-  const name = acct.user ? displayName(acct) : 'Guest';
+  // a guest just gets the way in
+  if (!acct.user)
+    return (
+      <div id="user">
+        <Link id="userBtn" className="signIn" to="/sign-in">
+          Sign in
+        </Link>
+      </div>
+    );
+  const name = displayName(acct);
   return (
     <div id="user" ref={box}>
       <button id="userBtn" type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -36,12 +45,10 @@ export function UserMenu() {
       {open && (
         <div id="userDrop" role="menu">
           <Link to="/stats" role="menuitem">Stats</Link>
-          <Link to={acct.user ? '/profile' : '/sign-in'} role="menuitem">{acct.user ? 'Profile' : 'Sign in'}</Link>
-          {acct.user && (
-            <button type="button" role="menuitem" onClick={() => void signOut()}>
-              Sign out
-            </button>
-          )}
+          <Link to="/profile" role="menuitem">Profile</Link>
+          <button type="button" role="menuitem" onClick={() => void signOut()}>
+            Sign out
+          </button>
         </div>
       )}
     </div>

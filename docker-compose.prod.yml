@@ -36,6 +36,9 @@ services:
     image: ghcr.io/simpel/the_game:${IMAGE_TAG:?set IMAGE_TAG to a git SHA}
     restart: unless-stopped
     mem_limit: 256m
+    # the Node server's port (Dockerfile PORT); Coolify's proxy routes the domain here
+    expose:
+      - "3000"
     environment:
       DATABASE_URL: *database-url
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}

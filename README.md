@@ -4,28 +4,25 @@ Minimal tower defense.
 
 ```sh
 pnpm install
-pnpm dev         # Vite, http://localhost:3000
-pnpm build     # -> dist/
+cp .env.example .env.local   # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
+pnpm db:start                # Postgres in Docker on :55432, migrated and seeded
+pnpm dev                     # http://localhost:3000
+pnpm build                   # -> .output/ (Node server) and dist-verifier/
 ```
 
 - Stack: TanStack Start (React, server-rendered routes), Vite, TypeScript, Postgres + Prisma, Better Auth, Resend, GSAP (UI motion only, `src/ui/motion.ts`; canvas animates on the game clock). No CDN.
-- Code: `src/` by concern: `core` (state, types, events), `world` (road, terrain), `towers/<type>/`, `enemies/<type>/`, `sim`, `render`, `ui`, `input`, `online`, `app`. See `src/CLAUDE.md`.
+- Code: `src/` by concern: `routes` (one per screen), `game` (in-game React UI), `core` (state, types, events), `world` (road, terrain), `towers/<type>/`, `enemies/<type>/`, `sim`, `render`, `ui`, `input`, `online`, `auth`, `app`. See `CLAUDE.md` and `src/CLAUDE.md`.
+- Deploy: `docs/deploy.md` (GitHub Actions → GHCR → Coolify).
 
-Sign-in links only work from an allowed origin (currently localhost:3000 / 127.0.0.1:3000).
+## The game
 
-- The coin button (top right) opens a full-screen menu (game pauses): buy towers, and — when it pulses green — pick an upgrade: reach, tempo or coins. A gold + on it means you can afford a tower
-- Coins buy towers (coin button, or tap an empty tray tower) and tower/depot upgrades (one coin each)
-- Drag towers from the tray onto the map; drag a placed tower to move it; tap it to upgrade (reach, power or velocity) or remove
-- Tap the depot to upgrade it: walls (+4 lives), guard gun, slow field
-- The map starts zoomed out; tap near the road to zoom in and edit, tap empty ground to zoom back out. A toggle slides in on the right: build (+) or delete (bin: tap a tower to remove it). The corner button zooms back out
-- Drag to pan, pinch / wheel to zoom, ‖ or P to pause, speaker button or M to mute
-- Enemies stream in continuously; filling the kill goal gives a power-up and grows the road
-- Diggers tunnel a new shortcut whenever none is being dug, steering around tower coverage toward the depot
-- Quake towers cave in tunnels within range and hit diggers hard
-- Lakes and mountains: the road goes round both, diggers tunnel through mountains, nothing crosses a lake
-- Gunners shoot nearby towers and jam them for a moment
-- Upgrades take a few seconds (ring around the tower); the tower holds fire meanwhile
-- Score = road length
+- Drag towers from the tray onto the map; drag a placed tower to move it. Coins are the only currency, paid as each wave's health comes off.
+- Tap a tower or the house for its menu: upgrades (no ceiling, the price climbs), heal or repair, sell (half back). The house adds more health, walls, its gun, a slow zone and a sonic bomb.
+- The time button shows the break as a clock and the wave's progress; tap it for pause, play, fast and next wave (sending early pays extra if you hold).
+- Diggers tunnel round your towers toward the house; block tunnels with gates. Gunners jam towers; the healer mends them.
+- Lakes and mountains: the road goes round both, diggers tunnel through mountains, nothing crosses a lake.
+- Drag to pan, pinch / wheel to zoom. Keys: P / Esc pause, F fast, N next wave, M mute.
+- Score = road length. Runs are seeded and replayed on the server; only verified runs reach the leaderboard.
 
 ## Online
 

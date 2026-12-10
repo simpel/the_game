@@ -28,6 +28,11 @@ function Start() {
       <div className="menu">
         <Link className="pill sec" to="/leaderboard">Leaderboard</Link>
         <Link className="pill sec" to="/about">About</Link>
+        {!acct.user && (
+          <Link className="pill sec" to="/sign-in">
+            Sign in
+          </Link>
+        )}
       </div>
     </Screen>
   );

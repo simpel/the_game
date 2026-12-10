@@ -143,7 +143,7 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 
 ## Screens
 
-- Every screen is a route (`src/routes/_game/`): `/` menu, `/play` the game (paused or over too), `/leaderboard`, `/about`, `/stats` (the player's runs), `/profile` (`/sign-in` for a guest; each redirects to the other as the session changes). The server renders the screen; the game (canvas, HUD, tray) loads after hydration (`game/Stage.tsx`, lazy, client only). The public tuning page is `/tuning`. The user menu (`ui/UserMenu.tsx`, top right: Stats · Profile · Sign out, or Stats · Sign in) shows on every screen but the game.
+- Every screen is a route (`src/routes/_game/`): `/` menu, `/play` the game (paused or over too), `/leaderboard`, `/about`, `/stats` (the player's runs), `/profile` (`/sign-in` for a guest; each redirects to the other as the session changes). The server renders the screen; the game (canvas, HUD, tray) loads after hydration (`game/Stage.tsx`, lazy, client only). The public tuning page is `/tuning`. The user menu (`ui/UserMenu.tsx`, top right: Stats · Profile · Sign out; a guest sees just a Sign in button) shows on every screen but the game.
 - Screens (`ui/Screen.tsx`) fade in when opened in the browser, never on the first page (the server rendered it); a closing one leaves a copy that fades out over the next. The game's own dialogs (pause, game over) are Screens inside `Stage`.
 - In-game React re-renders on the sim's `changed` (`useGameTick`) and reads `S` directly. Per-frame work stays imperative: the time button's pie (`tickClock`) and the tower menu's placement (`positionPopover`) write to the DOM by id; React never sets a changing text child under a NumberFlow (`Count` renders the first value only).
 
