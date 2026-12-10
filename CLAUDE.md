@@ -9,7 +9,7 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 - `pnpm typecheck` — `tsc -p .` (TypeScript 7, no emit).
 - `pnpm build` — `prisma generate`, typecheck, `vite build` → `.output/` (Node server, Nitro), then the run verifier → `dist-verifier/` (`vite.verifier.config.ts`). `pnpm start` runs `.output/` (needs the env below).
 - `pnpm verify-run <run.json>` — replay one run with the built verifier (after `pnpm build`).
-- `pnpm db:start` — local Postgres in Docker (`docker-compose.dev.yml`, port 55432), migrations, then `prisma/seed.sql` (24 players, six tuning sets, ~350 verified runs). `pnpm db:stop` stops it; `pnpm db:reset` drops, re-migrates and re-seeds; `pnpm db:migrate` makes a new migration from `prisma/schema.prisma`.
+- `pnpm db:start` — local Postgres in Docker (`docker-compose.dev.yml`, port 55432), migrations, then `prisma/seed.sql` (24 players, six tuning sets, ~350 verified runs). `pnpm db:stop` stops it; `pnpm db:reset` drops, re-migrates and re-seeds; `pnpm db:migrate` makes a new migration from `prisma/schema.prisma` and regenerates the client (Prisma 7's `migrate dev` doesn't; restart `pnpm dev` after, it keeps the old client in memory).
 - `pnpm verifier:local` — the verifier (and tuner) against the local database (after `pnpm build`).
 - Env: `.env.local` (gitignored, loaded before `.env`; see `.env.example`): `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, optional `RESEND_API_KEY` and `EMAIL_FROM`. Without a Resend key, sign-in emails (link + code) print to the dev server's console.
 

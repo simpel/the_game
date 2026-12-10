@@ -1,6 +1,7 @@
 // The document shell for every page: head tags, and who is playing (verified on the server from the session
 // cookie, so the first paint already shows the right name and best road).
-import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
+import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
+import css from '../style.css?url';
 import { useEffect, useState, type ReactNode } from 'react';
 import { initOnline, seedSession } from '../online/client';
 import { fetchSession } from '../online/session';
@@ -66,7 +67,28 @@ export const Route = createRootRoute({
     scripts: [{ type: 'application/ld+json', children: JSON.stringify(LD) }],
   }),
   component: Root,
+  notFoundComponent: NotFound,
 });
+
+/** Any path that isn't a screen: the game's look, a way back to the menu. */
+function NotFound() {
+  return (
+    <>
+      {/* the game's styles (the game layout links them; a missing page never reaches it) */}
+      <link rel="stylesheet" href={css} precedence="default" />
+      <div className="ov" style={{ background: 'var(--bg)' }}>
+        <div className="ov-body">
+          <span className="lbl">404</span>
+          <div id="aboutName">Dead end</div>
+          <p className="msg">This road doesn’t go anywhere.</p>
+          <Link className="pill" to="/">
+            Back to the menu
+          </Link>
+        </div>
+      </div>
+    </>
+  );
+}
 
 function Root() {
   const session = Route.useLoaderData();

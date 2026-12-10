@@ -9,6 +9,8 @@ export interface Profile {
   display_name: string;
   best_road: number;
   role: string | null;
+  /** Finished or skipped the first-run tutorial (on any device). */
+  onboarded: boolean;
 }
 
 export interface SessionUser {

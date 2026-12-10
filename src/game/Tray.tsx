@@ -8,6 +8,8 @@ import { startTrayDrag } from '../input/drag';
 import { TOWER_ORDER, TOWERS } from '../towers';
 import { gateAvailable } from '../towers/gate';
 import { canAfford } from '../towers/placement';
+import { towerStats } from '../towers/stats';
+import { tutorial, tutorialActive } from '../ui/onboarding';
 import { useGameTick } from '../ui/hooks';
 import * as motion from '../ui/motion';
 import { towerIcon } from '../ui/tray';
@@ -38,9 +40,47 @@ function GateSlot() {
   return <Slot type="gate" slotRef={ref} hidden={!shown && !want} />;
 }
 
+/** A tower's numbers as a player reads them. */
+function Specs({ type }: { type: TowerType }) {
+  const def = TOWERS[type];
+  const s = towerStats({ type });
+  const rows: [string, string][] =
+    type === 'gate'
+      ? [['blocks', 'one tunnel']]
+      : type === 'healer'
+        ? [['heals', `${+s.damage.toFixed(2)} per pulse`], ['every', `${+(1 / s.rate).toFixed(1)} s`], ['reach', `${+s.range.toFixed(1)} cells`]]
+        : [
+            ['damage', `${+s.damage.toFixed(2)}`],
+            ['fire rate', `${+s.rate.toFixed(2)} / s`],
+            ['reach', `${+s.range.toFixed(1)} cells`],
+            ...(s.area ? ([['blast', `${+s.area.toFixed(1)} cells`]] as [string, string][]) : []),
+            ...(s.slow ? ([['slows for', `${+s.slow.toFixed(1)} s`]] as [string, string][]) : []),
+          ];
+  return (
+    <div className="ttip" role="tooltip" id={`spec-${type}`}>
+      <b>{def.name}</b>
+      <div className="d">{def.desc}</div>
+      <dl>
+        {rows.map(([k, v]) => (
+          <div key={k} style={{ display: 'contents' }}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+        <dt>cost</dt>
+        <dd>{def.cost} coins</dd>
+      </dl>
+    </div>
+  );
+}
+
 function Slot({ type, slotRef, hidden }: { type: TowerType; slotRef?: React.Ref<HTMLDivElement>; hidden?: boolean }) {
   const def = TOWERS[type];
-  const ok = S.phase === 'play' && canAfford(type);
+  // the specs on hover (mouse) or keyboard focus; touch drags straight away, so it gets none
+  const [tip, setTip] = useState(false);
+  // the tutorial offers only the Dot, and only while it asks for one
+  const locked = tutorialActive() && (type !== 'gun' || tutorial.step !== 'place');
+  const ok = S.phase === 'play' && canAfford(type) && !locked;
   const icon = useRef<HTMLSpanElement>(null);
   // the tower as it looks on the map, drawn by the map's own code
   useEffect(() => icon.current!.replaceChildren(towerIcon(type)), [type]);
@@ -50,11 +90,21 @@ function Slot({ type, slotRef, hidden }: { type: TowerType; slotRef?: React.Ref<
         className={'tb' + (ok ? '' : ' poor')}
         data-t={type}
         aria-label={`${def.name}, ${def.cost} coins${ok ? '' : ' (not enough coins)'}`}
-        onPointerDown={(e) => startTrayDrag(e.nativeEvent, type, e.currentTarget)}
+        aria-describedby={tip ? `spec-${type}` : undefined}
+        onPointerEnter={(e) => e.pointerType === 'mouse' && !tutorialActive() && setTip(true)}
+        onPointerLeave={() => setTip(false)}
+        onFocus={() => !tutorialActive() && setTip(true)}
+        onBlur={() => setTip(false)}
+        onPointerDown={(e) => {
+          setTip(false);
+          if (locked) return void e.preventDefault();
+          startTrayDrag(e.nativeEvent, type, e.currentTarget);
+        }}
       >
         <span ref={icon} style={{ display: 'contents' }} />
         <em>{def.cost}</em>
       </button>
+      {tip && !tutorialActive() && <Specs type={type} />}
     </div>
   );
 }

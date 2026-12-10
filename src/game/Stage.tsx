@@ -16,6 +16,8 @@ import { DevMenu } from './DevMenu';
 import { Hud } from './Hud';
 import { Popover } from './Popover';
 import { Tray } from './Tray';
+import { Onboarding } from './Onboarding';
+import { maybeStartTutorial, tutorialActive } from '../ui/onboarding';
 
 // one key per run: the tray starts fresh with every new map
 const runs = new WeakMap<object, number>();
@@ -35,6 +37,10 @@ export default function Stage() {
   useEffect(() => void autoSignIn(), []);
   useGameTick();
   const path = useLocation({ select: (l) => l.pathname });
+  // the first time the game itself shows, the tutorial (once per device)
+  useEffect(() => {
+    if (ready && path === '/play' && S.phase === 'play') maybeStartTutorial();
+  }, [ready, path]);
   if (!ready) return null;
   return (
     <>
@@ -47,6 +53,7 @@ export default function Stage() {
       <Hint />
       <DevMenu />
       <Tray key={runKey()} />
+      {path === '/play' && <Onboarding />}
       {path === '/play' && ui.leave && <Leave />}
       {path === '/play' && S.phase === 'over' && <Over />}
     </>
@@ -56,7 +63,8 @@ export default function Stage() {
 /** The line over the tray: what to do now, or a moment's nudge ("drag it onto the map"). */
 function Hint() {
   const last = useRef('');
-  const text = view.flash ?? (S.paused ? 'paused · build freely' : !S.towers.length && S.phase === 'play' ? 'drag a tower onto the map' : '');
+  // the tutorial says it itself
+  const text = tutorialActive() ? '' : view.flash ?? (S.paused ? 'paused · build freely' : !S.towers.length && S.phase === 'play' ? 'drag a tower onto the map' : '');
   if (text) last.current = text; // kept while it fades out
   return (
     <div id="hint" className="lbl" style={{ opacity: text ? 1 : 0 }}>

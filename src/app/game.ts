@@ -17,6 +17,7 @@ import { currentTune } from '../online/tune';
 import { bindHudEvents, closeMenus } from '../ui/hud';
 import { tickClock } from '../ui/timeMenu';
 import { bridge, ui } from './bridge';
+import { tickTutorial, tutorialActive } from '../ui/onboarding';
 import { cam, fitCamera, tickCamera, toScreen } from '../render/camera';
 import { draw } from '../render/draw';
 import { newRun, simStep } from '../sim/run';
@@ -57,7 +58,7 @@ function gameOver(): void {
 }
 
 /** The simulation holds still while the player is choosing, dragging or reading: any screen but the game itself. */
-const frozen = (): boolean => S.paused || ui.path !== '/play' || ui.leave || !!view.drag?.moving;
+const frozen = (): boolean => S.paused || ui.path !== '/play' || ui.leave || tutorialActive() || !!view.drag?.moving;
 
 let last = performance.now();
 function frame(now: number): void {
@@ -79,6 +80,7 @@ function update(dt: number): void {
   tickCamera(dt);
   tickAlways(dt);
   tickClock();
+  tickTutorial(dt); // the tutorial's upgrades build while the rest holds still
   if (frozen() && S.phase !== 'over') return void (owed = 0);
   owed = Math.min(owed + dt, 0.25); // a long stall (tab in the background) doesn't fast-forward the game
   while (owed >= STEP) {

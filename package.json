@@ -18,7 +18,7 @@
     "coolify": "tools/server/coolify-tunnel.sh",
     "start": "node .output/server/index.mjs",
     "postinstall": "prisma generate",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev && prisma generate"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

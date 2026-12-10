@@ -18,6 +18,8 @@ model Profile {
   bestRoad    Int      @default(0) @map("best_road")
   /// 'player' or 'dev' (the dev floater). Set by hand: update profiles set role = 'dev' where id = '…';
   role        String   @default("player")
+  /// When the player finished or skipped the first-run tutorial (null: show it on their next run, on any device).
+  onboardedAt DateTime? @map("onboarded_at") @db.Timestamptz
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
   user        User     @relation(fields: [id], references: [id], onDelete: Cascade)
   runs        Run[]

@@ -55,6 +55,14 @@ export const saveName = createServerFn({ method: 'POST' })
     return { name };
   });
 
+/** The player has finished or skipped the tutorial: not again, on any device. */
+export const markOnboarded = createServerFn({ method: 'POST' }).handler(async () => {
+  const user = await currentUser();
+  if (!user) return { ok: false };
+  await prisma.profile.updateMany({ where: { id: user.id, onboardedAt: null }, data: { onboardedAt: new Date() } });
+  return { ok: true };
+});
+
 // ---- runs ----
 
 /** A run as the device posts it (core/history.ts), with its replay for the verifier. */
