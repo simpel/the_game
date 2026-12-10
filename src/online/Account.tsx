@@ -1,4 +1,5 @@
 // The account sheet: guests sign in by email (one email with a link and a 6-digit code: the link signs you in
+import { Mail } from 'lucide-react';
 // where you tap it, the code works anywhere); signed-in players see their profile, just their name on the board.
 // Signing out is in the user menu.
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
@@ -93,12 +94,7 @@ function Profile() {
   );
 }
 
-const ENVELOPE = (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="3" y="5" width="18" height="14" rx="3" />
-    <path d="m4 7 8 6 8-6" />
-  </svg>
-);
+const ENVELOPE = <Mail size={26} strokeWidth={1.8} />;
 
 /** Seconds before "Send again" works (the server allows one email a minute per address). */
 const RESEND_AFTER = 60;

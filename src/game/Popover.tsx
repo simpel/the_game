@@ -1,7 +1,7 @@
 // The tower and house menu: icon buttons on an arc round what was picked, each with its label and price badge.
 // Laid out and placed per frame by ui/popover.ts (it moves with the camera); this renders the buttons. Mounted
 // afresh on every open (popKey), so each open gets its own arc and entrance.
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { HEALTH_UP, SONIC_COST } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
@@ -14,14 +14,17 @@ import { refund } from '../towers/placement';
 import { canHeal, canRepair, gateTorn, healCost, repairCost, upgradeCost, wallTorn } from '../towers/upgrades';
 import { Count } from '../ui/Count';
 import { useGameTick } from '../ui/hooks';
+import { Heart, Radio, X } from 'lucide-react';
 import { BRANCH_ICONS } from '../ui/icons';
-import { Svg } from '../ui/Glyphs';
 import { closePopover, healPicked, popKey, popoverOpened, removePicked, sonicPicked } from '../ui/popover';
 import { view } from '../ui/view';
 
-const HEART = `<svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 15.5S2 11.3 2 6.4A3.4 3.4 0 0 1 9 4.6a3.4 3.4 0 0 1 7 1.8c0 4.9-7 9.1-7 9.1z" fill="currentColor"/></svg>`;
-const SONIC = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="1.6" fill="currentColor" stroke="none"/><path d="M5.6 5.6a4.8 4.8 0 0 0 0 6.8M12.4 5.6a4.8 4.8 0 0 1 0 6.8M3.1 3.1a8.3 8.3 0 0 0 0 11.8M14.9 3.1a8.3 8.3 0 0 1 0 11.8"/></svg>`;
-const SELL = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#3a3a40" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>`;
+const HEART = <Heart size={18} fill="currentColor" />;
+
+const branchIcon = (b: keyof typeof BRANCH_ICONS): ReactNode => {
+  const [, Icon, filled] = BRANCH_ICONS[b];
+  return <Icon size={18} fill={filled ? 'currentColor' : 'none'} />;
+};
 
 interface Price {
   n: number;
@@ -30,10 +33,10 @@ interface Price {
 }
 
 /** A button's parts: icon, price badge (a changing price rolls to its new value), label. */
-function Parts({ icon, price, name }: { icon: string; price: Price | null; name: string }) {
+function Parts({ icon, price, name }: { icon: ReactNode; price: Price | null; name: string }) {
   return (
     <>
-      <Svg html={icon} />
+      {icon}
       {price && (
         <em className={'price' + (price.cls ? ' ' + price.cls : '')}>
           <Count value={price.n} prefix={price.prefix} />
@@ -77,7 +80,7 @@ function Menu({ t }: { t: Upgradable }) {
                 emit('changed');
               }}
             >
-              <Parts icon={BRANCH_ICONS[b][1]} price={priceOf(cost)} name={rebuild ? 'Rebuild' : BRANCH_TEXT[b].name} />
+              <Parts icon={branchIcon(b)} price={priceOf(cost)} name={rebuild ? 'Rebuild' : BRANCH_TEXT[b].name} />
             </button>
           );
         })}
@@ -86,13 +89,13 @@ function Menu({ t }: { t: Upgradable }) {
       {t.kind === 'depot' && (
         // the house's sonic bomb: one shockwave that wipes every enemy on the map
         <button id="sonicBtn" className="pb" disabled={!canSonic()} aria-label={`Sonic bomb: wipe every enemy on the map for ${SONIC_COST} coins`} onClick={sonicPicked}>
-          <Parts icon={SONIC} price={priceOf(SONIC_COST)} name="Sonic bomb" />
+          <Parts icon={<Radio size={18} />} price={priceOf(SONIC_COST)} name="Sonic bomb" />
         </button>
       )}
       {t.kind !== 'depot' && (
         // the coins you get back, bottom left so it doesn't read as a price
         <button id="pickBtn" className="pb" aria-label={`Sell tower for ${refund(t)} coins`} onClick={removePicked}>
-          <Parts icon={SELL} price={{ n: refund(t), prefix: '+', cls: 'refund' }} name="Sell" />
+          <Parts icon={<X size={16} color="#3a3a40" />} price={{ n: refund(t), prefix: '+', cls: 'refund' }} name="Sell" />
         </button>
       )}
     </div>

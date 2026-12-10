@@ -7,7 +7,7 @@ import { useNavigate } from '@tanstack/react-router';
 import type NumberFlow from 'number-flow';
 import { bridge } from '../app/bridge';
 import { S } from '../core/state';
-import { ChevronLeft } from './Glyphs';
+import { ChevronLeft } from 'lucide-react';
 import * as motion from './motion';
 
 let hydrated = false;

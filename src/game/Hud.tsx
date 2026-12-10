@@ -1,5 +1,6 @@
 // The HUD: coins and the time button centred at the top, leave top left, the cog top right, and their drop menus
 // (a column of round buttons under the button; one open at a time, a tap anywhere else closes it).
+import { ChevronLeft, Maximize, Settings, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { ui } from '../app/bridge';
 import { isMuted } from '../audio';
@@ -11,8 +12,6 @@ import { sendPremium } from '../sim/waves';
 import { Count } from '../ui/Count';
 import { useGameTick } from '../ui/hooks';
 import { closeMenus, menus, toggleMenu } from '../ui/hud';
-import { COG_ICON, FIT_ICON, SOUND_OFF_ICON, SOUND_ON_ICON } from '../ui/icons';
-import { ChevronLeft, Svg } from '../ui/Glyphs';
 import * as motion from '../ui/motion';
 import { toggleMute } from '../ui/settingsMenu';
 import { setMode, TIME_ICONS, TIME_LABELS, timeMode, type TimeMode } from '../ui/timeMenu';
@@ -65,7 +64,7 @@ export function Hud() {
           <ChevronLeft />
         </button>
         <button id="cogBtn" ref={cogBtn} className="ib" aria-label="Settings" aria-haspopup="true" aria-expanded={menus.open === 'cog'} onClick={() => toggleMenu('cog')}>
-          <Svg html={COG_ICON} />
+          <Settings size={18} />
         </button>
       </div>
       {menus.open === 'time' && <TimeMenu anchor={timeBtn} bonus={bonus} />}
@@ -117,7 +116,10 @@ function TimeMenu({ anchor, bonus }: { anchor: RefObject<HTMLButtonElement | nul
             closeMenus();
           }}
         >
-          <Svg html={TIME_ICONS[t]} />
+          {(() => {
+            const Icon = TIME_ICONS[t];
+            return <Icon size={16} fill="currentColor" />;
+          })()}
           {t === 'next' && bonus > 0 && (
             <em className="price">
               <Count value={bonus} prefix="+" />
@@ -136,7 +138,7 @@ function CogMenu({ anchor }: { anchor: RefObject<HTMLButtonElement | null> }) {
     <DropMenu id="cogMenu" anchor={anchor}>
       {/* stays open: you see it flip */}
       <button className={'ib' + (muted ? ' on' : '')} role="menuitem" aria-label={muted ? 'Sound off (tap to turn on)' : 'Sound on (tap to mute)'} onClick={toggleMute}>
-        <Svg html={muted ? SOUND_OFF_ICON : SOUND_ON_ICON} />
+        {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
         <span className="tag">{muted ? 'Sound off' : 'Sound on'}</span>
       </button>
       <button
@@ -148,7 +150,7 @@ function CogMenu({ anchor }: { anchor: RefObject<HTMLButtonElement | null> }) {
           closeMenus();
         }}
       >
-        <Svg html={FIT_ICON} />
+        <Maximize size={18} />
         <span className="tag">Fit map</span>
       </button>
     </DropMenu>

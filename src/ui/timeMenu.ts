@@ -6,10 +6,10 @@ import { FIRST_BREAK, WAVE_BREAK } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
 import { enemiesLeft } from '../sim/waves';
-import { FAST_ICON, NEXT_ICON, PAUSE_ICON, PLAY_ICON } from './icons';
+import { FastForward, Pause, Play, SkipForward, type LucideIcon } from 'lucide-react';
 
 type Mode = 'pause' | 'play' | 'fast';
-const ICONS: Record<Mode | 'next', string> = { pause: PAUSE_ICON, play: PLAY_ICON, fast: FAST_ICON, next: NEXT_ICON };
+const ICONS: Record<Mode | 'next', LucideIcon> = { pause: Pause, play: Play, fast: FastForward, next: SkipForward };
 const LABELS: Record<Mode | 'next', string> = { pause: 'Pause', play: 'Play', fast: 'Fast', next: 'Next wave' };
 
 const mode = (): Mode => (S.paused ? 'pause' : S.speed > 1 ? 'fast' : 'play');

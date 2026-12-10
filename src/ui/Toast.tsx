@@ -1,4 +1,5 @@
 // A short confirmation at the top of the screen ("Name saved"), that drops in and fades away on its own.
+import { Check } from 'lucide-react';
 // `toast(text)` from anywhere in the browser; <Toaster /> sits once in the game layout.
 import gsap from 'gsap';
 import { useEffect, useRef, useState } from 'react';
@@ -32,9 +33,7 @@ export function Toaster() {
   if (!item) return null;
   return (
     <div className="toast" role="status" ref={ref}>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="m3.5 8.5 3 3 6-7" />
-      </svg>
+      <Check size={16} strokeWidth={2.5} />
       {item.text}
     </div>
   );

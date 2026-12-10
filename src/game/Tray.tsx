@@ -8,7 +8,6 @@ import { startTrayDrag } from '../input/drag';
 import { TOWER_ORDER, TOWERS } from '../towers';
 import { gateAvailable } from '../towers/gate';
 import { canAfford } from '../towers/placement';
-import { towerStats } from '../towers/stats';
 import { tutorial, tutorialActive } from '../ui/onboarding';
 import { useGameTick } from '../ui/hooks';
 import * as motion from '../ui/motion';
@@ -41,35 +40,14 @@ function GateSlot() {
 }
 
 /** A tower's numbers as a player reads them. */
+/** The tray's tooltip: the tower's name, what it does in plain words, and its price. */
 function Specs({ type }: { type: TowerType }) {
   const def = TOWERS[type];
-  const s = towerStats({ type });
-  const rows: [string, string][] =
-    type === 'gate'
-      ? [['blocks', 'one tunnel']]
-      : type === 'healer'
-        ? [['heals', `${+s.damage.toFixed(2)} per pulse`], ['every', `${+(1 / s.rate).toFixed(1)} s`], ['reach', `${+s.range.toFixed(1)} cells`]]
-        : [
-            ['damage', `${+s.damage.toFixed(2)}`],
-            ['fire rate', `${+s.rate.toFixed(2)} / s`],
-            ['reach', `${+s.range.toFixed(1)} cells`],
-            ...(s.area ? ([['blast', `${+s.area.toFixed(1)} cells`]] as [string, string][]) : []),
-            ...(s.slow ? ([['slows for', `${+s.slow.toFixed(1)} s`]] as [string, string][]) : []),
-          ];
   return (
     <div className="ttip" role="tooltip" id={`spec-${type}`}>
       <b>{def.name}</b>
       <div className="d">{def.desc}</div>
-      <dl>
-        {rows.map(([k, v]) => (
-          <div key={k} style={{ display: 'contents' }}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-        <dt>cost</dt>
-        <dd>{def.cost} coins</dd>
-      </dl>
+      <div className="c">{def.cost} coins</div>
     </div>
   );
 }
