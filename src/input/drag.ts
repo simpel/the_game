@@ -1,18 +1,18 @@
 // Dragging new towers from the tray onto the map. Once placed, a tower stays where it is.
-import { DRAG_LIFT } from '../config/tuning';
-import { emit } from '../core/events';
-import { S } from '../core/state';
-import type { Tower, TowerType } from '../core/types';
-import { key } from '../core/util';
-import { toWorld } from '../render/camera';
-import { cellOpen, tunnelSpot } from '../enemies/digger/tunnels';
-import { gateSpot } from '../towers/gate';
-import { TOWERS } from '../towers';
-import * as act from '../sim/log';
-import { canAfford } from '../towers/placement';
-import * as motion from '../ui/motion';
-import { closePopover } from '../ui/popover';
-import { view } from '../ui/view';
+import { DRAG_LIFT } from "../config/balance";
+import { emit } from "../core/events";
+import { S } from "../core/state";
+import type { Tower, TowerType } from "../core/types";
+import { key } from "../core/util";
+import { toWorld } from "../render/camera";
+import { cellOpen, tunnelSpot } from "../enemies/digger/tunnels";
+import { gateSpot } from "../towers/gate";
+import { TOWERS } from "../towers";
+import * as act from "../sim/log";
+import { canAfford } from "../towers/placement";
+import * as motion from "../ui/motion";
+import { closePopover } from "../ui/popover";
+import { view } from "../ui/view";
 
 /** The ghost floats above the finger and snaps to the nearest build spot. */
 function follow(sx: number, sy: number): void {
@@ -20,7 +20,7 @@ function follow(sx: number, sy: number): void {
   const w = toWorld(sx, sy - DRAG_LIFT);
   d.world = w;
   d.cell = null;
-  if (d.type === 'gate') return snapToTunnel(w);
+  if (d.type === "gate") return snapToTunnel(w);
   let best = 0.9;
   for (let dx = -1; dx <= 1; dx++)
     for (let dy = -1; dy <= 1; dy++) {
@@ -51,8 +51,12 @@ function snapToTunnel(w: { x: number; y: number }): void {
     });
 }
 
-export function startTrayDrag(e: PointerEvent, type: TowerType, button: HTMLElement): void {
-  if (S.phase !== 'play') return;
+export function startTrayDrag(
+  e: PointerEvent,
+  type: TowerType,
+  button: HTMLElement,
+): void {
+  if (S.phase !== "play") return;
   e.preventDefault();
   closePopover();
   try {
@@ -60,7 +64,16 @@ export function startTrayDrag(e: PointerEvent, type: TowerType, button: HTMLElem
   } catch {
     /* not captured */
   }
-  view.drag = { pointerId: e.pointerId, type, startX: e.clientX, startY: e.clientY, moving: false, cell: null, world: { x: 0, y: 0 }, button };
+  view.drag = {
+    pointerId: e.pointerId,
+    type,
+    startX: e.clientX,
+    startY: e.clientY,
+    moving: false,
+    cell: null,
+    world: { x: 0, y: 0 },
+    button,
+  };
 }
 
 function onMove(e: PointerEvent): void {
@@ -84,37 +97,42 @@ function onEnd(e: PointerEvent, cancel: boolean): void {
     // a tap on a tray button: a nudge to drag it (or to save up for it)
     if (!canAfford(d.type)) return notEnough(d);
     if (d.button) motion.wiggle(d.button);
-    flashHint('drag it onto the map');
+    flashHint("drag it onto the map");
     return;
   }
   if (!cancel && d.cell) {
     const t = act.place(d.cell.x, d.cell.y, d.type);
     if (t) view.focus = { tower: t, until: S.clock + 1.4 };
-  } else if (!cancel && d.type === 'gate') flashHint(S.tunnels.some((t) => t.dug > 0) ? 'drop it on a tunnel' : 'no tunnel to block yet');
-  emit('changed');
+  } else if (!cancel && d.type === "gate")
+    flashHint(
+      S.tunnels.some((t) => t.dug > 0)
+        ? "drop it on a tunnel"
+        : "no tunnel to block yet",
+    );
+  emit("changed");
 }
 
 let hintTimer: ReturnType<typeof setTimeout> | undefined;
 /** A hint over the tray for a moment ("drag it onto the map"), then back to the usual one. */
 function flashHint(text: string): void {
   view.flash = text;
-  emit('changed');
+  emit("changed");
   clearTimeout(hintTimer);
   hintTimer = setTimeout(() => {
     view.flash = null;
-    emit('changed');
+    emit("changed");
   }, 1500);
 }
 
 function notEnough(d: { type: TowerType; button?: HTMLElement }): void {
   if (d.button) motion.wiggle(d.button);
   const need = TOWERS[d.type].cost - S.coins;
-  flashHint(`${need} more coin${need === 1 ? '' : 's'} for this one`);
+  flashHint(`${need} more coin${need === 1 ? "" : "s"} for this one`);
 }
 
 /** Drags follow the pointer anywhere on the page (they start on the tray, outside the canvas). */
 export function bindDrag(): void {
-  addEventListener('pointermove', onMove);
-  addEventListener('pointerup', (e) => onEnd(e, false));
-  addEventListener('pointercancel', (e) => onEnd(e, true));
+  addEventListener("pointermove", onMove);
+  addEventListener("pointerup", (e) => onEnd(e, false));
+  addEventListener("pointercancel", (e) => onEnd(e, true));
 }

@@ -1,9 +1,9 @@
-import { BUILD_REACH, DEPOT_CLEAR } from '../config/tuning';
-import type { Point } from '../core/types';
-import { S } from '../core/state';
-import { key, parseKey } from '../core/util';
-import { gateReserved } from '../towers/gate';
-import { terrainAt } from './terrain';
+import { BUILD_REACH, DEPOT_CLEAR } from "../config/balance";
+import type { Point } from "../core/types";
+import { S } from "../core/state";
+import { key, parseKey } from "../core/util";
+import { gateReserved } from "../towers/gate";
+import { terrainAt } from "./terrain";
 
 /**
  * Towers go on open cells within BUILD_REACH of the road or a dug tunnel: not on road, dug tunnel,
@@ -25,7 +25,8 @@ export function refreshBuildSpots(): void {
   const ok = (x: number, y: number): boolean => {
     const k = key(x, y);
     if (!near.has(k)) return false;
-    if (S.roadSet.has(k) || S.towerAt.has(k) || dug.has(k) || terrainAt(x, y)) return false;
+    if (S.roadSet.has(k) || S.towerAt.has(k) || dug.has(k) || terrainAt(x, y))
+      return false;
     if (x * x + y * y <= DEPOT_CLEAR * DEPOT_CLEAR) return false;
     if (Math.abs(x - entry.x) <= 1 && Math.abs(y - entry.y) <= 1) return false;
     if (gateReserved(x, y)) return false; // a gate's lookout post goes there
@@ -54,7 +55,9 @@ function withinReach(sources: Point[]): Set<string> {
   const out = new Set<string>();
   const R = BUILD_REACH;
   const offsets: [number, number][] = [];
-  for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) if (dx * dx + dy * dy <= R * R) offsets.push([dx, dy]);
+  for (let dx = -R; dx <= R; dx++)
+    for (let dy = -R; dy <= R; dy++)
+      if (dx * dx + dy * dy <= R * R) offsets.push([dx, dy]);
   const seen = new Set<string>();
   for (const p of sources) {
     const k = key(p.x, p.y);

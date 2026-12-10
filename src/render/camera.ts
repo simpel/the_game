@@ -1,9 +1,9 @@
 // Camera: world (cells) ↔ screen (CSS px). cam.z = pixels per cell.
-import { FIT_ZOOM_MAX, ZOOM_MAX, ZOOM_OUT_PAD } from '../config/tuning';
-import { S } from '../core/state';
-import type { Point } from '../core/types';
-import { clamp } from '../core/util';
-import { screen } from './canvas';
+import { FIT_ZOOM_MAX, ZOOM_MAX, ZOOM_OUT_PAD } from "../config/balance";
+import { S } from "../core/state";
+import type { Point } from "../core/types";
+import { clamp } from "../core/util";
+import { screen } from "./canvas";
 
 export interface Cam {
   x: number;
@@ -26,7 +26,10 @@ export const toScreen = (x: number, y: number): Point => ({
 
 /** Bounding box of road, towers and tunnels. */
 function mapBounds() {
-  let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+  let x0 = 0,
+    x1 = 0,
+    y0 = 0,
+    y1 = 0;
   const add = (p: Point) => {
     x0 = Math.min(x0, p.x);
     x1 = Math.max(x1, p.x);
@@ -40,7 +43,10 @@ function mapBounds() {
 }
 
 const zoomToShow = (w: number, h: number, pad: number) =>
-  Math.min(screen.width / (w + pad * 2), (screen.height - HUD_SPACE) / (h + pad * 2));
+  Math.min(
+    screen.width / (w + pad * 2),
+    (screen.height - HUD_SPACE) / (h + pad * 2),
+  );
 
 /** Furthest zoom-out: the whole map plus ZOOM_OUT_PAD cells on each side, no further. */
 export function minZoom(): number {
@@ -54,7 +60,8 @@ export function minZoom(): number {
  * Fit map still go all the way out to the whole map.
  */
 const AUTO_SPAN = 26;
-const autoMinZoom = (): number => Math.min(screen.width, screen.height - HUD_SPACE) / AUTO_SPAN;
+const autoMinZoom = (): number =>
+  Math.min(screen.width, screen.height - HUD_SPACE) / AUTO_SPAN;
 
 /**
  * Camera for the overview: the whole map if it fits at `autoMinZoom`; otherwise that zoom, centred where the
@@ -62,7 +69,11 @@ const autoMinZoom = (): number => Math.min(screen.width, screen.height - HUD_SPA
  */
 export function fitTarget(full = false): Cam {
   const b = mapBounds();
-  const whole = clamp(zoomToShow(b.x1 - b.x0, b.y1 - b.y0, 2.5), minZoom(), FIT_ZOOM_MAX);
+  const whole = clamp(
+    zoomToShow(b.x1 - b.x0, b.y1 - b.y0, 2.5),
+    minZoom(),
+    FIT_ZOOM_MAX,
+  );
   const centre = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
   const limit = autoMinZoom();
   if (full || whole >= limit) return { ...centre, z: whole };
@@ -70,14 +81,22 @@ export function fitTarget(full = false): Cam {
   const at = cameraGoal();
   const hw = screen.width / 2 / limit;
   const hh = (screen.height - HUD_SPACE) / 2 / limit;
-  const x = b.x1 - b.x0 > 2 * hw ? clamp(at.x, b.x0 + hw - 2.5, b.x1 - hw + 2.5) : centre.x;
-  const y = b.y1 - b.y0 > 2 * hh ? clamp(at.y, b.y0 + hh - 2.5, b.y1 - hh + 2.5) : centre.y;
+  const x =
+    b.x1 - b.x0 > 2 * hw
+      ? clamp(at.x, b.x0 + hw - 2.5, b.x1 - hw + 2.5)
+      : centre.x;
+  const y =
+    b.y1 - b.y0 > 2 * hh
+      ? clamp(at.y, b.y0 + hh - 2.5, b.y1 - hh + 2.5)
+      : centre.y;
   return { x, y, z: limit };
 }
 
 export function moveCamera(to: Cam, instant = false): void {
   // already there (within a pixel, and the same zoom): no glide, so what waits on it (the menu) shows at once
-  const there = Math.hypot(to.x - cam.x, to.y - cam.y) * cam.z < 1 && Math.abs(to.z - cam.z) < cam.z * 0.005;
+  const there =
+    Math.hypot(to.x - cam.x, to.y - cam.y) * cam.z < 1 &&
+    Math.abs(to.z - cam.z) < cam.z * 0.005;
   if (instant || there) {
     Object.assign(cam, to);
     anim = null;
@@ -90,11 +109,17 @@ export const cameraMoving = (): boolean => !!anim;
 /** Where the camera is heading (or is, when it isn't moving). */
 export const cameraGoal = (): Cam => anim?.to ?? cam;
 
-export const fitCamera = (instant = false, full = false): void => moveCamera(fitTarget(full), instant);
+export const fitCamera = (instant = false, full = false): void =>
+  moveCamera(fitTarget(full), instant);
 export const stopCamera = (): void => void (anim = null);
 
 /** Zooms by `factor` keeping screen point (sx, sy) fixed. */
-export function zoomAt(sx: number, sy: number, z: number, anchor: Point = toWorld(sx, sy)): void {
+export function zoomAt(
+  sx: number,
+  sy: number,
+  z: number,
+  anchor: Point = toWorld(sx, sy),
+): void {
   cam.z = clamp(z, minZoom(), ZOOM_MAX);
   cam.x = anchor.x - (sx - screen.width / 2) / cam.z;
   cam.y = anchor.y - (sy - screen.height / 2) / cam.z;

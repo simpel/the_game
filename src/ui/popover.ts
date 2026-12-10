@@ -1,20 +1,25 @@
 // The tower and house menu's layout and actions: where the arc goes, the camera's box for it, and what its buttons
 // do. The buttons themselves are React (game/Popover.tsx).
-import { DEPOT_RADIUS, ROAD_WIDTH, SONIC_LEAD, WALL_GAP } from '../config/tuning';
-import { emit } from '../core/events';
-import { roadLength, S } from '../core/state';
-import { roadPos } from '../world/road';
-import type { Upgradable } from '../core/types';
-import { clamp } from '../core/util';
-import { cam, cameraGoal, cameraMoving, fitCamera } from '../render/camera';
-import { house } from '../render/house';
-import { screen } from '../render/canvas';
-import * as act from '../sim/log';
-import * as motion from './motion';
-import gsap from 'gsap';
-import { flushSync } from 'react-dom';
-import { view } from './view';
-import { standAt } from '../towers/gate';
+import {
+  DEPOT_RADIUS,
+  ROAD_WIDTH,
+  SONIC_LEAD,
+  WALL_GAP,
+} from "../config/balance";
+import { emit } from "../core/events";
+import { roadLength, S } from "../core/state";
+import { roadPos } from "../world/road";
+import type { Upgradable } from "../core/types";
+import { clamp } from "../core/util";
+import { cam, cameraGoal, cameraMoving, fitCamera } from "../render/camera";
+import { house } from "../render/house";
+import { screen } from "../render/canvas";
+import * as act from "../sim/log";
+import * as motion from "./motion";
+import gsap from "gsap";
+import { flushSync } from "react-dom";
+import { view } from "./view";
+import { standAt } from "../towers/gate";
 
 /** Bumped on every open, so the menu (game/Popover.tsx) mounts afresh: its own arc and entrance. */
 export let popKey = 0;
@@ -24,13 +29,13 @@ export function openPopover(t: Upgradable): void {
   view.focus = null;
   popKey++;
   // rendered now, not on React's schedule: the camera (input/modes focusItem) centres the menu's laid-out span next
-  flushSync(() => emit('changed'));
+  flushSync(() => emit("changed"));
 }
 
 export function closePopover(): void {
   if (!view.pick) return;
   view.pick = null;
-  emit('changed');
+  emit("changed");
 }
 
 /** The menu has just been rendered: lay it out where the camera is heading, hidden until the camera lands. */
@@ -51,15 +56,19 @@ export const MENU_MARGIN = { side: 12, top: 72, bottom: 96 };
 const MARGIN = MENU_MARGIN; // screen edges, the HUD on top, the tray below
 
 /** The menu's buttons, in arc order (game/Popover.tsx renders them in this order). */
-const menuButtons = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>('#pop .pb'));
+const menuButtons = (): HTMLElement[] =>
+  Array.from(document.querySelectorAll<HTMLElement>("#pop .pb"));
 
 /** How far the house reaches from its centre, in cells: its farthest corner, raised by its ground floor. */
 function houseReach(): number {
   const look = house();
   const far = Math.max(...look.ground.outline.map((q) => Math.hypot(q.x, q.y)));
   // the wall rings the house further out (it is drawn while built or being built)
-  const walled = S.depot.upgrades.walls > 0 || S.depot.job?.branch === 'walls';
-  return Math.max(DEPOT_RADIUS, far + (walled ? WALL_GAP + 0.15 : look.ground.rise));
+  const walled = S.depot.upgrades.walls > 0 || S.depot.job?.branch === "walls";
+  return Math.max(
+    DEPOT_RADIUS,
+    far + (walled ? WALL_GAP + 0.15 : look.ground.rise),
+  );
 }
 
 /** Where the arc's middle points from the picked item (radians, 0 = right). Chosen on open, kept while open. */
@@ -70,7 +79,11 @@ let menuWaiting = false;
 let layoutZ = 1;
 let nudge = { x: 0, y: 0 };
 /** The last arc laid out, relative to the picked item in px: button centres, label widths and sides, the item's reach. */
-let layout: { at: { x: number; y: number }[]; tags: number[]; clearOf: number } | null = null;
+let layout: {
+  at: { x: number; y: number }[];
+  tags: number[];
+  clearOf: number;
+} | null = null;
 
 /** A label's box beside button q (px, relative to the item): on the outside, the side the button lies to. */
 function tagBox(q: { x: number; y: number }, w: number) {
@@ -82,7 +95,12 @@ function tagBox(q: { x: number; y: number }, w: number) {
  * The box the open menu and its item cover, in px relative to the item's centre: the item, every
  * button and every label. The camera centres it, so item and menu sit in the middle of the screen together.
  */
-export function menuSpan(): { x0: number; x1: number; y0: number; y1: number } | null {
+export function menuSpan(): {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+} | null {
   if (!view.pick || !layout) return null;
   const { at, tags, clearOf } = layout;
   const box = { x0: -clearOf, x1: clearOf, y0: -clearOf, y1: clearOf };
@@ -116,10 +134,25 @@ function roadSamples(): { x: number; y: number }[] {
  * How bad an arc at heading h would be: buttons and labels over the road or other towers, or off
  * screen, cost most; then a slight wish for the right, then the left (labels read best beside the item).
  */
-function arcCost(t: Upgradable, p: { x: number; y: number }, z: number, at: { x: number; y: number }[], tags: number[], road: { x: number; y: number }[], h: number): number {
+function arcCost(
+  t: Upgradable,
+  p: { x: number; y: number },
+  z: number,
+  at: { x: number; y: number }[],
+  tags: number[],
+  road: { x: number; y: number }[],
+  h: number,
+): number {
   const pts: { x: number; y: number }[] = [];
   at.forEach((q, i) => {
-    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) pts.push({ x: q.x + dx * BUTTON, y: q.y + dy * BUTTON });
+    for (const [dx, dy] of [
+      [0, 0],
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ])
+      pts.push({ x: q.x + dx * BUTTON, y: q.y + dy * BUTTON });
     if (tags[i]) {
       const b = tagBox(q, tags[i]);
       for (let x = b.x0; x <= b.x1; x += 16) pts.push({ x, y: q.y });
@@ -130,9 +163,17 @@ function arcCost(t: Upgradable, p: { x: number; y: number }, z: number, at: { x:
   let cost = 0;
   // a label running into another button or label is the worst: an arc heading up or down puts labels
   // across their neighbours, so those headings lose unless nothing else fits
-  const boxes = at.map((q) => ({ x0: q.x - BUTTON, x1: q.x + BUTTON, y0: q.y - BUTTON, y1: q.y + BUTTON }));
+  const boxes = at.map((q) => ({
+    x0: q.x - BUTTON,
+    x1: q.x + BUTTON,
+    y0: q.y - BUTTON,
+    y1: q.y + BUTTON,
+  }));
   const labels = at.map((q, i) => (tags[i] ? tagBox(q, tags[i]) : null));
-  const hit = (a: { x0: number; x1: number; y0: number; y1: number }, b: typeof a) => a.x0 < b.x1 + 4 && b.x0 < a.x1 + 4 && a.y0 < b.y1 + 2 && b.y0 < a.y1 + 2;
+  const hit = (
+    a: { x0: number; x1: number; y0: number; y1: number },
+    b: typeof a,
+  ) => a.x0 < b.x1 + 4 && b.x0 < a.x1 + 4 && a.y0 < b.y1 + 2 && b.y0 < a.y1 + 2;
   labels.forEach((l, i) => {
     if (!l) return;
     boxes.forEach((b, j) => j !== i && hit(l, b) && (cost += 20));
@@ -141,10 +182,25 @@ function arcCost(t: Upgradable, p: { x: number; y: number }, z: number, at: { x:
   for (const q of pts) {
     const sx = p.x + q.x;
     const sy = p.y + q.y;
-    if (sx < MARGIN.side || sx > screen.width - MARGIN.side || sy < MARGIN.top || sy > screen.height - MARGIN.bottom) cost += 3;
+    if (
+      sx < MARGIN.side ||
+      sx > screen.width - MARGIN.side ||
+      sy < MARGIN.top ||
+      sy > screen.height - MARGIN.bottom
+    )
+      cost += 3;
     const w = { x: base.x + q.x / z, y: base.y + q.y / z };
-    if (road.some((r) => Math.abs(r.x - w.x) < roadR + 0.25 && Math.abs(r.y - w.y) < roadR + 0.25 && Math.hypot(r.x - w.x, r.y - w.y) < roadR + 0.25)) cost += 1;
-    if (S.towers.some((o) => o !== t && Math.hypot(o.x - w.x, o.y - w.y) < 0.5)) cost += 1;
+    if (
+      road.some(
+        (r) =>
+          Math.abs(r.x - w.x) < roadR + 0.25 &&
+          Math.abs(r.y - w.y) < roadR + 0.25 &&
+          Math.hypot(r.x - w.x, r.y - w.y) < roadR + 0.25,
+      )
+    )
+      cost += 1;
+    if (S.towers.some((o) => o !== t && Math.hypot(o.x - w.x, o.y - w.y) < 0.5))
+      cost += 1;
   }
   return cost + 0.4 * (1 - Math.cos(h)) + 0.3 * Math.abs(Math.sin(h));
 }
@@ -156,7 +212,7 @@ function arcCost(t: Upgradable, p: { x: number; y: number }, z: number, at: { x:
  */
 export function positionPopover(opening = false): void {
   const t = view.pick;
-  const pop = document.getElementById('pop');
+  const pop = document.getElementById("pop");
   if (!t || !pop) return;
   // where the item will be once the camera has centred it: the menu waits there, it doesn't chase the camera
   // once it is out, it is fixed to the ground: the current camera places it and its zoom scales it
@@ -164,21 +220,37 @@ export function positionPopover(opening = false): void {
   if (opening) layoutZ = goal.z;
   const k = goal.z / layoutZ;
   const stand = standAt(t); // a gate stands on its tunnel's curve, off its cell
-  const p = { x: (stand.x - goal.x) * goal.z + screen.width / 2, y: (stand.y - goal.y) * goal.z + screen.height / 2 };
+  const p = {
+    x: (stand.x - goal.x) * goal.z + screen.width / 2,
+    y: (stand.y - goal.y) * goal.z + screen.height / 2,
+  };
   const buttons = menuButtons();
-  const tags = buttons.map((b) => (b.querySelector('.tag') as HTMLElement | null)?.offsetWidth ?? 0);
-  const clearOf = (t.kind === 'depot' ? houseReach() : 0.4) * layoutZ; // the house or tower, in px
+  const tags = buttons.map(
+    (b) => (b.querySelector(".tag") as HTMLElement | null)?.offsetWidth ?? 0,
+  );
+  const clearOf = (t.kind === "depot" ? houseReach() : 0.4) * layoutZ; // the house or tower, in px
   const step = 2 * BUTTON + SPACING; // centre to centre along the arc
   // a wide, gentle arc: it spans at most ~95° (wider apart buttons, the arc still close), and stays well clear of what was picked
-  const R = Math.max(clearOf + GAP * 2 + BUTTON * 2, (step * (buttons.length - 1)) / ((95 * Math.PI) / 180));
+  const R = Math.max(
+    clearOf + GAP * 2 + BUTTON * 2,
+    (step * (buttons.length - 1)) / ((95 * Math.PI) / 180),
+  );
   const da = step / R;
   if (opening) {
     const road = roadSamples();
     let best = Infinity;
     for (let k = 0; k < 24; k++) {
       const h = (k / 24) * 2 * Math.PI;
-      const c = arcCost(t, p, layoutZ, arc(buttons.length, R, da, h), tags, road, h);
-      if (c < best) (best = c), (heading = h);
+      const c = arcCost(
+        t,
+        p,
+        layoutZ,
+        arc(buttons.length, R, da, h),
+        tags,
+        road,
+        h,
+      );
+      if (c < best) ((best = c), (heading = h));
     }
   }
   const at = arc(buttons.length, R, da, heading);
@@ -187,27 +259,37 @@ export function positionPopover(opening = false): void {
     // nudge the whole arc, labels included, onto the screen (only on open; after that it follows the ground)
     const box = menuSpan()!;
     nudge = {
-      x: clamp(p.x, MARGIN.side - box.x0, screen.width - MARGIN.side - box.x1) - p.x,
-      y: clamp(p.y, MARGIN.top - box.y0, screen.height - MARGIN.bottom - box.y1) - p.y,
+      x:
+        clamp(p.x, MARGIN.side - box.x0, screen.width - MARGIN.side - box.x1) -
+        p.x,
+      y:
+        clamp(
+          p.y,
+          MARGIN.top - box.y0,
+          screen.height - MARGIN.bottom - box.y1,
+        ) - p.y,
     };
   }
   const cx = p.x + nudge.x * k;
   const cy = p.y + nudge.y * k;
-  pop.style.left = Math.round(cx) + 'px';
-  pop.style.top = Math.round(cy) + 'px';
+  pop.style.left = Math.round(cx) + "px";
+  pop.style.top = Math.round(cy) + "px";
   pop.style.transform = `scale(${k})`;
   buttons.forEach((b, i) => {
     // left/top, not translate or transform: GSAP owns the transform for the entrance, and it would
     // absorb a CSS translate into its own (the offset then counts twice until it clears)
     b.style.left = `${Math.round(at[i].x) - BUTTON}px`; // rounded: CSS rejects 1e-15
     b.style.top = `${Math.round(at[i].y) - BUTTON}px`;
-    b.classList.toggle('tl', at[i].x < 0); // the label on the outside: left of a button left of the item
+    b.classList.toggle("tl", at[i].x < 0); // the label on the outside: left of a button left of the item
   });
   // the camera has landed: the discs fly out from the item's centre (it can sit off the arc's centre
   // when the arc was nudged onto the screen), one after another
   if (menuWaiting && !opening && !cameraMoving()) {
     menuWaiting = false;
-    motion.menuIn(buttons, at.map((q) => ({ x: -nudge.x - q.x, y: -nudge.y - q.y })));
+    motion.menuIn(
+      buttons,
+      at.map((q) => ({ x: -nudge.x - q.x, y: -nudge.y - q.y })),
+    );
   }
 }
 
@@ -231,11 +313,11 @@ export function sonicPicked(): void {
 /** "sell": the picked tower goes, half its cost comes back. */
 export function removePicked(): void {
   const t = view.pick;
-  if (!t || t.kind === 'depot') return;
+  if (!t || t.kind === "depot") return;
   act.sell(t);
   closePopover();
   // back out to the whole map (as overview() in input/modes, which imports this file)
   view.edit = false;
   fitCamera();
-  emit('changed');
+  emit("changed");
 }

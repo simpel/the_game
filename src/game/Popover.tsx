@@ -1,29 +1,49 @@
 // The tower and house menu: icon buttons on an arc round what was picked, each with its label and price badge.
 // Laid out and placed per frame by ui/popover.ts (it moves with the camera); this renders the buttons. Mounted
 // afresh on every open (popKey), so each open gets its own arc and entrance.
-import { useLayoutEffect, type ReactNode } from 'react';
-import { HEALTH_UP, SONIC_COST } from '../config/tuning';
-import { emit } from '../core/events';
-import { S } from '../core/state';
-import type { TowerBranch, Upgradable } from '../core/types';
-import * as act from '../sim/log';
-import { canSonic } from '../sim/sonic';
-import { TOWERS } from '../towers';
-import { BRANCH_TEXT, DEPOT_BRANCHES, GATE_BRANCHES, TOWER_BRANCHES } from '../towers/branches';
-import { refund } from '../towers/placement';
-import { canHeal, canRepair, gateTorn, healCost, repairCost, upgradeCost, wallTorn } from '../towers/upgrades';
-import { Count } from '../ui/Count';
-import { useGameTick } from '../ui/hooks';
-import { Heart, Radio, X } from 'lucide-react';
-import { BRANCH_ICONS } from '../ui/icons';
-import { closePopover, healPicked, popKey, popoverOpened, removePicked, sonicPicked } from '../ui/popover';
-import { view } from '../ui/view';
+import { useLayoutEffect, type ReactNode } from "react";
+import { HEALTH_UP, SONIC_COST } from "../config/balance";
+import { emit } from "../core/events";
+import { S } from "../core/state";
+import type { TowerBranch, Upgradable } from "../core/types";
+import * as act from "../sim/log";
+import { canSonic } from "../sim/sonic";
+import { TOWERS } from "../towers";
+import {
+  BRANCH_TEXT,
+  DEPOT_BRANCHES,
+  GATE_BRANCHES,
+  TOWER_BRANCHES,
+} from "../towers/branches";
+import { refund } from "../towers/placement";
+import {
+  canHeal,
+  canRepair,
+  gateTorn,
+  healCost,
+  repairCost,
+  upgradeCost,
+  wallTorn,
+} from "../towers/upgrades";
+import { Count } from "../ui/Count";
+import { useGameTick } from "../ui/hooks";
+import { Heart, Radio, X } from "lucide-react";
+import { BRANCH_ICONS } from "../ui/icons";
+import {
+  closePopover,
+  healPicked,
+  popKey,
+  popoverOpened,
+  removePicked,
+  sonicPicked,
+} from "../ui/popover";
+import { view } from "../ui/view";
 
 const HEART = <Heart size={18} fill="currentColor" />;
 
 const branchIcon = (b: keyof typeof BRANCH_ICONS): ReactNode => {
   const [, Icon, filled] = BRANCH_ICONS[b];
-  return <Icon size={18} fill={filled ? 'currentColor' : 'none'} />;
+  return <Icon size={18} fill={filled ? "currentColor" : "none"} />;
 };
 
 interface Price {
@@ -33,12 +53,20 @@ interface Price {
 }
 
 /** A button's parts: icon, price badge (a changing price rolls to its new value), label. */
-function Parts({ icon, price, name }: { icon: ReactNode; price: Price | null; name: string }) {
+function Parts({
+  icon,
+  price,
+  name,
+}: {
+  icon: ReactNode;
+  price: Price | null;
+  name: string;
+}) {
   return (
     <>
       {icon}
       {price && (
-        <em className={'price' + (price.cls ? ' ' + price.cls : '')}>
+        <em className={"price" + (price.cls ? " " + price.cls : "")}>
           <Count value={price.n} prefix={price.prefix} />
         </em>
       )}
@@ -47,7 +75,10 @@ function Parts({ icon, price, name }: { icon: ReactNode; price: Price | null; na
   );
 }
 
-const priceOf = (cost: number): Price => ({ n: cost, cls: S.coins < cost ? 'poor' : '' }); // grey when you can't afford it
+const priceOf = (cost: number): Price => ({
+  n: cost,
+  cls: S.coins < cost ? "poor" : "",
+}); // grey when you can't afford it
 
 export function Popover() {
   useGameTick();
@@ -56,46 +87,84 @@ export function Popover() {
 
 function Menu({ t }: { t: Upgradable }) {
   useLayoutEffect(popoverOpened, []);
-  const branches = t.kind === 'depot' ? DEPOT_BRANCHES : t.type === 'gate' ? GATE_BRANCHES : TOWER_BRANCHES;
+  const branches =
+    t.kind === "depot"
+      ? DEPOT_BRANCHES
+      : t.type === "gate"
+        ? GATE_BRANCHES
+        : TOWER_BRANCHES;
   return (
     <div id="pop">
       <span id="brs">
         {branches.map((b) => {
           const n = (t.upgrades as Record<string, number>)[b];
-          const next = (t.kind === 'tower' && TOWERS[t.type].upgradeText?.[b as TowerBranch]) || BRANCH_TEXT[b].next;
+          const next =
+            (t.kind === "tower" &&
+              TOWERS[t.type].upgradeText?.[b as TowerBranch]) ||
+            BRANCH_TEXT[b].next;
           // a torn-down wall is bought again at its level: the button says Rebuild
-          const rebuild = t.kind === 'depot' && b === 'walls' && wallTorn();
-          const label = rebuild ? 'rebuild the wall' : Array.isArray(next) ? next[n ? 1 : 0] : next;
+          const rebuild = t.kind === "depot" && b === "walls" && wallTorn();
+          const label = rebuild
+            ? "rebuild the wall"
+            : Array.isArray(next)
+              ? next[n ? 1 : 0]
+              : next;
           const cost = upgradeCost(t, b);
           const f = (1 - 0.7 ** n) * 100; // the border fills clockwise with this branch's level, never quite full (no ceiling)
           return (
             <button
               key={b}
               className="pb br"
-              style={{ border: '2.5px solid transparent', background: `linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(var(--ink) 0 ${f}%,var(--edge) ${f}% 100%) border-box` }}
-              aria-label={`${rebuild ? 'Walls' : 'Upgrade ' + BRANCH_ICONS[b][0]}: ${label}, ${cost} coin${cost === 1 ? '' : 's'}`}
+              style={{
+                border: "2.5px solid transparent",
+                background: `linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(var(--ink) 0 ${f}%,var(--edge) ${f}% 100%) border-box`,
+              }}
+              aria-label={`${rebuild ? "Walls" : "Upgrade " + BRANCH_ICONS[b][0]}: ${label}, ${cost} coin${cost === 1 ? "" : "s"}`}
               disabled={S.coins < cost || !!t.job}
               onClick={() => {
                 if (act.upgrade(t, b)) closePopover();
-                emit('changed');
+                emit("changed");
               }}
             >
-              <Parts icon={branchIcon(b)} price={priceOf(cost)} name={rebuild ? 'Rebuild' : BRANCH_TEXT[b].name} />
+              <Parts
+                icon={branchIcon(b)}
+                price={priceOf(cost)}
+                name={rebuild ? "Rebuild" : BRANCH_TEXT[b].name}
+              />
             </button>
           );
         })}
       </span>
       <Heal t={t} />
-      {t.kind === 'depot' && (
+      {t.kind === "depot" && (
         // the house's sonic bomb: one shockwave that wipes every enemy on the map
-        <button id="sonicBtn" className="pb" disabled={!canSonic()} aria-label={`Sonic bomb: wipe every enemy on the map for ${SONIC_COST} coins`} onClick={sonicPicked}>
-          <Parts icon={<Radio size={18} />} price={priceOf(SONIC_COST)} name="Sonic bomb" />
+        <button
+          id="sonicBtn"
+          className="pb"
+          disabled={!canSonic()}
+          aria-label={`Sonic bomb: wipe every enemy on the map for ${SONIC_COST} coins`}
+          onClick={sonicPicked}
+        >
+          <Parts
+            icon={<Radio size={18} />}
+            price={priceOf(SONIC_COST)}
+            name="Sonic bomb"
+          />
         </button>
       )}
-      {t.kind !== 'depot' && (
+      {t.kind !== "depot" && (
         // the coins you get back, bottom left so it doesn't read as a price
-        <button id="pickBtn" className="pb" aria-label={`Sell tower for ${refund(t)} coins`} onClick={removePicked}>
-          <Parts icon={<X size={16} color="#3a3a40" />} price={{ n: refund(t), prefix: '+', cls: 'refund' }} name="Sell" />
+        <button
+          id="pickBtn"
+          className="pb"
+          aria-label={`Sell tower for ${refund(t)} coins`}
+          onClick={removePicked}
+        >
+          <Parts
+            icon={<X size={16} color="#3a3a40" />}
+            price={{ n: refund(t), prefix: "+", cls: "refund" }}
+            name="Sell"
+          />
         </button>
       )}
     </div>
@@ -107,26 +176,47 @@ function Menu({ t }: { t: Upgradable }) {
  * price and nothing to buy (the button stays, greyed, so it's easy to find).
  */
 function Heal({ t }: { t: Upgradable }) {
-  if (t.kind === 'depot')
+  if (t.kind === "depot")
     return (
-      <button id="healBtn" className="pb" disabled={!canHeal()} aria-label={`${HEALTH_UP} more health for ${healCost()} coins`} onClick={healPicked}>
-        <Parts icon={HEART} price={priceOf(healCost())} name={`+${HEALTH_UP} health`} />
+      <button
+        id="healBtn"
+        className="pb"
+        disabled={!canHeal()}
+        aria-label={`${HEALTH_UP} more health for ${healCost()} coins`}
+        onClick={healPicked}
+      >
+        <Parts
+          icon={HEART}
+          price={priceOf(healCost())}
+          name={`+${HEALTH_UP} health`}
+        />
       </button>
     );
   const full = t.hp >= t.maxHp;
   const cost = repairCost(t);
   const rebuilding = !!t.job?.rebuild;
   // a torn-down gate is built up again (like the house wall): the button says Rebuild
-  const label = rebuilding || gateTorn(t) ? 'Rebuild' : t.hp <= 0 ? 'Repair' : 'Heal';
+  const label =
+    rebuilding || gateTorn(t) ? "Rebuild" : t.hp <= 0 ? "Repair" : "Heal";
   return (
     <button
       id="healBtn"
       className="pb"
       disabled={!canRepair(t)}
-      aria-label={rebuilding ? 'Rebuilding' : full ? 'Heal (full health)' : `${label} to full health for ${cost} coin${cost === 1 ? '' : 's'}`}
+      aria-label={
+        rebuilding
+          ? "Rebuilding"
+          : full
+            ? "Heal (full health)"
+            : `${label} to full health for ${cost} coin${cost === 1 ? "" : "s"}`
+      }
       onClick={healPicked}
     >
-      <Parts icon={HEART} price={full || rebuilding ? null : priceOf(cost)} name={label} />
+      <Parts
+        icon={HEART}
+        price={full || rebuilding ? null : priceOf(cost)}
+        name={label}
+      />
     </button>
   );
 }

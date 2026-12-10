@@ -4,11 +4,17 @@
 // one object, kept well inside the region, so two objects (and so a lake and a mountain) never touch.
 // Rules: the road goes round lakes and mountains; diggers tunnel through mountains, not lakes; nothing is built on
 // either. Grass is only a look: road, towers and enemies go over it as on any ground.
-import { OBJECT_CHANCE, REGION, TERRAIN_CLEAR } from '../config/tuning';
-import { S } from '../core/state';
-import type { Octagon, Point, TerrainKind, TerrainObject, TerrainSample } from '../core/types';
-import { key } from '../core/util';
-import { hypot, sin } from '../core/dmath';
+import { OBJECT_CHANCE, REGION, TERRAIN_CLEAR } from "../config/balance";
+import { S } from "../core/state";
+import type {
+  Octagon,
+  Point,
+  TerrainKind,
+  TerrainObject,
+  TerrainSample,
+} from "../core/types";
+import { key } from "../core/util";
+import { hypot, sin } from "../core/dmath";
 
 /** Deterministic per-game random number in [0, 1). */
 function hash(x: number, y: number): number {
@@ -26,15 +32,28 @@ const snapUp = (v: number) => Math.ceil(v * 2 - 1e-9) / 2;
  */
 function innerOf(p: Octagon, r: (n: number) => number): Octagon | null {
   const base = Math.max(0.5, (Math.min(p.x1 - p.x0, p.y1 - p.y0) / 2) * 0.32);
-  const [dl, dt, dr, db] = [0, 1, 2, 3].map((n) => Math.max(0.5, snap(base * (0.5 + r(n)))));
-  const o: Octagon = { x0: p.x0 + dl, y0: p.y0 + dt, x1: p.x1 - dr, y1: p.y1 - db, cut: [0, 0, 0, 0] };
+  const [dl, dt, dr, db] = [0, 1, 2, 3].map((n) =>
+    Math.max(0.5, snap(base * (0.5 + r(n)))),
+  );
+  const o: Octagon = {
+    x0: p.x0 + dl,
+    y0: p.y0 + dt,
+    x1: p.x1 - dr,
+    y1: p.y1 - db,
+    cut: [0, 0, 0, 0],
+  };
   const w = o.x1 - o.x0;
   const h = o.y1 - o.y0;
   if (w < 1 || h < 1) return null;
   const gap = Math.min(dl, dt, dr, db); // the narrowest ring along the straight sides; the cut corners keep at least that
   const max = Math.min(w, h) / 2;
   // the least cut that keeps this corner `gap` inside the parent's cut (measured across the 45° line)
-  const need = [p.cut[0] - dl - dt, p.cut[1] - dr - dt, p.cut[2] - dr - db, p.cut[3] - dl - db].map((c) => c + gap * Math.SQRT2);
+  const need = [
+    p.cut[0] - dl - dt,
+    p.cut[1] - dr - dt,
+    p.cut[2] - dr - db,
+    p.cut[3] - dl - db,
+  ].map((c) => c + gap * Math.SQRT2);
   for (let k = 0; k < 4; k++) {
     const c = Math.max(snapUp(need[k]), snap(max * (0.15 + r(4 + k) * 0.8)));
     if (c > max) return null; // no room for a corner that clear
@@ -60,10 +79,17 @@ export function regionObject(rx: number, ry: number): TerrainObject | null {
     const cx = (rx + 0.5) * REGION + (h(2) * 2 - 1) * room;
     const cy = (ry + 0.5) * REGION + (h(3) * 2 - 1) * room;
     if (hypot(cx, cy) > TERRAIN_CLEAR + hypot(hw, hh)) {
-      const box = { x0: snap(cx - hw), x1: snap(cx + hw), y0: snap(cy - hh), y1: snap(cy + hh) };
+      const box = {
+        x0: snap(cx - hw),
+        x1: snap(cx + hw),
+        y0: snap(cy - hh),
+        y1: snap(cy + hh),
+      };
       const m = Math.min(box.x1 - box.x0, box.y1 - box.y0) / 2;
       // each corner cut from a quarter to almost all of the shorter half-side: from boxy to nearly round
-      const cut = [7, 8, 10, 11].map((n) => snap(m * (0.25 + h(n) * 0.7))) as Octagon['cut'];
+      const cut = [7, 8, 10, 11].map((n) =>
+        snap(m * (0.25 + h(n) * 0.7)),
+      ) as Octagon["cut"];
       const outer: Octagon = { ...box, cut };
       const levels = [outer];
       for (let l = 1; l < 3; l++) {
@@ -71,7 +97,10 @@ export function regionObject(rx: number, ry: number): TerrainObject | null {
         if (!o) break;
         levels.push(o);
       }
-      obj = { kind: h(9) < 0.3 ? 'lake' : h(9) < 0.6 ? 'mtn' : 'grass', levels };
+      obj = {
+        kind: h(9) < 0.3 ? "lake" : h(9) < 0.6 ? "mtn" : "grass",
+        levels,
+      };
     }
   }
   S.terrain.regions.set(k, obj);
@@ -82,7 +111,12 @@ export function regionObject(rx: number, ry: number): TerrainObject | null {
 function inside(o: Octagon, x: number, y: number): boolean {
   if (x < o.x0 || x > o.x1 || y < o.y0 || y > o.y1) return false;
   const [tl, tr, br, bl] = o.cut;
-  return x - o.x0 + (y - o.y0) >= tl && o.x1 - x + (y - o.y0) >= tr && o.x1 - x + (o.y1 - y) >= br && x - o.x0 + (o.y1 - y) >= bl;
+  return (
+    x - o.x0 + (y - o.y0) >= tl &&
+    o.x1 - x + (y - o.y0) >= tr &&
+    o.x1 - x + (o.y1 - y) >= br &&
+    x - o.x0 + (o.y1 - y) >= bl
+  );
 }
 
 /** Sample at half-grid point (gx, gy) = world (gx/2, gy/2): the object's kind, and how many of its levels hold it. */
@@ -118,7 +152,7 @@ export function terrainAt(x: number, y: number): TerrainKind | 0 {
   for (let dx = -1; dx <= 1; dx++)
     for (let dy = -1; dy <= 1; dy++) {
       const v = terrainSample(2 * x + dx, 2 * y + dy);
-      if (v && v.kind !== 'grass' && (v.kind === 'lake' || !t)) t = v.kind;
+      if (v && v.kind !== "grass" && (v.kind === "lake" || !t)) t = v.kind;
     }
   S.terrain.cells.set(k, t);
   return t;
@@ -128,10 +162,14 @@ export function terrainAt(x: number, y: number): TerrainKind | 0 {
 function octagonPoints(o: Octagon): Point[] {
   const [tl, tr, br, bl] = o.cut;
   const pts: Point[] = [
-    { x: o.x0, y: o.y0 + tl }, { x: o.x0 + tl, y: o.y0 },
-    { x: o.x1 - tr, y: o.y0 }, { x: o.x1, y: o.y0 + tr },
-    { x: o.x1, y: o.y1 - br }, { x: o.x1 - br, y: o.y1 },
-    { x: o.x0 + bl, y: o.y1 }, { x: o.x0, y: o.y1 - bl },
+    { x: o.x0, y: o.y0 + tl },
+    { x: o.x0 + tl, y: o.y0 },
+    { x: o.x1 - tr, y: o.y0 },
+    { x: o.x1, y: o.y0 + tr },
+    { x: o.x1, y: o.y1 - br },
+    { x: o.x1 - br, y: o.y1 },
+    { x: o.x0 + bl, y: o.y1 },
+    { x: o.x0, y: o.y1 - bl },
   ];
   return pts.filter((p, i) => {
     const q = pts[(i + 1) % pts.length];

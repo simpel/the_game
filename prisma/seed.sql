@@ -1,6 +1,6 @@
 -- Local seed (`pnpm db:start`, `pnpm db:reset`; prisma/seed.mjs). Never runs in production. A believable two weeks
 -- of play: 24 players, six tuning sets with the tuner's story (too hard at first → more coins, softer enemies →
--- softer house hits), and verified runs on each, so the leaderboard, the stats sheet and /tuning all have something
+-- softer house hits), and verified runs on each, so the leaderboard, the stats sheet and /balance all have something
 -- to show. Runs have no replay logs: they are marked 'ok' directly.
 
 select setseed(0.42); -- the same data on every reset

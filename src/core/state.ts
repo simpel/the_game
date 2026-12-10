@@ -1,15 +1,27 @@
 import type {
-  BuildSpots, Bullet, Depot, Effect, Enemy, EnemyType, Point, Shell, TerrainObject, TerrainSample,
-  TerrainKind, Tower, TowerType, Tunnel,
-} from './types';
-import { FIRST_BREAK, LIVES, START_COINS } from '../config/tuning';
-import { key } from './util';
-import { pickSeed, streams } from './rng';
-import type { Action } from '../sim/log';
-import { DEFAULT_TUNE, type Tune } from './tune';
+  BuildSpots,
+  Bullet,
+  Depot,
+  Effect,
+  Enemy,
+  EnemyType,
+  Point,
+  Shell,
+  TerrainObject,
+  TerrainSample,
+  TerrainKind,
+  Tower,
+  TowerType,
+  Tunnel,
+} from "./types";
+import { FIRST_BREAK, LIVES, START_COINS } from "../config/balance";
+import { key } from "./util";
+import { pickSeed, streams } from "./rng";
+import type { Action } from "../sim/log";
+import { DEFAULT_TUNE, type Tune } from "./tune";
 
 export interface State {
-  phase: 'play' | 'over';
+  phase: "play" | "over";
   time: number;
   /** Like `time`, but keeps running while paused or in a menu: build animations (pop-ins) use it. */
   clock: number;
@@ -56,7 +68,7 @@ export interface State {
 
   /** The current wave's number, or the last one's during a break (0 before the first). */
   wave: number;
-  waveState: 'break' | 'wave';
+  waveState: "break" | "wave";
   /** Seconds of break left before the next wave starts by itself. */
   breakLeft: number;
   /** Most enemies this wave had left at once: the progress ring counts down from it. */
@@ -130,7 +142,7 @@ export interface PlanEntry {
 /** A wave rolled ahead of time: its enemies in spawn order, and what kind of wave it is. */
 export interface WavePlan {
   wave: number;
-  kind: 'normal' | 'rush' | 'breather' | 'boss';
+  kind: "normal" | "rush" | "breather" | "boss";
   theme: EnemyType | null; // a rush is mostly this type
   types: EnemyType[];
 }
@@ -141,7 +153,7 @@ export let S: State;
 /** A fresh game; `seed` replays a known run (the verifier), otherwise one is picked. */
 export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
   S = {
-    phase: 'play',
+    phase: "play",
     time: 0,
     clock: 0,
     paused: false,
@@ -157,11 +169,25 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     towers: [],
     towerAt: new Map(),
     depot: {
-      kind: 'depot', x: 0, y: 0, level: 1, spent: 0, cooldown: 0, born: 0, job: null,
+      kind: "depot",
+      x: 0,
+      y: 0,
+      level: 1,
+      spent: 0,
+      cooldown: 0,
+      born: 0,
+      job: null,
       upgrades: { walls: 0, guard: 0, field: 0 },
-      angle: -Math.PI / 2, kick: 0,
+      angle: -Math.PI / 2,
+      kick: 0,
     },
-    buildSpots: { extra: new Set(), ok: () => false, has: () => false, add() {}, delete() {} },
+    buildSpots: {
+      extra: new Set(),
+      ok: () => false,
+      has: () => false,
+      add() {},
+      delete() {},
+    },
     coins: START_COINS,
     enemies: [],
     bullets: [],
@@ -169,7 +195,7 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     effects: [],
     spawnTimer: 0,
     queue: [],
-    seen: new Set(['grunt']),
+    seen: new Set(["grunt"]),
     lives: LIVES,
     maxLives: LIVES,
     depotHit: 0,
@@ -177,11 +203,11 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     wallMax: 0,
     alarmTimer: 0,
     wave: 0,
-    waveState: 'break',
+    waveState: "break",
     breakLeft: FIRST_BREAK,
     wavePeak: 0,
     tier: 0,
-    next: { wave: 0, kind: 'normal', theme: null, types: [] },
+    next: { wave: 0, kind: "normal", theme: null, types: [] },
     plan: [],
     spawnTier: 0,
     waveHp: 1,

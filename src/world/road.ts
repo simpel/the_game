@@ -1,13 +1,13 @@
 // The road: a self-avoiding walk from the depot (index 0) out to the enemy entry (last index).
 // Every turn is cut at 45° (midpoint of the way in → midpoint of the way out), so staircases read as
 // diagonals. Enemy positions (roadPos) and the drawn outline (roadOutline) share that geometry.
-import { S, roadLength } from '../core/state';
-import type { Point } from '../core/types';
-import { clamp, key, midpoint, NEIGHBOURS_4 } from '../core/util';
-import type { PathPos } from '../geometry/polyline';
-import { ROAD_MIN_RUN, ROAD_STRAIGHT } from '../config/tuning';
-import { terrainAt } from './terrain';
-import { atan2, hypot } from '../core/dmath';
+import { S, roadLength } from "../core/state";
+import type { Point } from "../core/types";
+import { clamp, key, midpoint, NEIGHBOURS_4 } from "../core/util";
+import type { PathPos } from "../geometry/polyline";
+import { ROAD_MIN_RUN, ROAD_STRAIGHT } from "../config/balance";
+import { terrainAt } from "./terrain";
+import { atan2, hypot } from "../core/dmath";
 
 function isTurn(i: number): boolean {
   const r = S.road;
@@ -41,7 +41,11 @@ export function roadPos(d: number): PathPos {
     b = r[i + 1];
     f = d - i;
   }
-  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, angle: atan2(a.y - b.y, a.x - b.x) };
+  return {
+    x: a.x + (b.x - a.x) * f,
+    y: a.y + (b.y - a.y) * f,
+    angle: atan2(a.y - b.y, a.x - b.x),
+  };
 }
 
 /**
@@ -68,10 +72,22 @@ export function roadOutline(D: number): Point[] {
 }
 
 /** Can the road step onto (x, y)? `strict` also keeps it from running alongside itself. */
-function canStep(x: number, y: number, tip: Point, planned: Set<string>, strict: boolean): boolean {
+function canStep(
+  x: number,
+  y: number,
+  tip: Point,
+  planned: Set<string>,
+  strict: boolean,
+): boolean {
   const k = key(x, y);
   if (terrainAt(x, y)) return false;
-  if (planned.has(k) || S.roadSet.has(k) || S.towerAt.has(k) || S.tunnelCells.has(k)) return false; // never crosses itself
+  if (
+    planned.has(k) ||
+    S.roadSet.has(k) ||
+    S.towerAt.has(k) ||
+    S.tunnelCells.has(k)
+  )
+    return false; // never crosses itself
   if (strict)
     for (const [dx, dy] of NEIGHBOURS_4) {
       const nx = x + dx;
@@ -83,7 +99,6 @@ function canStep(x: number, y: number, tip: Point, planned: Set<string>, strict:
   return true;
 }
 
-
 /** How many cells the road's last stretch has run straight. */
 function currentRun(): number {
   const r = S.road;
@@ -91,7 +106,12 @@ function currentRun(): number {
   const dx = r[r.length - 1].x - r[r.length - 2].x;
   const dy = r[r.length - 1].y - r[r.length - 2].y;
   let run = 1;
-  for (let i = r.length - 2; i > 0 && r[i].x - r[i - 1].x === dx && r[i].y - r[i - 1].y === dy; i--) run++;
+  for (
+    let i = r.length - 2;
+    i > 0 && r[i].x - r[i - 1].x === dx && r[i].y - r[i - 1].y === dy;
+    i--
+  )
+    run++;
   return run;
 }
 
@@ -106,13 +126,27 @@ export function growRoad(n: number): boolean {
     const planned = new Set<string>();
     const added: Point[] = [];
     let budget = 4000;
-    const walk = (tip: Point, dir: [number, number], steps: number, run: number): boolean => {
+    const walk = (
+      tip: Point,
+      dir: [number, number],
+      steps: number,
+      run: number,
+    ): boolean => {
       if (steps === n) return !S.roadSet.has(key(tip.x, tip.y));
       if (--budget < 0) return false;
       const here = hypot(tip.x - depot.x, tip.y - depot.y) || 1;
-      const away = (x: number, y: number) => hypot(x - depot.x, y - depot.y) / here;
-      const turns = ([[dir[1], -dir[0]], [-dir[1], dir[0]]] as [number, number][])
-        .map((d) => ({ d, score: S.rng.road() + away(tip.x + d[0], tip.y + d[1]) * 0.6 }))
+      const away = (x: number, y: number) =>
+        hypot(x - depot.x, y - depot.y) / here;
+      const turns = (
+        [
+          [dir[1], -dir[0]],
+          [-dir[1], dir[0]],
+        ] as [number, number][]
+      )
+        .map((d) => ({
+          d,
+          score: S.rng.road() + away(tip.x + d[0], tip.y + d[1]) * 0.6,
+        }))
         .sort((a, b) => b.score - a.score)
         .map((o) => o.d);
       // straight first while the run is short; afterwards it mostly keeps going, so turns stay few
@@ -132,7 +166,9 @@ export function growRoad(n: number): boolean {
     };
     const tip = S.road[S.road.length - 1];
     const prev = S.road[S.road.length - 2];
-    const start = prev ? ([tip.x - prev.x, tip.y - prev.y] as [number, number]) : ([...NEIGHBOURS_4[Math.floor(S.rng.road() * 4)]] as [number, number]);
+    const start = prev
+      ? ([tip.x - prev.x, tip.y - prev.y] as [number, number])
+      : ([...NEIGHBOURS_4[Math.floor(S.rng.road() * 4)]] as [number, number]);
     if (walk(tip, start, 0, currentRun())) {
       for (const c of added) {
         S.road.push(c);

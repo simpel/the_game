@@ -1,23 +1,33 @@
 // Canvas gestures: pan, pinch and wheel zoom, taps, and press-and-drag on a placed tower.
-import { DEPOT_RADIUS, TAP_PX, ZOOM_MAX } from '../config/tuning';
-import { S } from '../core/state';
-import type { Point, Tower, Upgradable } from '../core/types';
-import { clamp, key } from '../core/util';
-import { cam, minZoom, stopCamera, toWorld, zoomAt } from '../render/camera';
-import { canvas } from '../render/canvas';
-import { closePopover } from '../ui/popover';
-import { view } from '../ui/view';
-import { enterEdit, focusItem, overview, syncEdit } from './modes';
-import { standAt } from '../towers/gate';
+import { DEPOT_RADIUS, TAP_PX, ZOOM_MAX } from "../config/balance";
+import { S } from "../core/state";
+import type { Point, Tower, Upgradable } from "../core/types";
+import { clamp, key } from "../core/util";
+import { cam, minZoom, stopCamera, toWorld, zoomAt } from "../render/camera";
+import { canvas } from "../render/canvas";
+import { closePopover } from "../ui/popover";
+import { view } from "../ui/view";
+import { enterEdit, focusItem, overview, syncEdit } from "./modes";
+import { standAt } from "../towers/gate";
 
 type Gesture =
-  | { type: 'pan'; sx: number; sy: number; cx: number; cy: number; moved: boolean }
-  | { type: 'pinch'; d0: number; z0: number; anchor: Point };
+  | {
+      type: "pan";
+      sx: number;
+      sy: number;
+      cx: number;
+      cy: number;
+      moved: boolean;
+    }
+  | { type: "pinch"; d0: number; z0: number; anchor: Point };
 
 const pointers = new Map<number, Point>();
 let gesture: Gesture | null = null;
 
-const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const mid = (a: Point, b: Point): Point => ({
+  x: (a.x + b.x) / 2,
+  y: (a.y + b.y) / 2,
+});
 
 /** Nearest tower within a finger's reach of screen point (sx, sy). */
 function towerNear(sx: number, sy: number): Tower | null {
@@ -43,22 +53,29 @@ function editableNear(w: Point, r: number): boolean {
       const x = Math.round(w.x) + dx;
       const y = Math.round(w.y) + dy;
       const k = key(x, y);
-      if (Math.hypot(x - w.x, y - w.y) <= r && (S.buildSpots.has(k) || S.towerAt.has(k) || S.roadSet.has(k))) return true;
+      if (
+        Math.hypot(x - w.x, y - w.y) <= r &&
+        (S.buildSpots.has(k) || S.towerAt.has(k) || S.roadSet.has(k))
+      )
+        return true;
     }
   return false;
 }
-
 
 /** The house or tower under a tap, if any. */
 function itemAt(sx: number, sy: number): Upgradable | null {
   const w = toWorld(sx, sy);
   const reach = TAP_PX / cam.z;
-  if (Math.hypot(w.x, w.y) <= Math.max(DEPOT_RADIUS, reach) && !S.towerAt.has(key(Math.round(w.x), Math.round(w.y)))) return S.depot;
+  if (
+    Math.hypot(w.x, w.y) <= Math.max(DEPOT_RADIUS, reach) &&
+    !S.towerAt.has(key(Math.round(w.x), Math.round(w.y)))
+  )
+    return S.depot;
   return towerNear(sx, sy);
 }
 
 function tap(sx: number, sy: number): void {
-  if (S.phase !== 'play') return;
+  if (S.phase !== "play") return;
   const w = toWorld(sx, sy);
   const item = itemAt(sx, sy);
   if (view.pick) {
@@ -83,30 +100,47 @@ function tap(sx: number, sy: number): void {
 
 /** Canvas gestures: pan, pinch and wheel zoom, and taps (placed towers don't move). */
 export function bindPointer(): void {
-  canvas.addEventListener('pointerdown', (e) => {
+  canvas.addEventListener("pointerdown", (e) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     stopCamera();
     if (pointers.size === 1) {
       // a placed tower stays put: pressing on one is a tap (its menu) or the start of a pan, like anywhere else
-      gesture = { type: 'pan', sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+      gesture = {
+        type: "pan",
+        sx: e.clientX,
+        sy: e.clientY,
+        cx: cam.x,
+        cy: cam.y,
+        moved: false,
+      };
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const m = mid(a, b);
-      gesture = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: cam.z, anchor: toWorld(m.x, m.y) };
+      gesture = {
+        type: "pinch",
+        d0: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        z0: cam.z,
+        anchor: toWorld(m.x, m.y),
+      };
     }
   });
 
-  canvas.addEventListener('pointermove', (e) => {
+  canvas.addEventListener("pointermove", (e) => {
     if (!pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const g = gesture;
     if (!g) return;
-    if (g.type === 'pinch' && pointers.size >= 2) {
+    if (g.type === "pinch" && pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
       const m = mid(a, b);
-      zoomAt(m.x, m.y, (g.z0 * Math.hypot(a.x - b.x, a.y - b.y)) / g.d0, g.anchor);
-    } else if (g.type === 'pan') {
+      zoomAt(
+        m.x,
+        m.y,
+        (g.z0 * Math.hypot(a.x - b.x, a.y - b.y)) / g.d0,
+        g.anchor,
+      );
+    } else if (g.type === "pan") {
       const dx = e.clientX - g.sx;
       const dy = e.clientY - g.sy;
       if (!g.moved && Math.hypot(dx, dy) > 8) g.moved = true;
@@ -121,25 +155,37 @@ export function bindPointer(): void {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
     const g = gesture;
-    if (g?.type === 'pan' && !g.moved && !cancel && pointers.size === 0) tap(e.clientX, e.clientY);
-    if (g?.type === 'pinch') syncEdit();
+    if (g?.type === "pan" && !g.moved && !cancel && pointers.size === 0)
+      tap(e.clientX, e.clientY);
+    if (g?.type === "pinch") syncEdit();
     if (pointers.size === 1) {
       const p = [...pointers.values()][0];
-      gesture = { type: 'pan', sx: p.x, sy: p.y, cx: cam.x, cy: cam.y, moved: true };
+      gesture = {
+        type: "pan",
+        sx: p.x,
+        sy: p.y,
+        cx: cam.x,
+        cy: cam.y,
+        moved: true,
+      };
     } else if (pointers.size === 0) gesture = null;
   }
 
-  canvas.addEventListener('pointerup', (e) => end(e, false));
-  canvas.addEventListener('pointercancel', (e) => end(e, true));
+  canvas.addEventListener("pointerup", (e) => end(e, false));
+  canvas.addEventListener("pointercancel", (e) => end(e, true));
   canvas.addEventListener(
-    'wheel',
+    "wheel",
     (e) => {
       e.preventDefault();
       stopCamera();
-      zoomAt(e.clientX, e.clientY, clamp(cam.z * Math.exp(-e.deltaY * 0.0015), minZoom(), ZOOM_MAX));
+      zoomAt(
+        e.clientX,
+        e.clientY,
+        clamp(cam.z * Math.exp(-e.deltaY * 0.0015), minZoom(), ZOOM_MAX),
+      );
       syncEdit();
     },
     { passive: false },
   );
-  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  document.addEventListener("gesturestart", (e) => e.preventDefault());
 }

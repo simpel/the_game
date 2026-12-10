@@ -1,21 +1,26 @@
 // One frame, back to front: ground → terrain → build spots → tunnels → road → depot ground → long shadows
 // → ranges → shots and effects → enemies → depot → towers. Shots start under their tower and land under their target.
-import { CORNER_RADIUS_PX } from '../config/tuning';
-import { PALETTE } from '../config/palette';
-import { S } from '../core/state';
-import { view } from '../ui/view';
-import { cam, toWorld } from './camera';
-import { ctx, screen } from './canvas';
-import { depotShadow, drawDepot, drawDepotGround, drawDepotWalls } from './depot';
-import { drawEffects, drawShots } from './effects';
-import { drawEnemy, enemyShadow } from './enemies';
-import { drawBuildSpots, drawRanges } from './overlays';
-import { clipToRoadEnd, drawRoad } from './road';
-import { beginShadows, endShadows } from './shadows';
-import { drawTerrain } from './terrain';
-import { drawTower, towerShadow } from './towers';
-import { drawShock } from './shock';
-import { drawTunnels } from './tunnels';
+import { CORNER_RADIUS_PX } from "../config/balance";
+import { PALETTE } from "../config/palette";
+import { S } from "../core/state";
+import { view } from "../ui/view";
+import { cam, toWorld } from "./camera";
+import { ctx, screen } from "./canvas";
+import {
+  depotShadow,
+  drawDepot,
+  drawDepotGround,
+  drawDepotWalls,
+} from "./depot";
+import { drawEffects, drawShots } from "./effects";
+import { drawEnemy, enemyShadow } from "./enemies";
+import { drawBuildSpots, drawRanges } from "./overlays";
+import { clipToRoadEnd, drawRoad } from "./road";
+import { beginShadows, endShadows } from "./shadows";
+import { drawTerrain } from "./terrain";
+import { drawTower, towerShadow } from "./towers";
+import { drawShock } from "./shock";
+import { drawTunnels } from "./tunnels";
 
 export function draw(): void {
   const { width: W, height: H, dpr } = screen;
@@ -23,11 +28,19 @@ export function draw(): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = PALETTE.ground;
   ctx.fillRect(0, 0, W, H);
-  ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - cam.x * z), dpr * (H / 2 - cam.y * z));
+  ctx.setTransform(
+    dpr * z,
+    0,
+    0,
+    dpr * z,
+    dpr * (W / 2 - cam.x * z),
+    dpr * (H / 2 - cam.y * z),
+  );
 
   const v0 = toWorld(0, 0);
   const v1 = toWorld(W, H);
-  const inView = (x: number, y: number, m = 1) => x > v0.x - m && x < v1.x + m && y > v0.y - m && y < v1.y + m;
+  const inView = (x: number, y: number, m = 1) =>
+    x > v0.x - m && x < v1.x + m && y > v0.y - m && y < v1.y + m;
   const radius = CORNER_RADIUS_PX / z;
 
   drawTerrain(v0, v1, radius);
@@ -66,7 +79,15 @@ export function draw(): void {
   if (drag) {
     ctx.globalAlpha = drag.cell ? 0.85 : 0.4;
     const at = drag.cell ?? drag.world;
-    drawTower({ type: drag.type, x: at.x, y: at.y, level: 1, kick: 0, angle: -Math.PI / 2, born: -9 });
+    drawTower({
+      type: drag.type,
+      x: at.x,
+      y: at.y,
+      level: 1,
+      kick: 0,
+      angle: -Math.PI / 2,
+      born: -9,
+    });
     ctx.globalAlpha = 1;
   }
   drawShock(); // the sonic bomb's wave rolls over everything

@@ -1,12 +1,12 @@
 // A run without any screen: a fresh game and one fixed step. The app and the verifier (src/server) both
 // drive the game through these, so a replay is the same game the player saw.
-import { START_ROAD, STEP } from '../config/tuning';
-import { resetState, roadLength, S } from '../core/state';
-import type { Tune } from '../core/tune';
-import { refreshBuildSpots } from '../world/buildSpots';
-import { growRoad } from '../world/road';
-import { step } from './update';
-import { planWave } from './waves';
+import { START_ROAD, STEP } from "../config/balance";
+import { resetState, roadLength, S } from "../core/state";
+import type { Tune } from "../core/tune";
+import { refreshBuildSpots } from "../world/buildSpots";
+import { growRoad } from "../world/road";
+import { step } from "./update";
+import { planWave } from "./waves";
 
 export function newRun(seed?: number, tune?: Tune): void {
   resetState(seed, tune);

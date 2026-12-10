@@ -1,34 +1,34 @@
 // The game in the browser: new game, game over, the frame loop, and the dev console handle. Loaded after the page
 // has hydrated (game/Stage.tsx); the screens over it are routes, and `ui` (app/bridge) says which one is showing.
-import { STEP } from '../config/tuning';
-import { emit, on } from '../core/events';
-import { roadLength, S } from '../core/state';
-import { record } from '../core/storage';
-import { clamp } from '../core/util';
-import { planDig, threatMap } from '../enemies/digger/tunnels';
-import { baseHp, spawnAtEntry, spawnEnemy } from '../enemies/spawn';
-import { bindDrag } from '../input/drag';
-import { bindKeyboard } from '../input/keyboard';
-import { enterEdit, overview } from '../input/modes';
-import { bindPointer } from '../input/pointer';
-import { bindAudio } from '../audio';
-import { submitRun } from '../online/client';
-import { currentTune } from '../online/tune';
-import { bindHudEvents, closeMenus } from '../ui/hud';
-import { tickClock } from '../ui/timeMenu';
-import { bridge, ui } from './bridge';
-import { tutorialHolds } from '../ui/onboarding';
-import { cam, fitCamera, tickCamera, toScreen } from '../render/camera';
-import { draw } from '../render/draw';
-import { newRun, simStep } from '../sim/run';
-import * as act from '../sim/log';
-import { planWave, startWave } from '../sim/waves';
-import { tickAlways } from '../sim/update';
-import { SIM_VERSION } from '../sim/version';
-import { resetCounts } from '../ui/motion';
-import { closePopover, positionPopover } from '../ui/popover';
-import { view } from '../ui/view';
-import { standAt } from '../towers/gate';
+import { STEP } from "../config/balance";
+import { emit, on } from "../core/events";
+import { roadLength, S } from "../core/state";
+import { record } from "../core/storage";
+import { clamp } from "../core/util";
+import { planDig, threatMap } from "../enemies/digger/tunnels";
+import { baseHp, spawnAtEntry, spawnEnemy } from "../enemies/spawn";
+import { bindDrag } from "../input/drag";
+import { bindKeyboard } from "../input/keyboard";
+import { enterEdit, overview } from "../input/modes";
+import { bindPointer } from "../input/pointer";
+import { bindAudio } from "../audio";
+import { submitRun } from "../online/client";
+import { currentTune } from "../online/tune";
+import { bindHudEvents, closeMenus } from "../ui/hud";
+import { tickClock } from "../ui/timeMenu";
+import { bridge, ui } from "./bridge";
+import { tutorialHolds } from "../ui/onboarding";
+import { cam, fitCamera, tickCamera, toScreen } from "../render/camera";
+import { draw } from "../render/draw";
+import { newRun, simStep } from "../sim/run";
+import * as act from "../sim/log";
+import { planWave, startWave } from "../sim/waves";
+import { tickAlways } from "../sim/update";
+import { SIM_VERSION } from "../sim/version";
+import { resetCounts } from "../ui/motion";
+import { closePopover, positionPopover } from "../ui/popover";
+import { view } from "../ui/view";
+import { standAt } from "../towers/gate";
 
 export function newGame(): void {
   newRun(undefined, currentTune());
@@ -37,28 +37,40 @@ export function newGame(): void {
   closeMenus();
   fitCamera(true);
   resetCounts();
-  emit('changed');
+  emit("changed");
 }
 
 let shown: object | null = null;
 function gameOver(): void {
   if (shown === S) return;
   shown = S;
-  if (S.phase !== 'over') {
+  if (S.phase !== "over") {
     // the dev handle ends a run by hand; the sim sets these itself when the house falls
-    S.phase = 'over';
+    S.phase = "over";
     S.stats.secs = Math.round(S.time);
   }
   closePopover();
   closeMenus();
   record.submit(roadLength());
-  emit('changed'); // the game-over screen (game/Stage) shows itself
+  emit("changed"); // the game-over screen (game/Stage) shows itself
   // dev-assisted runs are not posted
-  if (!S.devUsed) void submitRun(roadLength(), S.wave, S.stats, { seed: S.seed, sim: SIM_VERSION, ticks: S.tick, log: S.log, tune: S.tune.id });
+  if (!S.devUsed)
+    void submitRun(roadLength(), S.wave, S.stats, {
+      seed: S.seed,
+      sim: SIM_VERSION,
+      ticks: S.tick,
+      log: S.log,
+      tune: S.tune.id,
+    });
 }
 
 /** The simulation holds still while the player is choosing, dragging or reading: any screen but the game itself. */
-const frozen = (): boolean => S.paused || ui.path !== '/play' || ui.leave || tutorialHolds() || !!view.drag?.moving;
+const frozen = (): boolean =>
+  S.paused ||
+  ui.path !== "/play" ||
+  ui.leave ||
+  tutorialHolds() ||
+  !!view.drag?.moving;
 
 let last = performance.now();
 function frame(now: number): void {
@@ -80,7 +92,7 @@ function update(dt: number): void {
   tickCamera(dt);
   tickAlways(dt);
   tickClock();
-  if (frozen() && S.phase !== 'over') return void (owed = 0);
+  if (frozen() && S.phase !== "over") return void (owed = 0);
   owed = Math.min(owed + dt, 0.25); // a long stall (tab in the background) doesn't fast-forward the game
   while (owed >= STEP) {
     owed -= STEP;
@@ -93,7 +105,7 @@ let started = false;
 export function start(keys: { play: () => void }): void {
   if (started) return;
   started = true;
-  on('gameOver', gameOver);
+  on("gameOver", gameOver);
   bindHudEvents();
   bindAudio();
   bindPointer();
