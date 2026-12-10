@@ -1,10 +1,9 @@
 // The account sheet: guests sign in by email (one email with a link and a 6-digit code: the link signs you in
 // where you tap it, the code works anywhere); signed-in players see their profile, just their name on the board.
 // Signing out is in the user menu.
-import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
+import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { authClient } from '../auth/client';
-import { Count } from '../ui/Count';
 import { toast } from '../ui/Toast';
 import { useOnline } from '../ui/hooks';
 import { PendingButton } from '../ui/Pending';
@@ -57,12 +56,6 @@ function Profile() {
       </div>
       <h2>{shown}</h2>
       {user?.email && <p className="profileMail">{user.email}</p>}
-      <div className="profileBest">
-        <b>
-          <Count value={profile?.best_road ?? 0} />
-        </b>
-        <span className="lbl">best verified road</span>
-      </div>
       <form
         className="profileName"
         onSubmit={(e) => {
@@ -92,9 +85,6 @@ function Profile() {
         {state.kind === 'error' ? state.text : ''}
       </div>
       <div className="inboxMore">
-        <Link className="pill ghost" to="/stats">
-          Your stats
-        </Link>
         <button className="pill ghost" onClick={() => void signOut()}>
           Sign out
         </button>
