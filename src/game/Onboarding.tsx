@@ -93,7 +93,7 @@ export function Onboarding() {
     return (
       <div className="coach done" role="dialog" aria-label="Ready">
         <b>You’re ready</b>
-        <span>Hold the road as long as you can: your score is how long it grows. A fresh map is waiting.</span>
+        <span>Hold the road as long as you can: your score is how long it grows.</span>
         <button className="pill" onClick={endTutorial}>
           Start
         </button>
