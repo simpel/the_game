@@ -180,11 +180,12 @@ function drawGun(look: HouseLook): void {
     const h = GUN_FLOOR * (newest ? grow : 1);
     const rf = r0 * (1 - GUN_SHRINK * i) * (newest ? 0.7 + 0.3 * grow : 1);
     ctx.fillStyle = GUN_SIDE;
+    ctx.beginPath();
     for (let t = 0; t < h; t += 0.02) {
-      ctx.beginPath();
+      ctx.moveTo(x + rf, y - t);
       ctx.arc(x, y - t, rf, 0, Math.PI * 2);
-      ctx.fill();
     }
+    ctx.fill();
     y -= h;
     ctx.fillStyle = PALETTE.ink;
     ctx.beginPath();
@@ -373,10 +374,9 @@ export function drawDepotWalls(): void {
   ctx.lineWidth = w.width;
   // the side, swept up, then the top
   ctx.strokeStyle = look.side;
-  for (let h = 0; h < rise; h += 0.015) {
-    trace(ring, 0, -h);
-    ctx.stroke();
-  }
+  ctx.beginPath();
+  for (let h = 0; h < rise; h += 0.015) addFloorPath(ctx, ring, RING_CORNER, 0, -h); // one stroke: the side is opaque
+  ctx.stroke();
   ctx.strokeStyle = look.lowRoof;
   trace(ring, 0, -rise);
   ctx.stroke();
@@ -385,10 +385,9 @@ export function drawDepotWalls(): void {
     const up = 0.05 * crenel;
     ctx.setLineDash([0.09, 0.07]);
     ctx.strokeStyle = look.side;
-    for (let h = 0; h < up; h += 0.012) {
-      trace(ring, 0, -rise - h);
-      ctx.stroke();
-    }
+    ctx.beginPath();
+    for (let h = 0; h < up; h += 0.012) addFloorPath(ctx, ring, RING_CORNER, 0, -rise - h);
+    ctx.stroke();
     ctx.strokeStyle = look.roof;
     trace(ring, 0, -rise - up);
     ctx.stroke();

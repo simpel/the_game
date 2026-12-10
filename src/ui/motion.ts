@@ -21,17 +21,16 @@ function fadeIn(els: ArrayLike<Element>, stagger: number) {
   gsap.fromTo(els, { autoAlpha: 0 }, { autoAlpha: alpha, duration: 0.3, ease: 'power1.out', stagger, clearProps: 'opacity,visibility' });
 }
 
-// Full-screen overlays: backdrop fades, content drops in with a stagger.
-export function overlayIn(el) {
+// Full-screen overlays: the content drops in with a stagger; the backdrop fades in too, unless the overlay
+// replaces another screen (`swap`), where it stays solid so the game never shows through between pages.
+export function overlayIn(el, swap = false) {
   gsap.killTweensOf(el);
-  gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.22, ease: 'power1.out' });
+  // a swap still clears a fade cut short (strict mode remounts the same element mid-tween in dev)
+  if (swap) gsap.set(el, { clearProps: 'opacity,visibility' });
+  else gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.22, ease: 'power1.out', clearProps: 'opacity,visibility' });
   const items = el.querySelectorAll('.ov-body > :not(section):not([hidden]), .ov-body > section:not([hidden]) > h2');
   fadeIn(items, 0.045);
   gsap.fromTo(items, { y: -14, scale: 0.97 }, { y: 0, scale: 1, duration: 0.42, ease: 'back.out(1.6)', stagger: 0.045, clearProps: 'transform' });
-}
-export function overlayOut(el, done) {
-  gsap.killTweensOf(el);
-  gsap.to(el, { autoAlpha: 0, duration: 0.16, ease: 'power1.in', onComplete: () => { done(); gsap.set(el, { clearProps: 'opacity,visibility' }); } });
 }
 
 // Menus, one timeline: the discs come out one after another (with their icons and price badges), and

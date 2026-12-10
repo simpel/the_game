@@ -37,18 +37,33 @@ function roadRadii(points: Point[], h: number, radius: number): (i: number) => n
   };
 }
 
-/** The road as drawn so far: an edge and a surface polygon, every corner soft. The far end has a border too. */
-export function drawRoad(radius: number): void {
+/**
+ * The road's two polygons, rebuilt only when what they depend on changes (the road, how far it is drawn out, the
+ * corner radius, which follows the zoom): a long road is hundreds of soft corners.
+ */
+const built = { road: null as unknown, cells: 0, drawn: -1, radius: -1, paths: [] as Path2D[] };
+function roadPaths(radius: number): Path2D[] {
+  if (built.road === S.road && built.cells === S.road.length && built.drawn === S.drawnLength && built.radius === radius) return built.paths;
   const line = dedupe(roadOutline(S.drawnLength));
   const end = line[line.length - 1];
   const out = roadPos(S.drawnLength).angle + Math.PI; // pointing away from the depot
   const capped = [...line.slice(0, -1), { x: end.x + Math.cos(out) * BORDER, y: end.y + Math.sin(out) * BORDER }];
-  for (const [points, width, color] of [[capped, EDGE, PALETTE.roadEdge], [line, SURFACE, PALETTE.road]] as const) {
+  const paths = ([[capped, EDGE], [line, SURFACE]] as const).map(([points, width]) => {
     const path = new Path2D();
     addRoundedPolygon(path, widen(points, width / 2), roadRadii(points, width / 2, radius), false);
-    ctx.fillStyle = color;
-    ctx.fill(path);
-  }
+    return path;
+  });
+  Object.assign(built, { road: S.road, cells: S.road.length, drawn: S.drawnLength, radius, paths });
+  return paths;
+}
+
+/** The road as drawn so far: an edge and a surface polygon, every corner soft. The far end has a border too. */
+export function drawRoad(radius: number): void {
+  const [edge, surface] = roadPaths(radius);
+  ctx.fillStyle = PALETTE.roadEdge;
+  ctx.fill(edge);
+  ctx.fillStyle = PALETTE.road;
+  ctx.fill(surface);
 }
 
 /** Clips drawing to the road side of its far end, so new enemies (and their shadows) come out from under the border. */

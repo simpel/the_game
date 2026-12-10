@@ -1,11 +1,29 @@
 import { S } from '../core/state';
-import type { Enemy } from '../core/types';
+import type { Enemy, EnemyType } from '../core/types';
 import { clamp } from '../core/util';
 import { ENEMIES } from '../enemies';
 import { TOWERS } from '../towers';
 import { ctx } from './canvas';
 import { clipToRoadEnd } from './road';
-import { castShapeShadow } from './shadows';
+import { castPathShadow } from './shadows';
+
+/**
+ * Each type's body outline as a Path2D, recorded once from its `shape` (which only builds a path), so a frame
+ * fills and strokes the cached path instead of rebuilding it for every layer of every enemy.
+ */
+const bodies = new Map<EnemyType, Path2D>();
+function body(type: EnemyType): Path2D {
+  let path = bodies.get(type);
+  if (path) return path;
+  path = new Path2D();
+  const p = path;
+  const recorder = new Proxy({} as CanvasRenderingContext2D, {
+    get: (_, name) => (name === 'beginPath' ? () => {} : (...args: unknown[]) => (p[name as keyof Path2D] as (...a: unknown[]) => void)(...args)),
+  });
+  ENEMIES[type].shape(recorder);
+  bodies.set(type, path);
+  return path;
+}
 
 const easeBack = (k: number) => 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);
 
@@ -16,16 +34,7 @@ export function enemyShadow(e: Enemy): void {
   const atEntry = e.dist > S.road.length - 2;
   const def = ENEMIES[e.type];
   const scale = def.size * (0.82 + 0.18 * clamp(e.hp / e.maxHp, 0, 1));
-  castShapeShadow(
-    (c) => {
-      c.translate(e.x, e.y);
-      c.rotate(e.angle + (def.spin?.(e) ?? 0));
-      c.scale(scale, scale);
-    },
-    def.shape,
-    0.14 * def.size,
-    atEntry ? clipToRoadEnd : undefined,
-  );
+  castPathShadow(e.x, e.y, e.angle + (def.spin?.(e) ?? 0), scale, body(e.type), 0.14 * def.size, atEntry ? clipToRoadEnd : undefined);
 }
 
 /**
@@ -39,6 +48,7 @@ export function drawEnemy(e: Enemy): void {
   const grow = e.age < 0.3 && !(e.dist > S.road.length - 2 && !e.tunnel) ? easeBack(e.age / 0.3) : 1;
   const scale = def.size * grow * (0.82 + 0.18 * health);
   const wobble = e.flash * 0.12;
+  const shape = body(e.type);
 
   ctx.save();
   ctx.translate(e.x, e.y);
@@ -47,8 +57,7 @@ export function drawEnemy(e: Enemy): void {
 
   ctx.globalAlpha = 0.22;
   ctx.fillStyle = def.color;
-  def.shape(ctx);
-  ctx.fill();
+  ctx.fill(shape);
   ctx.globalAlpha = 1;
 
   ctx.save();
@@ -56,29 +65,25 @@ export function drawEnemy(e: Enemy): void {
   ctx.rect(0.3 - 0.6 * health, -0.4, 0.6 * health + 0.01, 0.8);
   ctx.clip();
   ctx.fillStyle = def.color;
-  def.shape(ctx);
-  ctx.fill();
+  ctx.fill(shape);
   ctx.restore();
 
   def.decorate?.(ctx, e);
   if (def.armor) {
     ctx.lineWidth = 0.05;
     ctx.strokeStyle = '#2f3d45';
-    def.shape(ctx);
-    ctx.stroke();
+    ctx.stroke(shape);
   }
   if (e.flash > 0) {
     ctx.globalAlpha = e.flash * 0.75;
     ctx.fillStyle = '#fff';
-    def.shape(ctx);
-    ctx.fill();
+    ctx.fill(shape);
     ctx.globalAlpha = 1;
   }
   if (e.slow > 0) {
     ctx.lineWidth = 0.045;
     ctx.strokeStyle = TOWERS.frost.color;
-    def.shape(ctx);
-    ctx.stroke();
+    ctx.stroke(shape);
   }
   ctx.restore();
   def.drawOver?.(ctx, e);

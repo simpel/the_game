@@ -8,10 +8,12 @@ import { ctx } from './canvas';
 import { drawGate, gatePose, gateShadow } from './gate';
 import { castShadow, circlePoints } from './shadows';
 
-function shapePath(shape: TowerShape, x: number, y: number, r: number): void {
-  ctx.beginPath();
+/** Adds the outline to the path (a new path unless `begin` is off, so sweeps can be unioned into one fill). */
+function shapePath(shape: TowerShape, x: number, y: number, r: number, begin = true): void {
+  if (begin) ctx.beginPath();
   switch (shape) {
     case 'circle':
+      ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, Math.PI * 2);
       break;
     case 'square': {
@@ -35,7 +37,7 @@ function shapePath(shape: TowerShape, x: number, y: number, r: number): void {
     case 'octa':
       for (let i = 0; i < 8; i++) {
         const a = (i + 0.5) * (Math.PI / 4);
-        ctx.lineTo(x + Math.cos(a) * r * 1.05, y + Math.sin(a) * r * 1.05);
+        (i ? ctx.lineTo : ctx.moveTo).call(ctx, x + Math.cos(a) * r * 1.05, y + Math.sin(a) * r * 1.05);
       }
       ctx.closePath();
       break;
@@ -139,10 +141,9 @@ export function drawTower(t: TowerLook): void {
     const h = FLOOR * (newest ? grow : 1);
     const rf = r0 * (1 - FLOOR_SHRINK * f) * (newest ? 0.7 + 0.3 * grow : 1);
     ctx.fillStyle = side;
-    for (let d = 0; d < h; d += 0.02) {
-      shapePath(def.shape, x, y - d, rf); // the side: the floor's outline swept up to its top
-      ctx.fill();
-    }
+    ctx.beginPath();
+    for (let d = 0; d < h; d += 0.02) shapePath(def.shape, x, y - d, rf, false); // the side: the floor's outline swept up to its top
+    ctx.fill();
     y -= h;
     ctx.fillStyle = def.color;
     shapePath(def.shape, x, y, rf);

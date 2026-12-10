@@ -2,7 +2,7 @@
 // Shadows are drawn opaque onto their own layer and laid over the ground in one go, so where two
 // overlap they don't darken twice.
 import type { Point } from '../core/types';
-import { ctx } from './canvas';
+import { ctx, screen } from './canvas';
 import { fillSweep } from './house';
 
 /** Shadow colour and strength over the ground. */
@@ -13,16 +13,23 @@ export const DIR = { x: Math.SQRT1_2, y: Math.SQRT1_2 };
 
 const layer = document.createElement('canvas');
 const sctx = layer.getContext('2d')!;
+/** The layer's resolution against the main canvas: at most 2 device pixels per CSS pixel, a faint shadow needs no more. */
+const MAX_DPR = 2;
 
 /** Clears the shadow layer and gives it the world transform currently on the main canvas. */
 export function beginShadows(): void {
-  if (layer.width !== ctx.canvas.width || layer.height !== ctx.canvas.height) {
-    layer.width = ctx.canvas.width;
-    layer.height = ctx.canvas.height;
+  const k = Math.min(1, MAX_DPR / screen.dpr);
+  const w = Math.round(ctx.canvas.width * k);
+  const h = Math.round(ctx.canvas.height * k);
+  if (layer.width !== w || layer.height !== h) {
+    layer.width = w;
+    layer.height = h; // resizing clears it
+  } else {
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.clearRect(0, 0, w, h);
   }
-  sctx.setTransform(1, 0, 0, 1, 0, 0);
-  sctx.clearRect(0, 0, layer.width, layer.height);
-  sctx.setTransform(ctx.getTransform());
+  const m = ctx.getTransform();
+  sctx.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k);
   sctx.fillStyle = SHADOW_COLOR;
 }
 
@@ -31,7 +38,7 @@ export function endShadows(): void {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = ALPHA;
-  ctx.drawImage(layer, 0, 0);
+  ctx.drawImage(layer, 0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.restore();
 }
 
@@ -47,27 +54,35 @@ export function castShadow(outline: Point[], height: number): void {
 }
 
 /**
- * Shadow of something drawn by a path function (enemy bodies), for short heights: the shape is
- * stamped along the light every few hundredths of a cell. `place` sets up its local transform.
+ * Shadow of a body with outline `path` (local coordinates, turned by `angle` and scaled by `scale` at (x, y)),
+ * for short heights: the outline stamped along the light every few hundredths of a cell, all stamps in one
+ * path and one fill (they share a winding, so the union fills once).
  */
-export function castShapeShadow(
-  place: (c: CanvasRenderingContext2D) => void,
-  shape: (c: CanvasRenderingContext2D) => void,
+const stamp = new DOMMatrix();
+export function castPathShadow(
+  x: number,
+  y: number,
+  angle: number,
+  scale: number,
+  path: Path2D,
   height: number,
   clip?: (c: CanvasRenderingContext2D) => void,
 ): void {
-  sctx.save();
-  clip?.(sctx);
-  const base = sctx.getTransform();
+  const swept = new Path2D();
   const steps = Math.max(2, Math.ceil(height / 0.04));
+  stamp.a = stamp.d = Math.cos(angle) * scale;
+  stamp.b = Math.sin(angle) * scale;
+  stamp.c = -stamp.b;
   for (let i = 0; i <= steps; i++) {
     const d = (height * i) / steps;
-    sctx.setTransform(base);
-    sctx.translate(DIR.x * d, DIR.y * d);
-    place(sctx);
-    shape(sctx);
-    sctx.fill();
+    stamp.e = x + DIR.x * d;
+    stamp.f = y + DIR.y * d;
+    swept.addPath(path, stamp);
   }
+  if (!clip) return void sctx.fill(swept);
+  sctx.save();
+  clip(sctx);
+  sctx.fill(swept);
   sctx.restore();
 }
 
