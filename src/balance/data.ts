@@ -71,8 +71,8 @@ export const fetchQueue = createServerFn({ method: 'GET' }).handler(async (): Pr
     const [c] = await prisma.$queryRaw<{ total: bigint; ok: bigint; pending: bigint }[]>`
       select count(*) total, count(*) filter (where verify = 'ok') ok, count(*) filter (where verify = 'pending') pending from runs`;
     const rows = await prisma.$queryRaw<{ id: bigint; name: string; road: number; wave: number; at: Date }[]>`
-      select r.id, p.display_name name, r.road, r.wave, r.created_at at
-      from runs r join profiles p on p.id = r.user_id
+      select r.id, coalesce(p.display_name, 'Guest') name, r.road, r.wave, r.created_at at
+      from runs r left join profiles p on p.id = r.user_id
       where r.verify = 'pending' order by r.created_at desc limit 50`;
     const total = Number(c.total), ok = Number(c.ok), pending = Number(c.pending);
     return {

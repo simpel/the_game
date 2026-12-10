@@ -1,4 +1,4 @@
-import { DEPOT_CLEAR, GATE_GAP, GATE_POUND, GATE_STOP } from '../../config/tuning';
+import { DEPOT_CLEAR, GATE_GAP, GATE_POUND, GATE_STOP } from '../../config/balance';
 import { emit } from '../../core/events';
 import { S } from '../../core/state';
 import type { Enemy, Point, Tower, Tunnel, Upgradable } from '../../core/types';

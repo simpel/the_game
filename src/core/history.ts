@@ -26,8 +26,10 @@ export interface LocalRun {
   stats?: RunStats;
   /** What the verifier needs to replay it (absent on runs from before it). */
   replay?: Replay;
-  /** The account it has been posted to; absent while it is only on this device. */
+  /** The account it has been posted to; absent while it is on no account. */
   sync?: string;
+  /** On the server without an account (posted by a guest): the next sign-in claims it. */
+  posted?: boolean;
 }
 
 const KEY = 'runHistory';
@@ -84,12 +86,16 @@ export const history = {
     runs.push({ ...run, id: newId() });
     save(runs);
   },
-  markSynced(ids: string[], userId: string): void {
+  /** These are on the server: on the account `userId`, or (none) on no account yet. */
+  markPosted(ids: string[], userId?: string): void {
     const done = new Set(ids);
     const runs = load();
     for (const r of runs)
       if (done.has(r.id)) {
-        r.sync = userId;
+        if (userId) {
+          r.sync = userId;
+          delete r.posted;
+        } else r.posted = true;
         delete r.replay; // the server has it; logs are the bulk of what's stored here
       }
     save(runs);

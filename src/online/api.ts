@@ -82,40 +82,68 @@ export interface PostedRun {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const int = (v: unknown): number | null => (Number.isInteger(v) ? (v as number) : null);
 
+/** Runs posted without an account, per address over the last ten minutes: enough for real play, not for a flood. */
+const guestPosts = new Map<string, { at: number; n: number }>();
+const GUEST_RUNS = 60;
+function guestAllowed(n: number): boolean {
+  const ip = (getRequestHeaders().get('x-forwarded-for') ?? '').split(',')[0].trim() || 'local';
+  const now = Date.now();
+  const seen = guestPosts.get(ip);
+  const cur = seen && now - seen.at < 10 * 60_000 ? seen : { at: now, n: 0 };
+  if (cur.n + n > GUEST_RUNS) return false;
+  cur.n += n;
+  guestPosts.set(ip, cur);
+  if (guestPosts.size > 10_000) guestPosts.clear();
+  return true;
+}
+
 /**
- * Posts runs played on this device to the signed-in account. A run already posted (same client id) is skipped, so
- * a retry after a lost reply is harmless. The verdict is never taken from the client: every run starts 'pending'.
+ * Posts runs played on this device. Every run is stored, signed in or not: a guest's runs have no account yet
+ * (they still count for the tuner), and signing in claims them by their client ids (`claim`, runs the device
+ * already posted as a guest). A run already posted (same client id) is skipped, so a retry after a lost reply is
+ * harmless. The verdict is never taken from the client: every run starts 'pending'.
  */
 export const postRuns = createServerFn({ method: 'POST' })
-  .validator((d: unknown): PostedRun[] => {
+  .validator((d: unknown): { runs: PostedRun[]; claim: string[] } => {
     const list = (d as { runs?: unknown })?.runs;
-    if (!Array.isArray(list) || list.length > 500) throw new Error('Bad runs');
-    return list.filter((r) => r && UUID.test(r.client_id) && int(r.road) != null && int(r.wave) != null) as PostedRun[];
+    const claim = (d as { claim?: unknown })?.claim ?? [];
+    if (!Array.isArray(list) || list.length > 500 || !Array.isArray(claim) || claim.length > 500) throw new Error('Bad runs');
+    return {
+      runs: list.filter((r) => r && UUID.test(r.client_id) && int(r.road) != null && int(r.wave) != null) as PostedRun[],
+      claim: claim.filter((id): id is string => typeof id === 'string' && UUID.test(id)),
+    };
   })
-  .handler(async ({ data: runs }) => {
+  .handler(async ({ data: { runs, claim } }) => {
     const user = await currentUser();
-    if (!user) throw new Error('Not signed in');
-    if (!runs.length) return { posted: 0 };
-    // a set the database doesn't know (another backend's cache, say) replays with the first set
-    const tunes = new Set((await prisma.tune.findMany({ select: { id: true } })).map((t) => t.id));
-    const { count } = await prisma.run.createMany({
-      skipDuplicates: true,
-      data: runs.map((r) => ({
-        userId: user.id,
-        clientId: r.client_id,
-        road: r.road,
-        wave: r.wave,
-        createdAt: new Date(Date.parse(r.created_at) || Date.now()),
-        stats: (r.stats ?? undefined) as Prisma.InputJsonValue | undefined,
-        seed: int(r.seed),
-        sim: typeof r.sim === 'string' ? r.sim.slice(0, 32) : null,
-        ticks: int(r.ticks),
-        log: Array.isArray(r.log) ? (r.log as Prisma.InputJsonValue) : undefined,
-        verify: Array.isArray(r.log) ? 'pending' : 'nolog',
-        tuneId: r.tune_id != null && tunes.has(r.tune_id) ? r.tune_id : null,
-      })),
-    });
-    return { posted: count };
+    if (!user && runs.length && !guestAllowed(runs.length)) throw new Error('Too many runs');
+    let posted = 0;
+    if (runs.length) {
+      // a set the database doesn't know (another backend's cache, say) replays with the first set
+      const tunes = new Set((await prisma.tune.findMany({ select: { id: true } })).map((t) => t.id));
+      ({ count: posted } = await prisma.run.createMany({
+        skipDuplicates: true,
+        data: runs.map((r) => ({
+          userId: user?.id ?? null,
+          clientId: r.client_id,
+          road: r.road,
+          wave: r.wave,
+          createdAt: new Date(Date.parse(r.created_at) || Date.now()),
+          stats: (r.stats ?? undefined) as Prisma.InputJsonValue | undefined,
+          seed: int(r.seed),
+          sim: typeof r.sim === 'string' ? r.sim.slice(0, 32) : null,
+          ticks: int(r.ticks),
+          log: Array.isArray(r.log) ? (r.log as Prisma.InputJsonValue) : undefined,
+          verify: Array.isArray(r.log) ? 'pending' : 'nolog',
+          tuneId: r.tune_id != null && tunes.has(r.tune_id) ? r.tune_id : null,
+        })),
+      }));
+    }
+    // signed in: this device's runs still without an account join it (those posted just now as a guest elsewhere too)
+    if (user) {
+      const ids = [...claim, ...runs.map((r) => r.client_id)];
+      if (ids.length) await prisma.run.updateMany({ where: { clientId: { in: ids }, userId: null }, data: { userId: user.id } });
+    }
+    return { posted };
   });
 
 /** One of the signed-in player's runs, as the Stats view shows it. */

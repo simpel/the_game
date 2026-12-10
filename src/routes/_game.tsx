@@ -1,4 +1,4 @@
-// Everything but /balance: the map (a canvas the game draws on once it has loaded in the browser), the user menu,
+// Everything but /engine: the map (a canvas the game draws on once it has loaded in the browser), the user menu,
 // and the screen for the URL over it. The server renders the screen; the game comes up behind it.
 import {
   ClientOnly,

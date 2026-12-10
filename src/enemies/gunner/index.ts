@@ -1,4 +1,4 @@
-import { GUNNER_HIT } from '../../config/tuning';
+import { GUNNER_HIT } from '../../config/balance';
 import { S } from '../../core/state';
 import type { Tower } from '../../core/types';
 import { disc } from '../shapes';

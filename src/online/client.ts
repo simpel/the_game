@@ -73,12 +73,17 @@ export async function signOut(): Promise<void> {
 }
 
 let flushing: Promise<void> | null = null;
-/** Posts every run not yet on an account to the signed-in one, in one call; kept for next time on failure. */
+/**
+ * Posts every run not yet on the server, in one call: on the signed-in account, or on none for a guest (the
+ * account claims them at sign-in). Kept on the device for next time on failure.
+ */
 function flushRuns(): Promise<void> {
   return (flushing ??= (async () => {
     const { user } = online;
-    const runs = history.pending();
-    if (!user || !runs.length) return; // guests keep their runs until they sign in
+    const waiting = history.pending();
+    const runs = waiting.filter((r) => !r.posted);
+    const claim = user ? waiting.filter((r) => r.posted).map((r) => r.id) : [];
+    if (!runs.length && !claim.length) return;
     try {
       await postRuns({
         data: {
@@ -88,14 +93,16 @@ function flushRuns(): Promise<void> {
             seed: r.replay?.seed ?? null, sim: r.replay?.sim ?? null, ticks: r.replay?.ticks ?? null, log: r.replay?.log ?? null,
             tune_id: r.replay?.tune ?? null,
           })),
+          claim,
         },
       });
-    } catch {
+    } catch (e) {
+      console.warn('[runs] not posted, kept on this device:', e);
       return; // offline or signed out meanwhile: they stay on the device
     }
-    history.markSynced(runs.map((r) => r.id), user.id);
+    history.markPosted([...runs.map((r) => r.id), ...claim], user?.id);
     // the board's best moves once the verifier has replayed them: ask again in a while
-    setTimeout(() => void refreshBest(), 20_000);
+    if (user) setTimeout(() => void refreshBest(), 20_000);
   })().finally(() => (flushing = null)));
 }
 

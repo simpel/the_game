@@ -1,4 +1,4 @@
-import { DIG_ARMOR, DIG_MIN_ROAD, SHORTCUT_EXIT, SHORTCUT_SHARE } from '../../config/tuning';
+import { DIG_ARMOR, DIG_MIN_ROAD, SHORTCUT_EXIT, SHORTCUT_SHARE } from '../../config/balance';
 import { S, roadLength } from '../../core/state';
 import type { EnemyDef } from '../types';
 import { digAt, mayDig, planDig } from './tunnels';

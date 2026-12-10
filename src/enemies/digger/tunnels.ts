@@ -1,7 +1,7 @@
 // Digger tunnels (shortcuts). A tunnel joins road index `entry` to road index `exit` (0 = straight into the
 // depot). Diggers walk to the dig front and extend it; every digger works the one active dig, so more diggers
 // dig faster. Finished tunnels are used by everyone (traffic alternates with the road).
-import { DIG_IDLE, DIG_RATE, ROAD_UNDER, THREAT_COST, TUNNEL_KEEP, TUNNEL_TURN } from '../../config/tuning';
+import { DIG_IDLE, DIG_RATE, ROAD_UNDER, THREAT_COST, TUNNEL_KEEP, TUNNEL_TURN } from '../../config/balance';
 import { emit } from '../../core/events';
 import { S } from '../../core/state';
 import type { Enemy, Point, Tunnel } from '../../core/types';

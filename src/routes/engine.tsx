@@ -1,4 +1,4 @@
-// The public tuning page (/balance): the live tuning sets and how verified runs went under each. No sign-in.
+// The public tuning page (/engine): the live tuning sets and how verified runs went under each. No sign-in.
 import { createFileRoute } from "@tanstack/react-router";
 import css from "../balance/balance.css?url";
 import { MEDIAN_BAND, MIN_RUNS, TOP_BAND } from "../server/tuner";
@@ -33,7 +33,7 @@ const one = (v: number | null): string =>
   v == null ? "–" : (Math.round(v * 10) / 10).toString();
 const NONE: ChartSpec = { labels: [], series: [], empty: "No data yet" };
 
-export const Route = createFileRoute("/balance")({
+export const Route = createFileRoute("/engine")({
   head: () => ({
     meta: [
       { title: "Road tuning" },

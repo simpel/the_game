@@ -32,9 +32,10 @@ model Profile {
 /// only 'ok' runs count toward the board.
 model Run {
   id         BigInt    @id @default(autoincrement())
-  userId     String    @map("user_id")
+  /// null until the player signs in: a guest's run is stored, then claimed by the account (postRuns)
+  userId     String?   @map("user_id")
   /// Made on the device it was played on: posting the same run twice is a no-op.
-  clientId   String?   @map("client_id") @db.Uuid
+  clientId   String?   @unique @map("client_id") @db.Uuid
   road       Int
   wave       Int
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -49,10 +50,9 @@ model Run {
   verifyNote String?   @map("verify_note")
   verifiedAt DateTime? @map("verified_at") @db.Timestamptz
   tuneId     Int?      @map("tune_id")
-  profile    Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile    Profile?  @relation(fields: [userId], references: [id], onDelete: Cascade)
   tune       Tune?     @relation(fields: [tuneId], references: [id])
 
-  @@unique([userId, clientId])
   @@index([userId, createdAt(sort: Desc)])
   @@map("runs")
 }
