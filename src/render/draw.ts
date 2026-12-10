@@ -40,7 +40,7 @@ export function draw(): void {
   // long shadows, over the ground and road, under everything standing
   beginShadows();
   depotShadow();
-  for (const t of S.towers) if (inView(t.x, t.y, 2) && view.drag?.from !== t) towerShadow(t);
+  for (const t of S.towers) if (inView(t.x, t.y, 2)) towerShadow(t);
   for (const e of S.enemies) if (inView(e.x, e.y)) enemyShadow(e);
   endShadows();
 
@@ -62,11 +62,11 @@ export function draw(): void {
   drawShots(); // over the house, so the roof gun's shots show from its barrel
 
   const drag = view.drag?.moving ? view.drag : null;
-  for (const t of S.towers) if (inView(t.x, t.y) && drag?.from !== t) drawTower(t);
+  for (const t of S.towers) if (inView(t.x, t.y)) drawTower(t);
   if (drag) {
     ctx.globalAlpha = drag.cell ? 0.85 : 0.4;
     const at = drag.cell ?? drag.world;
-    drawTower({ type: drag.type, x: at.x, y: at.y, level: drag.from?.level ?? 1, kick: 0, angle: -Math.PI / 2, born: -9 });
+    drawTower({ type: drag.type, x: at.x, y: at.y, level: 1, kick: 0, angle: -Math.PI / 2, born: -9 });
     ctx.globalAlpha = 1;
   }
   drawShock(); // the sonic bomb's wave rolls over everything

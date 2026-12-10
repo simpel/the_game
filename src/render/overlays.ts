@@ -30,7 +30,7 @@ function drawGateSpots(): void {
   ctx.lineCap = 'round';
   for (const t of S.tunnels)
     t.cells.forEach((c, i) => {
-      if (!cellOpen(t, i) || !gateSpot(c.x, c.y, view.drag?.from)) return;
+      if (!cellOpen(t, i) || !gateSpot(c.x, c.y)) return;
       const p = tunnelSpot(t, i);
       const nx = -Math.sin(p.angle) * 0.2;
       const ny = Math.cos(p.angle) * 0.2;
@@ -120,6 +120,6 @@ export function drawRanges(): void {
   const d = view.drag;
   if (d?.moving && d.cell) {
     const at = standAt({ ...d.cell, type: d.type });
-    rangeRing(at.x, at.y, towerStats(d.from ?? { type: d.type }).range, TOWERS[d.type].color);
+    rangeRing(at.x, at.y, towerStats({ type: d.type }).range, TOWERS[d.type].color);
   }
 }

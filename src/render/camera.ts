@@ -48,11 +48,31 @@ export function minZoom(): number {
   return clamp(zoomToShow(b.x1 - b.x0, b.y1 - b.y0, ZOOM_OUT_PAD), 1, ZOOM_MAX);
 }
 
-/** Camera that fits the whole map. */
-export function fitTarget(): Cam {
+/**
+ * How far the camera zooms out by itself (tapping off a tower, a new wave, the road growing): at most this many
+ * cells across the screen's shorter side, so a big map isn't shrunk to specks. Pinch, the wheel and the cog's
+ * Fit map still go all the way out to the whole map.
+ */
+const AUTO_SPAN = 26;
+const autoMinZoom = (): number => Math.min(screen.width, screen.height - HUD_SPACE) / AUTO_SPAN;
+
+/**
+ * Camera for the overview: the whole map if it fits at `autoMinZoom`; otherwise that zoom, centred where the
+ * camera is looking (kept inside the map), so zooming out happens in place. `full`: the whole map, however small.
+ */
+export function fitTarget(full = false): Cam {
   const b = mapBounds();
-  const z = clamp(zoomToShow(b.x1 - b.x0, b.y1 - b.y0, 2.5), minZoom(), FIT_ZOOM_MAX);
-  return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, z };
+  const whole = clamp(zoomToShow(b.x1 - b.x0, b.y1 - b.y0, 2.5), minZoom(), FIT_ZOOM_MAX);
+  const centre = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+  const limit = autoMinZoom();
+  if (full || whole >= limit) return { ...centre, z: whole };
+  // closer in than the whole map: stay over the part of the map the camera is on
+  const at = cameraGoal();
+  const hw = screen.width / 2 / limit;
+  const hh = (screen.height - HUD_SPACE) / 2 / limit;
+  const x = b.x1 - b.x0 > 2 * hw ? clamp(at.x, b.x0 + hw - 2.5, b.x1 - hw + 2.5) : centre.x;
+  const y = b.y1 - b.y0 > 2 * hh ? clamp(at.y, b.y0 + hh - 2.5, b.y1 - hh + 2.5) : centre.y;
+  return { x, y, z: limit };
 }
 
 export function moveCamera(to: Cam, instant = false): void {
@@ -70,7 +90,7 @@ export const cameraMoving = (): boolean => !!anim;
 /** Where the camera is heading (or is, when it isn't moving). */
 export const cameraGoal = (): Cam => anim?.to ?? cam;
 
-export const fitCamera = (instant = false): void => moveCamera(fitTarget(), instant);
+export const fitCamera = (instant = false, full = false): void => moveCamera(fitTarget(full), instant);
 export const stopCamera = (): void => void (anim = null);
 
 /** Zooms by `factor` keeping screen point (sx, sy) fixed. */

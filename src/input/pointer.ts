@@ -7,14 +7,12 @@ import { cam, minZoom, stopCamera, toWorld, zoomAt } from '../render/camera';
 import { canvas } from '../render/canvas';
 import { closePopover } from '../ui/popover';
 import { view } from '../ui/view';
-import { cancelTowerDrag, startTowerDrag } from './drag';
 import { enterEdit, focusItem, overview, syncEdit } from './modes';
 import { standAt } from '../towers/gate';
 
 type Gesture =
   | { type: 'pan'; sx: number; sy: number; cx: number; cy: number; moved: boolean }
-  | { type: 'pinch'; d0: number; z0: number; anchor: Point }
-  | { type: 'tower'; tower: Tower; sx: number; sy: number };
+  | { type: 'pinch'; d0: number; z0: number; anchor: Point };
 
 const pointers = new Map<number, Point>();
 let gesture: Gesture | null = null;
@@ -83,19 +81,16 @@ function tap(sx: number, sy: number): void {
   focusItem(item); // same zoom, item and menu centred
 }
 
-/** Canvas gestures: pan, pinch and wheel zoom, taps, and press-and-drag on a placed tower. */
+/** Canvas gestures: pan, pinch and wheel zoom, and taps (placed towers don't move). */
 export function bindPointer(): void {
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     stopCamera();
     if (pointers.size === 1) {
-      const t = S.phase === 'play' && view.edit ? towerNear(e.clientX, e.clientY) : null;
-      gesture = t
-        ? { type: 'tower', tower: t, sx: e.clientX, sy: e.clientY }
-        : { type: 'pan', sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+      // a placed tower stays put: pressing on one is a tap (its menu) or the start of a pan, like anywhere else
+      gesture = { type: 'pan', sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
     } else if (pointers.size === 2) {
-      cancelTowerDrag();
       const [a, b] = [...pointers.values()];
       const m = mid(a, b);
       gesture = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: cam.z, anchor: toWorld(m.x, m.y) };
@@ -111,11 +106,6 @@ export function bindPointer(): void {
       const [a, b] = [...pointers.values()];
       const m = mid(a, b);
       zoomAt(m.x, m.y, (g.z0 * Math.hypot(a.x - b.x, a.y - b.y)) / g.d0, g.anchor);
-    } else if (g.type === 'tower') {
-      if (!view.drag && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > 8) {
-        closePopover();
-        startTowerDrag(e, g.tower);
-      }
     } else if (g.type === 'pan') {
       const dx = e.clientX - g.sx;
       const dy = e.clientY - g.sy;
@@ -132,11 +122,6 @@ export function bindPointer(): void {
     pointers.delete(e.pointerId);
     const g = gesture;
     if (g?.type === 'pan' && !g.moved && !cancel && pointers.size === 0) tap(e.clientX, e.clientY);
-    if (g?.type === 'tower' && !view.drag && !cancel && pointers.size === 0) {
-      const was = view.pick;
-      closePopover(); // closed first, so the next one opens fresh (its own arc and entrance)
-      if (was !== g.tower) focusItem(g.tower);
-    }
     if (g?.type === 'pinch') syncEdit();
     if (pointers.size === 1) {
       const p = [...pointers.values()][0];

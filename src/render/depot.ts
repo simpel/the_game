@@ -67,11 +67,42 @@ export function drawDepotGround(): void {
     const from = lvl ? fieldRangeAt(lvl) : DEPOT_RADIUS;
     field = from + (fieldRangeAt(lvl + 1) - from) * easeOut(f);
   }
-  if (!field) return;
-  ctx.beginPath();
-  ctx.arc(0, 0, field, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(74,144,184,.1)'; // fill only, no border
-  ctx.fill();
+  if (field) {
+    ctx.beginPath();
+    ctx.arc(0, 0, field, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(74,144,184,.1)'; // fill only, no border
+    ctx.fill();
+  }
+  drawAlarm();
+}
+
+/**
+ * The house's alarm, once it has taken damage: a red pulse on the ground under it, one per beat of the sim's
+ * alarm (enemies/lifecycle.ts tickAlarm), so it comes faster as health drops and stops when the game does.
+ * Each pulse swells out from the house and fades; deeper red as the danger grows. Looks only, on `S.clock`.
+ */
+const pulses: { at: number; danger: number; game: unknown }[] = [];
+on('alarm', (danger) => {
+  pulses.push({ at: S.clock, danger, game: S });
+  if (pulses.length > 6) pulses.shift();
+});
+const PULSE = 1.1; // seconds one pulse takes to swell and fade
+function drawAlarm(): void {
+  const base = DEPOT_RADIUS + 0.2;
+  for (const p of pulses) {
+    const t = (S.clock - p.at) / PULSE;
+    if (p.game !== S || t < 0 || t >= 1) continue;
+    const r = base + t * (0.9 + p.danger * 0.8);
+    const alpha = (0.18 + 0.32 * p.danger) * (1 - t) * (1 - t);
+    const g = ctx.createRadialGradient(0, 0, base * 0.4, 0, 0, r);
+    g.addColorStop(0, `rgba(224,60,40,${alpha})`);
+    g.addColorStop(0.75, `rgba(224,60,40,${alpha * 0.8})`);
+    g.addColorStop(1, 'rgba(224,60,40,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 /** One floor: its walls (the base swept up to the roof), then the roof. Leaves the context translated to the roof. */

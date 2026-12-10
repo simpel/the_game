@@ -4,8 +4,6 @@ import type { Point, Tower, TowerType, Upgradable } from '../core/types';
 export interface Drag {
   pointerId: number;
   type: TowerType;
-  /** Set when moving a placed tower; unset when dragging a new one from the tray. */
-  from?: Tower;
   startX: number;
   startY: number;
   moving: boolean;

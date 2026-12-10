@@ -1,4 +1,4 @@
-// Dragging towers: new ones from the tray, placed ones around the map.
+// Dragging new towers from the tray onto the map. Once placed, a tower stays where it is.
 import { DRAG_LIFT } from '../config/tuning';
 import { emit } from '../core/events';
 import { S } from '../core/state';
@@ -41,8 +41,7 @@ function snapToTunnel(w: { x: number; y: number }): void {
   for (const t of S.tunnels)
     t.cells.forEach((c, i) => {
       if (!cellOpen(t, i)) return;
-      const own = d.from && d.from.x === c.x && d.from.y === c.y; // a moved gate may go back where it was
-      if (!own && !gateSpot(c.x, c.y, d.from)) return;
+      if (!gateSpot(c.x, c.y)) return;
       const p = tunnelSpot(t, i);
       const dist = Math.hypot(p.x - w.x, p.y - w.y);
       if (dist < best) {
@@ -64,24 +63,11 @@ export function startTrayDrag(e: PointerEvent, type: TowerType, button: HTMLElem
   view.drag = { pointerId: e.pointerId, type, startX: e.clientX, startY: e.clientY, moving: false, cell: null, world: { x: 0, y: 0 }, button };
 }
 
-export function startTowerDrag(e: PointerEvent, t: Tower): void {
-  view.drag = { pointerId: e.pointerId, type: t.type, from: t, startX: e.clientX, startY: e.clientY, moving: true, cell: null, world: { x: t.x, y: t.y } };
-  S.buildSpots.add(key(t.x, t.y)); // it may go back where it was
-  follow(e.clientX, e.clientY);
-}
-
-export function cancelTowerDrag(): void {
-  const d = view.drag;
-  if (!d?.from) return;
-  S.buildSpots.delete(key(d.from.x, d.from.y));
-  view.drag = null;
-}
-
 function onMove(e: PointerEvent): void {
   const d = view.drag;
   if (!d || e.pointerId !== d.pointerId) return;
   if (!d.moving && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 8) {
-    if (!d.from && !canAfford(d.type)) {
+    if (!canAfford(d.type)) {
       view.drag = null;
       return notEnough(d);
     }
@@ -94,13 +80,6 @@ function onEnd(e: PointerEvent, cancel: boolean): void {
   const d = view.drag;
   if (!d || e.pointerId !== d.pointerId) return;
   view.drag = null;
-  if (d.from) {
-    S.buildSpots.delete(key(d.from.x, d.from.y));
-    if (!cancel && d.cell && (d.cell.x !== d.from.x || d.cell.y !== d.from.y) && act.move(d.from, d.cell.x, d.cell.y))
-      view.focus = { tower: d.from, until: S.clock + 1.4 };
-    emit('changed');
-    return;
-  }
   if (!d.moving) {
     // a tap on a tray button: a nudge to drag it (or to save up for it)
     if (!canAfford(d.type)) return notEnough(d);

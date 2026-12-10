@@ -20,10 +20,11 @@ export function syncEdit(): void {
   emit('changed');
 }
 
-export function overview(): void {
+/** Back out to the overview; `full` (the cog's Fit map) shows the whole map however big it has grown. */
+export function overview(full = false): void {
   view.edit = false;
   closePopover();
-  fitCamera();
+  fitCamera(false, full);
   emit('changed');
 }
 

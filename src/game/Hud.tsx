@@ -144,7 +144,7 @@ function CogMenu({ anchor }: { anchor: RefObject<HTMLButtonElement | null> }) {
         role="menuitem"
         aria-label="Fit map"
         onClick={() => {
-          overview();
+          overview(true);
           closeMenus();
         }}
       >

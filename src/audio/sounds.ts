@@ -50,22 +50,6 @@ export function kill(type: EnemyType): void {
   tone({ freq: note(Math.floor(Math.random() * 5) + 2), dur: 0.09, gain: 0.06 });
 }
 
-/**
- * One beat of the shield alarm, repeated by the simulation (see tickAlarm) faster as
- * the shield drops. Louder, higher and sharper with danger: a soft blip → an urgent beep.
- */
-export function alarm(danger: number): void {
-  if (!allow('alarm', 0.2)) return;
-  // a double beep (beep-beep), clearly above the battle even early on
-  const freq = 660 + danger * 330;
-  const gain = 0.1 + danger * 0.08;
-  const len = 0.09 - danger * 0.03;
-  for (const at of [0, len * 1.6]) {
-    tone({ freq, dur: len, type: 'triangle', gain, attack: 0.004, at });
-    tone({ freq: freq * 2, dur: len, type: 'sine', gain: gain * 0.35, attack: 0.004, at }); // edge so it cuts through
-  }
-}
-
 export const jammed = (): void => void (allow('jam', 0.15) && tone({ freq: 150, dur: 0.12, type: 'square', gain: 0.025 }));
 
 export function placed(): void {

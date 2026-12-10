@@ -14,8 +14,7 @@ export function bindAudio(): void {
   on('fire', (shooter) => sound.fireSounds[shooter]());
   on('impact', sound.impact);
   on('kill', sound.kill);
-  // a hit on the base makes no sound of its own: the alarm pulse (from tickAlarm) is the signal
-  on('alarm', sound.alarm);
+  // a damaged house makes no sound: its alarm is the red pulse on the ground under it (render/depot.ts)
   on('jammed', sound.jammed);
   on('placed', sound.placed);
   on('removed', sound.removed);

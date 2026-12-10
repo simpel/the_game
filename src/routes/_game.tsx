@@ -5,6 +5,7 @@ import { lazy, Suspense, useLayoutEffect } from 'react';
 import css from '../style.css?url';
 import { bridge, ui } from '../app/bridge';
 import { S } from '../core/state';
+import { Toaster } from '../ui/Toast';
 import { UserMenu } from '../ui/UserMenu';
 
 // the game: canvas, HUD, tray, menus (browser only, in its own chunk)
@@ -39,6 +40,7 @@ function GameLayout() {
       </ClientOnly>
       <UserMenu />
       <Outlet />
+      <Toaster />
     </>
   );
 }
