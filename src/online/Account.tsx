@@ -5,6 +5,7 @@ import { Mail } from 'lucide-react';
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { authClient } from '../auth/client';
+import { store } from '../core/storage';
 import { toast } from '../ui/Toast';
 import { useOnline } from '../ui/hooks';
 import { PendingButton } from '../ui/Pending';
@@ -18,6 +19,7 @@ export function AccountScreen({ want }: { want: 'profile' | 'sign-in' }) {
   const signedIn = !!acct.user;
   // the URL follows the session: /sign-in ⇄ /profile as it comes and goes
   useEffect(() => {
+    if (signedIn) store.removeItem(PENDING); // signed in by the link: no code to wait for
     if ((want === 'profile') !== signedIn) void navigate({ to: signedIn ? '/profile' : '/sign-in', replace: true });
   }, [signedIn, want, navigate]);
   return (
@@ -99,12 +101,50 @@ const ENVELOPE = <Mail size={26} strokeWidth={1.8} />;
 /** Seconds before "Send again" works (the server allows one email a minute per address). */
 const RESEND_AFTER = 60;
 
+/**
+ * The email waiting for its code, kept on the device while the code is good (10 minutes): leaving for the mail app
+ * often reloads the game (an iPhone home-screen app is relaunched from scratch), and the code screen must still be
+ * there when the player comes back.
+ */
+const PENDING = 'signInPending';
+const CODE_LIFE = 10 * 60_000;
+function pendingSignIn(): { email: string; at: number } | null {
+  try {
+    const p = JSON.parse(store.getItem(PENDING) ?? 'null') as { email?: unknown; at?: unknown } | null;
+    if (p && typeof p.email === 'string' && typeof p.at === 'number' && Date.now() - p.at < CODE_LIFE) return { email: p.email, at: p.at };
+  } catch {}
+  store.removeItem(PENDING);
+  return null;
+}
+
+/**
+ * Running as a home-screen app. On an iPhone it keeps its own cookies, apart from Safari's, and a link in an email
+ * always opens Safari: the link signs Safari in, never the app, so the app asks for the code.
+ */
+function useInstalledApp(): boolean {
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => {
+    setInstalled(
+      matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true,
+    );
+  }, []);
+  return installed;
+}
+
 function SignIn() {
   const expired = useSearch({ strict: false, select: (s: Record<string, unknown>) => !!s.expired });
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState(expired ? 'That link has expired or was used already. Send a new one.' : '');
   const [sentAt, setSentAt] = useState(0);
+  // back from the mail app after a reload: the code screen again (after hydration: the server can't know)
+  useEffect(() => {
+    const p = pendingSignIn();
+    if (!p) return;
+    setEmail(p.email);
+    setSentTo(p.email);
+    setSentAt(p.at);
+  }, []);
   const send = async (to = email.trim()): Promise<void> => {
     if (!/^\S+@\S+\.\S+$/.test(to)) return setError('Enter a valid email');
     setError('');
@@ -114,8 +154,10 @@ function SignIn() {
     } catch (err) {
       return setError((err as Error).message);
     }
+    const at = Date.now();
+    store.setItem(PENDING, JSON.stringify({ email: to, at }));
     setSentTo(to);
-    setSentAt(Date.now());
+    setSentAt(at);
   };
   if (sentTo)
     return (
@@ -124,6 +166,7 @@ function SignIn() {
         sentAt={sentAt}
         resend={() => send(sentTo)}
         back={() => {
+          store.removeItem(PENDING);
           setSentTo(null);
           setError('');
         }}
@@ -160,6 +203,7 @@ function CheckInbox({ email, sentAt, resend, back }: { email: string; sentAt: nu
   const [checking, setChecking] = useState(false);
   const [now, setNow] = useState(Date.now());
   const input = useRef<HTMLInputElement>(null);
+  const installed = useInstalledApp();
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
@@ -177,6 +221,7 @@ function CheckInbox({ email, sentAt, resend, back }: { email: string; sentAt: nu
       input.current?.focus();
       return;
     }
+    store.removeItem(PENDING);
     await refreshSession(); // the sheet turns into the profile
   };
   const type = (v: string): void => {
@@ -189,9 +234,15 @@ function CheckInbox({ email, sentAt, resend, back }: { email: string; sentAt: nu
     <div className="inbox">
       <div className="inboxIcon">{ENVELOPE}</div>
       <h2>Check your inbox</h2>
-      <p>
-        We sent a sign-in link and a code to <b>{email}</b>. Tap the link, or type the code here.
-      </p>
+      {installed ? (
+        <p>
+          We sent a code to <b>{email}</b>. Type it here: the link in the email opens your browser, which signs in there, not in this app.
+        </p>
+      ) : (
+        <p>
+          We sent a sign-in link and a code to <b>{email}</b>. Tap the link, or type the code here.
+        </p>
+      )}
       <label className={'codeCells' + (error ? ' bad' : '') + (checking ? ' busy' : '')}>
         <input
           ref={input}
