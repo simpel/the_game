@@ -1,7 +1,6 @@
 // One simulation step. No DOM here: the UI follows through events (core/events.ts).
 import { S, roadLength } from '../core/state';
 import { clearDead, tickAlarm, tickEnemies } from '../enemies/lifecycle';
-import { spawnEnemy } from '../enemies/spawn';
 import { abandonIdleDig } from '../enemies/digger/tunnels';
 import { tickCombat } from './combat';
 import { tickEffects } from './effects';
@@ -29,5 +28,3 @@ export function step(dt: number): void {
   clearDead();
   tickAlarm(dt);
 }
-
-export { spawnEnemy };

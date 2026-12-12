@@ -20,7 +20,7 @@ import { newcomers, pickType, pool, spawnNext } from "../enemies/spawn";
 import { stackBonus, wavesCleared } from "./progression";
 import { openPurse } from "./purse";
 
-export const waveSize = (n: number): number => WAVE_BASE + WAVE_GROWTH * n;
+const waveSize = (n: number): number => WAVE_BASE + WAVE_GROWTH * n;
 
 const isBoss = (n: number): boolean => n > 0 && n % BOSS_EVERY === 0;
 const isRush = (n: number): boolean =>
@@ -64,11 +64,11 @@ export const enemiesLeft = (): number =>
   S.plan.length + S.queue.length + S.enemies.length;
 
 /** "armored — shrug off small hits" → "armored". */
-export const shortName = (t: EnemyType): string =>
+const shortName = (t: EnemyType): string =>
   (ENEMIES[t].name ?? t).split(" —")[0];
 
 /** How each kind of wave is announced. */
-export function waveLabel(p: WavePlan): string {
+function waveLabel(p: WavePlan): string {
   if (p.kind === "boss") return "boss wave";
   if (p.kind === "rush") return `${p.theme ? shortName(p.theme) : "big"} rush`;
   if (p.kind === "breather") return "breather";

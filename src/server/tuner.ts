@@ -12,9 +12,9 @@ export const MEDIAN_BAND = [12, 15] as const;
 /** …and the best tenth gets this far. */
 export const TOP_BAND = [25, 35] as const;
 /** Largest change to a knob in one step (share). */
-export const MAX_STEP = 0.05;
+const MAX_STEP = 0.05;
 
-export interface Seen {
+interface Seen {
   runs: number;
   median: number;
   p90: number;
@@ -29,7 +29,7 @@ export interface Proposal {
 }
 
 /** The `q` quantile of sorted numbers (linear between neighbours, like Postgres percentile_cont). */
-export function quantile(sorted: number[], q: number): number {
+function quantile(sorted: number[], q: number): number {
   if (!sorted.length) return 0;
   const i = (sorted.length - 1) * q;
   const lo = Math.floor(i);

@@ -19,7 +19,7 @@ import { atan2, cos, hypot, sin } from '../../core/dmath';
 /** Half the gate's width across the tunnel, to the centre of a pillar: past the tunnel's walls. */
 export const GATE_SPAN = 0.52;
 /** The gun's lookout post stands this far from the gate's centre, beyond a pillar with a gap between: on its own. */
-export const GUN_OUT = GATE_SPAN + 0.66;
+const GUN_OUT = GATE_SPAN + 0.66;
 
 export const gate: TowerDef = {
   type: 'gate',

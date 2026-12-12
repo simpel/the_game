@@ -194,7 +194,7 @@ export function drawTower(t: TowerLook): void {
 }
 
 /** Upgrade progress, filling clockwise from the top. */
-export function drawProgressRing(x: number, y: number, R: number, f: number, color: string): void {
+function drawProgressRing(x: number, y: number, R: number, f: number, color: string): void {
   ctx.lineCap = 'round';
   ctx.lineWidth = 0.035;
   ctx.strokeStyle = 'rgba(58,50,40,.1)';

@@ -39,7 +39,7 @@ export function tickEnemies(dt: number): void {
 }
 
 /** Share of lives lost: 0 at full lives, 1 at none. */
-export const danger = (): number =>
+const danger = (): number =>
   Math.min(1, Math.max(0, 1 - S.lives / S.maxLives));
 
 /** Once the shield is dented the base pulses an alarm, faster as it drops. */

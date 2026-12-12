@@ -7,7 +7,7 @@ import { online, signOut } from '../online/client';
 import { useGameTick, useOnline } from './hooks';
 import { ChevronDown } from 'lucide-react';
 
-export const displayName = (o: Pick<typeof online, 'user' | 'profile'>): string =>
+const displayName = (o: Pick<typeof online, 'user' | 'profile'>): string =>
   o.profile?.display_name || o.user?.email?.split('@')[0] || 'Player';
 
 export function UserMenu() {

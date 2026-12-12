@@ -33,7 +33,7 @@ function go(step: Step): void {
 const seen = (): boolean => !!store.getItem(KEY) || !!online.profile?.onboarded;
 
 /** Signed in, seen here but not yet on the account (played the tutorial as a guest): the account learns it. */
-export function syncTutorialSeen(): void {
+function syncTutorialSeen(): void {
   if (!online.user || !online.profile || online.profile.onboarded || !store.getItem(KEY)) return;
   online.profile.onboarded = true;
   void markOnboarded().catch(() => (online.profile && (online.profile.onboarded = false)));

@@ -14,7 +14,7 @@ export type EnemyType =
   | 'grunt' | 'fast' | 'swarm' | 'armor' | 'tank' | 'split' | 'mend' | 'mini' | 'boss' | 'gunner' | 'digger';
 
 /** An upgrade in progress: the tower holds fire until `left` reaches 0. */
-export interface UpgradeJob {
+interface UpgradeJob {
   branch: Branch;
   left: number;
   duration: number;

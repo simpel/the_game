@@ -53,7 +53,6 @@ export const UPGRADE_GROWTH = 1.7; // each upgrade a tower already has multiplie
 export const WALL_PER_LEVEL = 3; // wall steps each Walls level adds; a hit takes one step × the enemy's health share
 export const WALL_LEAK = 0.25; // share of a hit the house still takes while the wall stands
 export const WALL_GAP = 0.85; // cells between the house and its wall (room for the wall's shadow); enemies stop at the wall
-export const ALARM_AT = 0.4; // below this share of lives left, the base sounds an alarm that speeds up as lives drop
 
 // towers under fire: gunners take health; a broken tower holds fire until repaired
 export const TOWER_HP = 6;

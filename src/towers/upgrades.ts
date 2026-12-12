@@ -37,7 +37,7 @@ const wallRebuild = (t: Upgradable, b: Branch): boolean =>
   t.kind === "depot" && b === "walls" && wallTorn();
 
 /** No branch has a ceiling: the climbing price (UPGRADE_GROWTH per upgrade) is the only limit. */
-export function canUpgrade(t: Upgradable, b: Branch): boolean {
+function canUpgrade(t: Upgradable, b: Branch): boolean {
   return !t.job && S.coins >= upgradeCost(t, b);
 }
 

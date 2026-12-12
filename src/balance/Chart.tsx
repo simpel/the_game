@@ -3,7 +3,7 @@
 // width, so text stays readable on a phone.
 import { useEffect, useRef, useState } from 'react';
 
-export interface Series {
+interface Series {
   name: string;
   color: string;
   /** One value per label; null leaves a gap. */

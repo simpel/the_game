@@ -120,7 +120,7 @@ function inside(o: Octagon, x: number, y: number): boolean {
 }
 
 /** Sample at half-grid point (gx, gy) = world (gx/2, gy/2): the object's kind, and how many of its levels hold it. */
-export function terrainSample(gx: number, gy: number): TerrainSample {
+function terrainSample(gx: number, gy: number): TerrainSample {
   const k = key(gx, gy);
   const cached = S.terrain.raw.get(k);
   if (cached !== undefined) return cached;
