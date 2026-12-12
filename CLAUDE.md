@@ -24,7 +24,7 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 ## Code map
 
 - `src/routes/` — `__root.tsx` (document, head tags, the session from the cookie), `_game.tsx` (canvas, user menu, the game chunk) with one route per screen (`/`, `/play`, `/leaderboard`, `/about`, `/stats`, `/profile`, `/sign-in`), `tuning.tsx`, `api/auth/$.ts` (Better Auth), `health.ts`.
-- `src/game/` — the in-game React UI (`Stage.tsx`: HUD, tray, tower menu, dev floater, pause and game-over), loaded in the browser only.
+- `src/game/` — the in-game React UI (`Stage.tsx`: HUD, tower and build menus, dev floater, pause and game-over), loaded in the browser only.
 - `src/online/` — server functions (`api.ts`, `session.ts`, `board.ts`) and the browser's account store (`client.ts`).
 - `src/` folders by concern; one folder per tower type (`towers/<type>/`) and per enemy type (`enemies/<type>/`).
 - `src/ui/motion.ts` — GSAP helpers for overlays, cards, popovers.

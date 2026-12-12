@@ -8,7 +8,6 @@ import { endTutorial, nextTutorialStep, tutorial, type Step } from '../ui/onboar
 
 type Where =
   | { kind: 'below'; el: string } // under a HUD button, arrow up
-  | { kind: 'above'; el: string } // over a tray slot, arrow down
   | { kind: 'world'; at: () => { x: number; y: number } | null } // over a point on the map, arrow down
   | { kind: 'top' }; // under the HUD, no arrow (a menu is open below it)
 
@@ -33,7 +32,7 @@ const CARDS: Record<Exclude<Step, 'done'>, Card> = {
     where: { kind: 'below', el: 'coinBtn' },
     next: 'Next',
   },
-  place: { title: 'Drag the Dot onto the map', sub: 'Put it close to the road: it shoots what walks past.', where: { kind: 'above', el: '.slot[data-t="gun"]' } },
+  place: { title: 'Build a Dot', sub: 'Tap a dot close to the road, then pick the Dot: it shoots what walks past.', where: { kind: 'top' } },
   tower: { title: 'Tap your Dot', sub: 'Its menu is where you upgrade it.', where: { kind: 'world', at: lastTower } },
   upgrade: { title: 'Pick an upgrade', sub: 'Reach, power or velocity: tap one of the buttons round it.', where: { kind: 'top' } },
   watchTower: { title: 'Watch it build', sub: 'An upgrade takes a moment. The tower is stronger once it’s done.', where: { kind: 'world', at: lastTower } },

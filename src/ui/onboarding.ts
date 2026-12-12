@@ -17,7 +17,7 @@ const KEY = 'onboarded';
 
 export const tutorial = { step: null as Step | null };
 
-/** Whether the tutorial is on (the tray offers only the Dot, tooltips are off). */
+/** Whether the tutorial is on (the build menu offers only the Dot, and only while it asks for one). */
 export const tutorialActive = (): boolean => tutorial.step !== null;
 
 /** Whether it holds the game still: always, except while an upgrade builds. */

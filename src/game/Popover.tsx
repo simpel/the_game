@@ -1,21 +1,22 @@
-// The tower and house menu: icon buttons on an arc round what was picked, each with its label and price badge.
+// The ring menus: icon buttons on an arc round what was picked, each with its label and price badge. A tower or the
+// house gets its upgrades; an empty build spot gets every tower that can stand there.
 // Laid out and placed per frame by ui/popover.ts (it moves with the camera); this renders the buttons. Mounted
 // afresh on every open (popKey), so each open gets its own arc and entrance.
-import { useLayoutEffect, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { HEALTH_UP, SONIC_COST } from "../config/balance";
 import { emit } from "../core/events";
 import { S } from "../core/state";
-import type { TowerBranch, Upgradable } from "../core/types";
+import type { TowerBranch, TowerType, Upgradable } from "../core/types";
 import * as act from "../sim/log";
 import { canSonic } from "../sim/sonic";
-import { TOWERS } from "../towers";
+import { TOWER_ORDER, TOWERS } from "../towers";
 import {
   BRANCH_TEXT,
   DEPOT_BRANCHES,
   GATE_BRANCHES,
   TOWER_BRANCHES,
 } from "../towers/branches";
-import { refund } from "../towers/placement";
+import { canAfford, refund } from "../towers/placement";
 import {
   canHeal,
   canRepair,
@@ -29,7 +30,10 @@ import { Count } from "../ui/Count";
 import { useGameTick } from "../ui/hooks";
 import { Heart, Radio, X } from "lucide-react";
 import { BRANCH_ICONS } from "../ui/icons";
+import { tutorial, tutorialActive } from "../ui/onboarding";
+import { towerIcon } from "../ui/tray";
 import {
+  buildPicked,
   closePopover,
   healPicked,
   popKey,
@@ -37,7 +41,7 @@ import {
   removePicked,
   sonicPicked,
 } from "../ui/popover";
-import { view } from "../ui/view";
+import { view, type Spot } from "../ui/view";
 
 const HEART = <Heart size={18} fill="currentColor" />;
 
@@ -82,7 +86,47 @@ const priceOf = (cost: number): Price => ({
 
 export function Popover() {
   useGameTick();
-  return view.pick ? <Menu key={popKey} t={view.pick} /> : null;
+  if (view.pick) return <Menu key={popKey} t={view.pick} />;
+  if (view.spot) return <BuildMenu key={popKey} spot={view.spot} />;
+  return null;
+}
+
+/** The build menu on an empty spot: every tower that can stand there (only a gate on a tunnel), with its price. */
+function BuildMenu({ spot }: { spot: Spot }) {
+  useLayoutEffect(popoverOpened, []);
+  const types = TOWER_ORDER.filter((type) => (type === "gate") === spot.gate);
+  return (
+    <div id="pop">
+      {types.map((type) => (
+        <Build key={type} type={type} />
+      ))}
+    </div>
+  );
+}
+
+function Build({ type }: { type: TowerType }) {
+  const def = TOWERS[type];
+  const icon = useRef<HTMLSpanElement>(null);
+  // the tower as it looks on the map, drawn by the map's own code (before the menu lays out and flies in)
+  useLayoutEffect(() => icon.current!.replaceChildren(towerIcon(type)), [type]);
+  // the tutorial offers only the Dot, and only while it asks for one
+  const locked = tutorialActive() && (type !== "gun" || tutorial.step !== "place");
+  return (
+    <button
+      className="pb bt"
+      data-t={type}
+      disabled={!canAfford(type) || locked}
+      aria-label={`Build ${def.name}: ${def.desc} ${def.cost} coin${def.cost === 1 ? "" : "s"}`}
+      title={def.desc}
+      onClick={() => buildPicked(type)}
+    >
+      <Parts
+        icon={<span ref={icon} style={{ display: "contents" }} />}
+        price={priceOf(def.cost)}
+        name={def.name}
+      />
+    </button>
+  );
 }
 
 function Menu({ t }: { t: Upgradable }) {

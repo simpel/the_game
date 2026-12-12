@@ -1,4 +1,5 @@
-// Canvas gestures: pan, pinch and wheel zoom, taps, and press-and-drag on a placed tower.
+// Canvas gestures: pan, pinch and wheel zoom, and taps (a tower or the house opens its menu, an empty build spot
+// its build menu).
 import { DEPOT_RADIUS, TAP_PX, ZOOM_MAX } from "../config/balance";
 import { S } from "../core/state";
 import type { Point, Tower, Upgradable } from "../core/types";
@@ -6,9 +7,10 @@ import { clamp, key } from "../core/util";
 import { cam, minZoom, stopCamera, toWorld, zoomAt } from "../render/camera";
 import { canvas } from "../render/canvas";
 import { closePopover } from "../ui/popover";
-import { view } from "../ui/view";
-import { enterEdit, focusItem, overview, syncEdit } from "./modes";
-import { standAt } from "../towers/gate";
+import { view, type Spot } from "../ui/view";
+import { enterEdit, focusItem, focusSpot, overview, syncEdit } from "./modes";
+import { gateAvailable, gateSpot, standAt } from "../towers/gate";
+import { cellOpen, tunnelSpot } from "../enemies/digger/tunnels";
 
 type Gesture =
   | {
@@ -62,6 +64,38 @@ function editableNear(w: Point, r: number): boolean {
   return false;
 }
 
+/** How close a tap must be to an empty spot to open its build menu, in cells. */
+const SPOT_REACH = 0.6;
+
+/** The empty build spot under a tap, or a free dug tunnel cell (for a gate), whichever is nearer. */
+function spotAt(sx: number, sy: number): Spot | null {
+  const w = toWorld(sx, sy);
+  let best = SPOT_REACH;
+  let hit: Spot | null = null;
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dy = -1; dy <= 1; dy++) {
+      const x = Math.round(w.x) + dx;
+      const y = Math.round(w.y) + dy;
+      const d = Math.hypot(x - w.x, y - w.y);
+      if (d < best && S.buildSpots.has(key(x, y))) {
+        best = d;
+        hit = { x, y, gate: false };
+      }
+    }
+  if (!gateAvailable()) return hit;
+  for (const t of S.tunnels)
+    t.cells.forEach((c, i) => {
+      if (!cellOpen(t, i) || !gateSpot(c.x, c.y)) return;
+      const p = tunnelSpot(t, i);
+      const d = Math.hypot(p.x - w.x, p.y - w.y);
+      if (d < best) {
+        best = d;
+        hit = { x: c.x, y: c.y, gate: true };
+      }
+    });
+  return hit;
+}
+
 /** The house or tower under a tap, if any. */
 function itemAt(sx: number, sy: number): Upgradable | null {
   const w = toWorld(sx, sy);
@@ -78,24 +112,28 @@ function tap(sx: number, sy: number): void {
   if (S.phase !== "play") return;
   const w = toWorld(sx, sy);
   const item = itemAt(sx, sy);
-  if (view.pick) {
-    // a menu is open: another tower or the house switches to it (same zoom, the camera just moves),
-    // a tap on nothing deselects and zooms back out
+  const spot = item ? null : spotAt(sx, sy);
+  if (view.pick || view.spot) {
+    // a menu is open: another tower, the house or an empty spot switches to it (same zoom, the camera just
+    // moves), the same one closes it, a tap on nothing deselects and zooms back out
     const was = view.pick;
+    const wasSpot = view.spot;
     closePopover();
-    if (!item) return overview();
-    if (item !== was) focusItem(item);
-    return;
+    if (item) return void (item !== was && focusItem(item));
+    if (spot) {
+      if (spot.x !== wasSpot?.x || spot.y !== wasSpot.y || spot.gate !== wasSpot.gate) focusSpot(spot);
+      return;
+    }
+    return overview();
   }
-  // overview: a tap on the house or a tower zooms in on it with its menu already open;
-  // a tap near the road or a build spot just zooms in there
+  if (item) return focusItem(item);
+  if (spot) return focusSpot(spot);
+  // overview: a tap near the road just zooms in there; edit: a tap on nothing zooms back out
   if (!view.edit) {
-    if (item) focusItem(item);
-    else if (editableNear(w, Math.max(1, TAP_PX / cam.z))) enterEdit(w);
+    if (editableNear(w, Math.max(1, TAP_PX / cam.z))) enterEdit(w);
     return;
   }
-  if (!item) return overview(); // edit: a tap on nothing zooms back out
-  focusItem(item); // same zoom, item and menu centred
+  overview();
 }
 
 /** Canvas gestures: pan, pinch and wheel zoom, and taps (placed towers don't move). */

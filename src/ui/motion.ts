@@ -42,7 +42,7 @@ let menuTl: gsap.core.Timeline | null = null;
 export function menuIn(buttons: HTMLElement[], from: number | { x: number; y: number }[]) {
   menuTl?.kill();
   const pick = (sel: string) => buttons.map((b) => b.querySelector<HTMLElement>(sel)).filter(Boolean);
-  const icons = pick('svg');
+  const icons = pick('svg, canvas');
   const prices = pick('.price');
   const tags = pick('.tag');
   const alpha = restingAlpha(buttons);
@@ -52,13 +52,15 @@ export function menuIn(buttons: HTMLElement[], from: number | { x: number; y: nu
     ? { x: -from * 14, y: 0, scale: 0.85 }
     : { x: (i: number) => from[i]?.x ?? 0, y: (i: number) => from[i]?.y ?? 0, scale: 0.3 };
   const placed = OUT + STAGGER * (buttons.length - 1); // when the last disc lands
-  const tagFrom = (_: number, el: HTMLElement) => (typeof from === 'number' ? -from * 6 : el.parentElement?.classList.contains('tl') ? 6 : -6);
+  const tagCls = (el: HTMLElement) => el.parentElement?.classList;
+  const tagFrom = (_: number, el: HTMLElement) => (typeof from === 'number' ? -from * 6 : tagCls(el)?.contains('tt') || tagCls(el)?.contains('tu') ? 0 : tagCls(el)?.contains('tl') ? 6 : -6);
+  const tagFromY = (_: number, el: HTMLElement) => (tagCls(el)?.contains('tt') ? 6 : tagCls(el)?.contains('tu') ? -6 : 0);
   menuTl = gsap
     .timeline({ onComplete: () => void (menuTl = null) })
     .fromTo(buttons, { autoAlpha: 0, ...start }, { autoAlpha: alpha, x: 0, y: 0, scale: 1, duration: OUT, ease: 'power3.out', stagger: STAGGER, clearProps: 'opacity,visibility,transform' })
     .fromTo(icons, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.24, ease: 'back.out(2)', stagger: STAGGER, clearProps: 'transform' }, 0.12)
     .fromTo(prices, { scale: 0 }, { scale: 1, duration: 0.22, ease: 'back.out(2.2)', stagger: STAGGER, clearProps: 'transform' }, 0.2)
-    .fromTo(tags, { autoAlpha: 0, x: tagFrom }, { autoAlpha: 1, x: 0, duration: 0.16, ease: 'power2.out', stagger: 0.03, clearProps: 'opacity,visibility,transform' }, placed);
+    .fromTo(tags, { autoAlpha: 0, x: tagFrom, y: tagFromY }, { autoAlpha: 1, x: 0, y: 0, duration: 0.16, ease: 'power2.out', stagger: 0.03, clearProps: 'opacity,visibility,transform' }, placed);
 }
 
 // HUD counts (coins, wave): the number rolls (NumberFlow) while the button stays still,

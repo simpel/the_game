@@ -3,7 +3,6 @@
 import { CORNER_RADIUS_PX } from "../config/balance";
 import { PALETTE } from "../config/palette";
 import { S } from "../core/state";
-import { view } from "../ui/view";
 import { cam, toWorld } from "./camera";
 import { ctx, screen } from "./canvas";
 import {
@@ -45,7 +44,7 @@ export function draw(): void {
 
   drawTerrain(v0, v1, radius);
   drawTunnels();
-  drawBuildSpots(v0, v1); // after the tunnels: a dragged gate's spots sit on them
+  drawBuildSpots(v0, v1); // after the tunnels: the gate spots sit on them
   drawRoad(radius);
   drawDepotGround();
   drawDepotWalls(); // low enough to sit under the shadow layer: the house's shadow falls across it
@@ -74,21 +73,6 @@ export function draw(): void {
   drawDepot();
   drawShots(); // over the house, so the roof gun's shots show from its barrel
 
-  const drag = view.drag?.moving ? view.drag : null;
   for (const t of S.towers) if (inView(t.x, t.y)) drawTower(t);
-  if (drag) {
-    ctx.globalAlpha = drag.cell ? 0.85 : 0.4;
-    const at = drag.cell ?? drag.world;
-    drawTower({
-      type: drag.type,
-      x: at.x,
-      y: at.y,
-      level: 1,
-      kick: 0,
-      angle: -Math.PI / 2,
-      born: -9,
-    });
-    ctx.globalAlpha = 1;
-  }
   drawShock(); // the sonic bomb's wave rolls over everything
 }

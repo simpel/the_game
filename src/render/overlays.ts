@@ -5,14 +5,14 @@ import type { Point, Tower } from '../core/types';
 import { key } from '../core/util';
 import { TOWERS } from '../towers';
 import { depotStats, towerStats } from '../towers/stats';
-import { draggingOnMap, view } from '../ui/view';
+import { view } from '../ui/view';
 import { ctx } from './canvas';
 import { cellOpen, tunnelSpot } from '../enemies/digger/tunnels';
 import { gateSpot, standAt } from '../towers/gate';
 
 export function drawBuildSpots(v0: Point, v1: Point): void {
-  if (!draggingOnMap() && !view.edit) return;
-  if (draggingOnMap() && view.drag!.type === 'gate') return drawGateSpots();
+  if (!view.edit) return;
+  drawGateSpots();
   ctx.fillStyle = PALETTE.buildDot;
   for (let x = Math.floor(v0.x); x <= Math.ceil(v1.x); x++)
     for (let y = Math.floor(v0.y); y <= Math.ceil(v1.y); y++)
@@ -21,9 +21,25 @@ export function drawBuildSpots(v0: Point, v1: Point): void {
         ctx.arc(x, y, 0.07, 0, Math.PI * 2);
         ctx.fill();
       }
+  drawSpotMark();
 }
 
-/** While a gate is dragged: a short bar across every free dug tunnel cell, where it can snap. */
+/** The spot whose build menu is open: a pulsing ring round it. */
+function drawSpotMark(): void {
+  const s = view.spot;
+  if (!s) return;
+  const at = s.gate ? standAt({ x: s.x, y: s.y, type: 'gate' }) : s;
+  const pulse = 0.5 + 0.5 * Math.sin(S.clock * 4);
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.globalAlpha = 0.45 + 0.3 * pulse;
+  ctx.lineWidth = 0.05;
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, 0.26, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+/** A short bar across every free dug tunnel cell: where a gate can go. */
 function drawGateSpots(): void {
   ctx.strokeStyle = 'rgba(111,120,133,0.55)';
   ctx.lineWidth = 0.07;
@@ -77,7 +93,7 @@ function shownRange(t: Tower) {
 }
 
 /**
- * Range of the picked tower, a just-placed tower, or the drag ghost; and of any tower upgrading
+ * Range of the picked tower or a just-placed tower; and of any tower upgrading
  * Reach: while it works, its next range shows as a pulsing outline, then the ring grows into it.
  */
 export function drawRanges(): void {
@@ -116,10 +132,5 @@ export function drawRanges(): void {
     const t = view.focus.tower;
     const at = standAt(t);
     rangeRing(at.x, at.y, towerStats(t).range, TOWERS[t.type].color, Math.min(1, (view.focus.until - S.clock) * 2));
-  }
-  const d = view.drag;
-  if (d?.moving && d.cell) {
-    const at = standAt({ ...d.cell, type: d.type });
-    rangeRing(at.x, at.y, towerStats({ type: d.type }).range, TOWERS[d.type].color);
   }
 }
