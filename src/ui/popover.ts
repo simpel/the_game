@@ -114,9 +114,24 @@ let layout: {
   clearOf: number;
 } | null = null;
 
-/** A label's box beside button q (px, relative to the item): on the outside, the side the button lies to. */
+type Side = "r" | "l" | "t" | "b";
+/** Where button q's label goes: outward from the item. Near the top or bottom of the ring it sits above or below the
+ * button (beside it, it would run into the next button round the ring); elsewhere right or left. */
+function tagSide(q: { x: number; y: number }): Side {
+  if (Math.abs(q.x) < 0.5 * Math.hypot(q.x, q.y)) return q.y < 0 ? "t" : "b";
+  return q.x < 0 ? "l" : "r";
+}
+const TAG_H = 14; // a label's height, px (11px caps)
+const TAG_GAP = 6; // between a button and a label above or below it
+
+/** A label's box beside button q (px, relative to the item), on the side `tagSide` gives. */
 function tagBox(q: { x: number; y: number }, w: number) {
-  const x0 = q.x >= 0 ? q.x + BUTTON + 12 : q.x - BUTTON - 12 - w;
+  const side = tagSide(q);
+  if (side === "t" || side === "b") {
+    const y0 = side === "t" ? q.y - BUTTON - TAG_GAP - TAG_H : q.y + BUTTON + TAG_GAP;
+    return { x0: q.x - w / 2, x1: q.x + w / 2, y0, y1: y0 + TAG_H };
+  }
+  const x0 = side === "r" ? q.x + BUTTON + 12 : q.x - BUTTON - 12 - w;
   return { x0, x1: x0 + w, y0: q.y - 10, y1: q.y + 10 };
 }
 
@@ -137,8 +152,8 @@ export function menuSpan(): {
     const t = tags[i] ? tagBox(q, tags[i]) : null;
     box.x0 = Math.min(box.x0, q.x - BUTTON, t?.x0 ?? Infinity);
     box.x1 = Math.max(box.x1, q.x + BUTTON, t?.x1 ?? -Infinity);
-    box.y0 = Math.min(box.y0, q.y - BUTTON);
-    box.y1 = Math.max(box.y1, q.y + BUTTON);
+    box.y0 = Math.min(box.y0, q.y - BUTTON, t?.y0 ?? Infinity);
+    box.y1 = Math.max(box.y1, q.y + BUTTON, t?.y1 ?? -Infinity);
   });
   return box;
 }
@@ -185,7 +200,7 @@ function arcCost(
       pts.push({ x: q.x + dx * BUTTON, y: q.y + dy * BUTTON });
     if (tags[i]) {
       const b = tagBox(q, tags[i]);
-      for (let x = b.x0; x <= b.x1; x += 16) pts.push({ x, y: q.y });
+      for (let x = b.x0; x <= b.x1; x += 16) pts.push({ x, y: (b.y0 + b.y1) / 2 });
     }
   });
   const roadR = ROAD_WIDTH / 2 + 0.1;
@@ -290,7 +305,10 @@ export function positionPopover(opening = false): void {
     // absorb a CSS translate into its own (the offset then counts twice until it clears)
     b.style.left = `${Math.round(at[i].x) - BUTTON}px`; // rounded: CSS rejects 1e-15
     b.style.top = `${Math.round(at[i].y) - BUTTON}px`;
-    b.classList.toggle("tl", at[i].x < -1); // the label on the outside: left of a button left of the item
+    const side = tagSide(at[i]); // the label on the outside: .tl left, .tt above, .tu under, else right
+    b.classList.toggle("tl", side === "l");
+    b.classList.toggle("tt", side === "t");
+    b.classList.toggle("tu", side === "b");
   });
   // the camera has landed: the discs fly out from the item's centre, one after another
   if (menuWaiting && !opening && !cameraMoving()) {

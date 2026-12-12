@@ -158,6 +158,10 @@ button{font:inherit;color:inherit;cursor:pointer}
   font-size:11px;font-weight:600;color:#7d746a;letter-spacing:.12em;text-transform:uppercase;
   text-shadow:0 0 2px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg),0 0 12px var(--bg)}
 #pop .pb.tl .tag{left:auto;right:calc(100% + 12px)}
+/* near the top or bottom of the ring: centred above or below the button (translate, not transform: GSAP owns that) */
+#pop .pb.tt .tag,#pop .pb.tu .tag{left:50%;translate:-50% 0;height:14px}
+#pop .pb.tt .tag{top:auto;bottom:calc(100% + 6px)}
+#pop .pb.tu .tag{top:calc(100% + 6px)}
 
 /* time menu: a column of round buttons dropping from the time button */
 .dropMenu{position:fixed;display:flex;flex-direction:column;gap:8px;z-index:5}
