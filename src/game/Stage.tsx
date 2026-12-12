@@ -1,5 +1,5 @@
 // The game in the browser, loaded after the page has hydrated: starts the game on the canvas the server rendered,
-// and draws everything over it that isn't a route's screen: HUD, tray, the tower menu, banners, the dev floater,
+// and draws everything over it that isn't a route's screen: HUD, the tower and build menus, banners, the dev floater,
 // and the game's own dialogs (pause, game over).
 import { useNavigate, useLocation } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -15,17 +15,8 @@ import { view } from '../ui/view';
 import { DevMenu } from './DevMenu';
 import { Hud } from './Hud';
 import { Popover } from './Popover';
-import { Tray } from './Tray';
 import { Onboarding } from './Onboarding';
 import { maybeStartTutorial, tutorialActive } from '../ui/onboarding';
-
-// one key per run: the tray starts fresh with every new map
-const runs = new WeakMap<object, number>();
-let nextRun = 0;
-const runKey = (): number => {
-  if (!runs.has(S)) runs.set(S, ++nextRun);
-  return runs.get(S)!;
-};
 
 export default function Stage() {
   const navigate = useNavigate();
@@ -52,7 +43,6 @@ export default function Stage() {
       </div>
       <Hint />
       <DevMenu />
-      <Tray key={runKey()} />
       {path === '/play' && <Onboarding />}
       {path === '/play' && ui.leave && <Leave />}
       {path === '/play' && S.phase === 'over' && <Over />}
@@ -60,11 +50,11 @@ export default function Stage() {
   );
 }
 
-/** The line over the tray: what to do now, or a moment's nudge ("drag it onto the map"). */
+/** The line at the bottom: what to do now, or a moment's nudge. */
 function Hint() {
   const last = useRef('');
   // the tutorial says it itself
-  const text = tutorialActive() ? '' : view.flash ?? (S.paused ? 'paused · build freely' : !S.towers.length && S.phase === 'play' ? 'drag a tower onto the map' : '');
+  const text = tutorialActive() ? '' : view.flash ?? (S.paused ? 'paused · build freely' : !S.towers.length && S.phase === 'play' ? 'tap a dot near the road to build' : '');
   if (text) last.current = text; // kept while it fades out
   return (
     <div id="hint" className="lbl" style={{ opacity: text ? 1 : 0 }}>

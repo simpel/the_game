@@ -1,5 +1,5 @@
-// The tower and house menu's layout and actions: where the arc goes, the camera's box for it, and what its buttons
-// do. The buttons themselves are React (game/Popover.tsx).
+// The ring menus' layout and actions: the tower and house menu, and the build menu on an empty spot. Where the
+// ring goes, the camera's box for it, and what its buttons do. The buttons themselves are React (game/Popover.tsx).
 import {
   DEPOT_RADIUS,
   ROAD_WIDTH,
@@ -9,8 +9,7 @@ import {
 import { emit } from "../core/events";
 import { roadLength, S } from "../core/state";
 import { roadPos } from "../world/road";
-import type { Upgradable } from "../core/types";
-import { clamp } from "../core/util";
+import type { Point, TowerType, Upgradable } from "../core/types";
 import { cam, cameraGoal, cameraMoving, fitCamera } from "../render/camera";
 import { house } from "../render/house";
 import { screen } from "../render/canvas";
@@ -18,7 +17,7 @@ import * as act from "../sim/log";
 import * as motion from "./motion";
 import gsap from "gsap";
 import { flushSync } from "react-dom";
-import { view } from "./view";
+import { view, type Spot } from "./view";
 import { standAt } from "../towers/gate";
 
 /** Bumped on every open, so the menu (game/Popover.tsx) mounts afresh: its own arc and entrance. */
@@ -26,15 +25,44 @@ export let popKey = 0;
 
 export function openPopover(t: Upgradable): void {
   view.pick = t;
+  view.spot = null;
   view.focus = null;
   popKey++;
   // rendered now, not on React's schedule: the camera (input/modes focusItem) centres the menu's laid-out span next
   flushSync(() => emit("changed"));
 }
 
-export function closePopover(): void {
-  if (!view.pick) return;
+/** The build menu on an empty spot: every tower that can stand there. */
+export function openBuild(spot: Spot): void {
   view.pick = null;
+  view.spot = spot;
+  view.focus = null;
+  popKey++;
+  flushSync(() => emit("changed"));
+}
+
+export function closePopover(): void {
+  if (!view.pick && !view.spot) return;
+  view.pick = null;
+  view.spot = null;
+  emit("changed");
+}
+
+/** Where the open menu's item stands (a gate on its tunnel's curve, off its cell), or null with no menu open. */
+export function menuAnchor(): Point | null {
+  if (view.pick) return standAt(view.pick);
+  const s = view.spot;
+  if (!s) return null;
+  return s.gate ? standAt({ x: s.x, y: s.y, type: "gate" }) : { x: s.x, y: s.y };
+}
+
+/** Builds the picked kind on the open build spot; the new tower shows its range for a moment. */
+export function buildPicked(type: TowerType): void {
+  const s = view.spot;
+  if (!s) return;
+  const t = act.place(s.x, s.y, type);
+  closePopover();
+  if (t) view.focus = { tower: t, until: S.clock + 1.4 };
   emit("changed");
 }
 
@@ -50,10 +78,11 @@ const tag = (name: string): string => `<span class="tag">${name}</span>`;
 
 /** Half a menu button's width, in px (see #pop .pb in style.css). */
 const BUTTON = 28;
-const GAP = 10; // between the menu and what was picked
-const SPACING = 22; // between neighbouring buttons on the arc
-export const MENU_MARGIN = { side: 12, top: 72, bottom: 96 };
-const MARGIN = MENU_MARGIN; // screen edges, the HUD on top, the tray below
+/** Button centres sit this far out from the edge of what was picked, in px: the same for every menu. */
+const RING = 2 * BUTTON + 20;
+const SPACING = 22; // between neighbouring buttons on the ring
+export const MENU_MARGIN = { side: 12, top: 72, bottom: 24 };
+const MARGIN = MENU_MARGIN; // screen edges, the HUD on top
 
 /** The menu's buttons, in arc order (game/Popover.tsx renders them in this order). */
 const menuButtons = (): HTMLElement[] =>
@@ -71,13 +100,13 @@ function houseReach(): number {
   );
 }
 
-/** Where the arc's middle points from the picked item (radians, 0 = right). Chosen on open, kept while open. */
+/** Where the arc's middle points from the picked item (radians, 0 = right). The only thing chosen per open (the
+ * ring's radius and the buttons' spacing are fixed); kept while open. */
 let heading = 0;
 /** The menu is laid out but waits, hidden, for the camera to arrive before it comes out. */
 let menuWaiting = false;
-/** Zoom the arc was laid out at, and how far the arc's centre sits from the item (px at that zoom). Later zooms scale the whole menu, so it lies on the ground. */
+/** Zoom the arc was laid out at. Later zooms scale the whole menu, so it lies on the ground. */
 let layoutZ = 1;
-let nudge = { x: 0, y: 0 };
 /** The last arc laid out, relative to the picked item in px: button centres, label widths and sides, the item's reach. */
 let layout: {
   at: { x: number; y: number }[];
@@ -101,7 +130,7 @@ export function menuSpan(): {
   y0: number;
   y1: number;
 } | null {
-  if (!view.pick || !layout) return null;
+  if ((!view.pick && !view.spot) || !layout) return null;
   const { at, tags, clearOf } = layout;
   const box = { x0: -clearOf, x1: clearOf, y0: -clearOf, y1: clearOf };
   at.forEach((q, i) => {
@@ -135,7 +164,8 @@ function roadSamples(): { x: number; y: number }[] {
  * screen, cost most; then a slight wish for the right, then the left (labels read best beside the item).
  */
 function arcCost(
-  t: Upgradable,
+  self: Upgradable | null,
+  base: Point,
   p: { x: number; y: number },
   z: number,
   at: { x: number; y: number }[],
@@ -159,7 +189,6 @@ function arcCost(
     }
   });
   const roadR = ROAD_WIDTH / 2 + 0.1;
-  const base = standAt(t);
   let cost = 0;
   // a label running into another button or label is the worst: an arc heading up or down puts labels
   // across their neighbours, so those headings lose unless nothing else fits
@@ -199,27 +228,28 @@ function arcCost(
       )
     )
       cost += 1;
-    if (S.towers.some((o) => o !== t && Math.hypot(o.x - w.x, o.y - w.y) < 0.5))
+    if (S.towers.some((o) => o !== self && Math.hypot(o.x - w.x, o.y - w.y) < 0.5))
       cost += 1;
   }
   return cost + 0.4 * (1 - Math.cos(h)) + 0.3 * Math.abs(Math.sin(h));
 }
 
 /**
- * The menu: the buttons on an arc round the tower or house, at whatever angle keeps them and their
- * labels off the road and other towers (right if nothing is in the way), labels on the outside.
- * The arc is nudged to stay on screen, clear of the HUD and tray. Runs every frame, so it follows the camera.
+ * The menu: the buttons on a ring round the tower, house or build spot, always the same distance out and the same
+ * spacing apart; only where the arc starts changes, picked on open to keep buttons and labels off the road, other
+ * towers and the screen edges (right if nothing is in the way), labels on the outside. The camera then centres item
+ * and menu together (input/modes). Runs every frame, so it follows the camera.
  */
 export function positionPopover(opening = false): void {
   const t = view.pick;
+  const stand = menuAnchor();
   const pop = document.getElementById("pop");
-  if (!t || !pop) return;
+  if (!stand || !pop) return;
   // where the item will be once the camera has centred it: the menu waits there, it doesn't chase the camera
   // once it is out, it is fixed to the ground: the current camera places it and its zoom scales it
   const goal = opening || menuWaiting ? cameraGoal() : cam;
   if (opening) layoutZ = goal.z;
   const k = goal.z / layoutZ;
-  const stand = standAt(t); // a gate stands on its tunnel's curve, off its cell
   const p = {
     x: (stand.x - goal.x) * goal.z + screen.width / 2,
     y: (stand.y - goal.y) * goal.z + screen.height / 2,
@@ -228,21 +258,18 @@ export function positionPopover(opening = false): void {
   const tags = buttons.map(
     (b) => (b.querySelector(".tag") as HTMLElement | null)?.offsetWidth ?? 0,
   );
-  const clearOf = (t.kind === "depot" ? houseReach() : 0.4) * layoutZ; // the house or tower, in px
-  const step = 2 * BUTTON + SPACING; // centre to centre along the arc
-  // a wide, gentle arc: it spans at most ~95° (wider apart buttons, the arc still close), and stays well clear of what was picked
-  const R = Math.max(
-    clearOf + GAP * 2 + BUTTON * 2,
-    (step * (buttons.length - 1)) / ((95 * Math.PI) / 180),
-  );
-  const da = step / R;
+  const reach = t?.kind === "depot" ? houseReach() : t ? 0.4 : 0.25;
+  const clearOf = reach * layoutZ; // the house, tower or spot, in px
+  const R = clearOf + RING;
+  const da = (2 * BUTTON + SPACING) / R; // centre to centre along the ring
   if (opening) {
     const road = roadSamples();
     let best = Infinity;
-    for (let k = 0; k < 24; k++) {
-      const h = (k / 24) * 2 * Math.PI;
+    for (let i = 0; i < 36; i++) {
+      const h = (i / 36) * 2 * Math.PI;
       const c = arcCost(
         t,
+        stand,
         p,
         layoutZ,
         arc(buttons.length, R, da, h),
@@ -255,40 +282,22 @@ export function positionPopover(opening = false): void {
   }
   const at = arc(buttons.length, R, da, heading);
   layout = { at, tags, clearOf };
-  if (opening) {
-    // nudge the whole arc, labels included, onto the screen (only on open; after that it follows the ground)
-    const box = menuSpan()!;
-    nudge = {
-      x:
-        clamp(p.x, MARGIN.side - box.x0, screen.width - MARGIN.side - box.x1) -
-        p.x,
-      y:
-        clamp(
-          p.y,
-          MARGIN.top - box.y0,
-          screen.height - MARGIN.bottom - box.y1,
-        ) - p.y,
-    };
-  }
-  const cx = p.x + nudge.x * k;
-  const cy = p.y + nudge.y * k;
-  pop.style.left = Math.round(cx) + "px";
-  pop.style.top = Math.round(cy) + "px";
+  pop.style.left = Math.round(p.x) + "px";
+  pop.style.top = Math.round(p.y) + "px";
   pop.style.transform = `scale(${k})`;
   buttons.forEach((b, i) => {
     // left/top, not translate or transform: GSAP owns the transform for the entrance, and it would
     // absorb a CSS translate into its own (the offset then counts twice until it clears)
     b.style.left = `${Math.round(at[i].x) - BUTTON}px`; // rounded: CSS rejects 1e-15
     b.style.top = `${Math.round(at[i].y) - BUTTON}px`;
-    b.classList.toggle("tl", at[i].x < 0); // the label on the outside: left of a button left of the item
+    b.classList.toggle("tl", at[i].x < -1); // the label on the outside: left of a button left of the item
   });
-  // the camera has landed: the discs fly out from the item's centre (it can sit off the arc's centre
-  // when the arc was nudged onto the screen), one after another
+  // the camera has landed: the discs fly out from the item's centre, one after another
   if (menuWaiting && !opening && !cameraMoving()) {
     menuWaiting = false;
     motion.menuIn(
       buttons,
-      at.map((q) => ({ x: -nudge.x - q.x, y: -nudge.y - q.y })),
+      at.map((q) => ({ x: -q.x, y: -q.y })),
     );
   }
 }

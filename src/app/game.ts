@@ -7,7 +7,6 @@ import { record } from "../core/storage";
 import { clamp } from "../core/util";
 import { planDig, threatMap } from "../enemies/digger/tunnels";
 import { baseHp, spawnAtEntry, spawnEnemy } from "../enemies/spawn";
-import { bindDrag } from "../input/drag";
 import { bindKeyboard } from "../input/keyboard";
 import { enterEdit, overview } from "../input/modes";
 import { bindPointer } from "../input/pointer";
@@ -32,7 +31,7 @@ import { standAt } from "../towers/gate";
 
 export function newGame(): void {
   newRun(undefined, currentTune());
-  Object.assign(view, { pick: null, drag: null, edit: false, focus: null });
+  Object.assign(view, { pick: null, spot: null, edit: false, focus: null });
   closePopover();
   closeMenus();
   fitCamera(true);
@@ -64,13 +63,12 @@ function gameOver(): void {
     });
 }
 
-/** The simulation holds still while the player is choosing, dragging or reading: any screen but the game itself. */
+/** The simulation holds still while the player is reading: any screen but the game itself. */
 const frozen = (): boolean =>
   S.paused ||
   ui.path !== "/play" ||
   ui.leave ||
-  tutorialHolds() ||
-  !!view.drag?.moving;
+  tutorialHolds();
 
 let last = performance.now();
 function frame(now: number): void {
@@ -109,7 +107,6 @@ export function start(keys: { play: () => void }): void {
   bindHudEvents();
   bindAudio();
   bindPointer();
-  bindDrag();
   bindKeyboard({ newGame, play: keys.play });
   bridge.newGame = newGame;
   newGame();

@@ -38,7 +38,7 @@ export function bindHudEvents(): void {
   on('banner', showBanner);
   // the map grew: zoom out to show all of it, unless the player is busy building
   on('roadGrew', () => {
-    if (!view.edit && !view.drag) fitCamera();
+    if (!view.edit) fitCamera();
   });
   on('depotHit', () => navigator.vibrate?.(30));
   on('hurt', (x, y, r, amount, who) => {

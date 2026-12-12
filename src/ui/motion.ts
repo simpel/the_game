@@ -42,7 +42,7 @@ let menuTl: gsap.core.Timeline | null = null;
 export function menuIn(buttons: HTMLElement[], from: number | { x: number; y: number }[]) {
   menuTl?.kill();
   const pick = (sel: string) => buttons.map((b) => b.querySelector<HTMLElement>(sel)).filter(Boolean);
-  const icons = pick('svg');
+  const icons = pick('svg, canvas');
   const prices = pick('.price');
   const tags = pick('.tag');
   const alpha = restingAlpha(buttons);
