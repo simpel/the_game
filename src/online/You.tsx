@@ -46,7 +46,7 @@ interface Tile {
   rank?: Exclude<keyof Ranks, 'players' | 'overall'>;
 }
 
-export function tiles(runs: MyRun[], total: number): Tile[] {
+function tiles(runs: MyRun[], total: number): Tile[] {
   const withStats = runs.filter((r) => r.stats);
   const sum = (f: (r: MyRun) => number): number => withStats.reduce((a, r) => a + f(r), 0);
   const placed: Partial<Record<TowerType, number>> = {};

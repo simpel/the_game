@@ -139,11 +139,6 @@ function drop(who: object) {
   hurtChips.delete(who);
 }
 
-// "Drag it onto the map": shake a tray button.
-export function wiggle(el) {
-  gsap.fromTo(el, { rotation: 0 }, { keyframes: { rotation: [-9, 8, -5, 3, 0] }, duration: 0.42, ease: 'power1.out' });
-}
-
 // Centre banner ("New", "Boss", …).
 export function banner(el) {
   gsap.killTweensOf(el);

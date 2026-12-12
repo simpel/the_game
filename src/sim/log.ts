@@ -44,7 +44,7 @@ export function place(x: number, y: number, type: TowerType): Tower | null {
   return t;
 }
 
-export function move(t: Tower, x: number, y: number): boolean {
+function move(t: Tower, x: number, y: number): boolean {
   const { x: fx, y: fy } = t;
   if (
     !playing() ||

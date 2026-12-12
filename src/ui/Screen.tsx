@@ -40,7 +40,7 @@ export function Screen({ id, children, back, modal }: Props) {
 }
 
 /** Top left on every screen: back to the menu, a fresh map waiting behind it if the run was over. */
-export function BackButton() {
+function BackButton() {
   const navigate = useNavigate();
   return (
     <button

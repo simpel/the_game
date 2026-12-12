@@ -1,7 +1,7 @@
 // The road: a self-avoiding walk from the depot (index 0) out to the enemy entry (last index).
 // Every turn is cut at 45° (midpoint of the way in → midpoint of the way out), so staircases read as
 // diagonals. Enemy positions (roadPos) and the drawn outline (roadOutline) share that geometry.
-import { S, roadLength } from "../core/state";
+import { S } from "../core/state";
 import type { Point } from "../core/types";
 import { clamp, key, midpoint, NEIGHBOURS_4 } from "../core/util";
 import type { PathPos } from "../geometry/polyline";
@@ -179,5 +179,3 @@ export function growRoad(n: number): boolean {
   }
   return false;
 }
-
-export { roadLength };

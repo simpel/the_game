@@ -124,7 +124,7 @@ export interface RunStats {
 
 /** One enemy still to spawn, and which wave it belongs to. */
 /** A wave's coins, paid as its health comes off: `paid` = floor(`coins` × `removed` / `total`), at most `coins`. */
-export interface Purse {
+interface Purse {
   wave: number;
   coins: number;
   /** The wave's health at launch (every planned enemy and the followers it brings). */

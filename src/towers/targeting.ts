@@ -4,7 +4,7 @@ import type { TowerStats } from './types';
 import { atan2, hypot } from '../core/dmath';
 
 /** The live enemy in range that is closest to the depot. */
-export function frontmostInRange(t: Tower, range: number): Enemy | null {
+function frontmostInRange(t: Tower, range: number): Enemy | null {
   let best: Enemy | null = null;
   for (const e of S.enemies)
     if (e.hp > 0 && hypot(e.x - t.x, e.y - t.y) < range && (!best || e.remaining < best.remaining)) best = e;

@@ -5,7 +5,7 @@ import { ENEMIES } from "./index";
 import { placeOnPath } from "./movement";
 
 /** Difficulty: each wave spawns a step stronger than the last (wave n at tier n − 1, even when sent early). */
-export const difficulty = (tier = S.spawnTier): number => 1 + tier * 0.7;
+const difficulty = (tier = S.spawnTier): number => 1 + tier * 0.7;
 /** A plain enemy's health at `tier` (the spawning wave's by default), × the live tuning's health knob. */
 export function baseHp(tier = S.spawnTier): number {
   const w = difficulty(tier);

@@ -50,7 +50,7 @@ export function placeTower(
 }
 
 /** Whether a tower of this type may stand on (x, y): a gate only on a dug tunnel cell, the rest where the dig allows. */
-export const fits = (
+const fits = (
   type: TowerType,
   x: number,
   y: number,

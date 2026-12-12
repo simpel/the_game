@@ -66,7 +66,7 @@ const ATAN_Q = [1, 2.485846490142306297962e1, 1.650270098316988542046e2, 4.32881
 const T3P8 = 2.41421356237309504880; // tan(3π/8)
 const MOREBITS = 6.123233995736765886130e-17;
 
-export function atan(x: number): number {
+function atan(x: number): number {
   let sign = 1;
   if (x < 0) {
     x = -x;

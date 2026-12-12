@@ -13,5 +13,3 @@ export const BRANCH_ICONS: Record<Branch, [string, LucideIcon, boolean]> = {
   field: ['slow field', Snowflake, false],
 };
 
-/** Tower swatch as used in the tray and cards (shapes come from style.css .sh.*). */
-export const towerSwatch = (shape: string, color: string): string => `<i class="sh ${shape}" style="background:${color}"></i>`;

@@ -49,7 +49,7 @@ export function closePopover(): void {
 }
 
 /** Where the open menu's item stands (a gate on its tunnel's curve, off its cell), or null with no menu open. */
-export function menuAnchor(): Point | null {
+function menuAnchor(): Point | null {
   if (view.pick) return standAt(view.pick);
   const s = view.spot;
   if (!s) return null;
@@ -72,9 +72,6 @@ export function popoverOpened(): void {
   gsap.set(menuButtons(), { autoAlpha: 0 });
   menuWaiting = true;
 }
-
-/** The label beside a button, on the side away from what was picked: just what it is. */
-const tag = (name: string): string => `<span class="tag">${name}</span>`;
 
 /** Half a menu button's width, in px (see #pop .pb in style.css). */
 const BUTTON = 28;

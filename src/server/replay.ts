@@ -7,7 +7,7 @@ import { newRun, simStep } from '../sim/run';
 import { SIM_VERSION } from '../sim/version';
 
 /** Longest run replayed: 4 hours of game time. */
-export const MAX_TICKS = 60 * 60 * 60 * 4;
+const MAX_TICKS = 60 * 60 * 60 * 4;
 
 export interface Submitted {
   seed: number | null;
