@@ -93,4 +93,3 @@ export const THREAT_COST = 3; // one tower-covered cell is worth this many extra
 
 // input
 export const TAP_PX = 24; // finger radius
-export const DRAG_LIFT = 56; // the dragged tower floats this far above the finger
