@@ -120,6 +120,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 #pop #pickBtn,#pop #healBtn,#pop #sonicBtn,#pop .pb.bt{background:var(--card)}
 #pop .pb.bt .ti{width:40px;height:40px}
 #pop .pb.bt:disabled .ti{opacity:.4}
+/* the build button a long press is dragged onto (scale, not transform: GSAP owns that) */
+#pop .pb.bt{transition:scale .12s ease-out,box-shadow .12s}
+#pop .pb.bt.hot{scale:1.15;box-shadow:0 0 0 3px var(--ink),0 6px 18px rgba(60,50,40,.25)}
+#pop .pb.bt.hot:disabled{box-shadow:0 0 0 3px var(--muted),0 4px 14px rgba(60,50,40,.16)}
 #healBtn{color:#c9584a}
 #pickBtn svg{margin:2px 0}
 .pb.br svg{height:18px;flex:none}

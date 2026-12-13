@@ -66,11 +66,44 @@ export function buildPicked(type: TowerType): void {
   emit("changed");
 }
 
-/** The menu has just been rendered: lay it out where the camera is heading, hidden until the camera lands. */
-export function popoverOpened(): void {
+/**
+ * The menu has just been rendered: lay it out where the camera is heading, fixed there until the camera lands.
+ * `instant` (the build menu): it comes out at once, the map glides in under it; else it waits, hidden, for the camera.
+ */
+export function popoverOpened(instant = false): void {
+  menuSettling = true;
   positionPopover(true);
+  if (instant) {
+    menuWaiting = false;
+    const buttons = menuButtons();
+    motion.menuIn(
+      buttons,
+      layout!.at.map((q) => ({ x: -q.x, y: -q.y })),
+    );
+    return;
+  }
   gsap.set(menuButtons(), { autoAlpha: 0 });
   menuWaiting = true;
+}
+
+/** The open build menu's button under screen point (sx, sy) (enabled or not), for a press dragged onto it. */
+export function buildButtonAt(sx: number, sy: number): HTMLButtonElement | null {
+  const pop = document.getElementById("pop");
+  if (!view.spot || !pop || !layout) return null;
+  const k = cam.z / layoutZ;
+  const px = parseFloat(pop.style.left);
+  const py = parseFloat(pop.style.top);
+  const buttons = menuButtons();
+  let hit: HTMLButtonElement | null = null;
+  let best = (BUTTON + 10) * k;
+  layout.at.forEach((q, i) => {
+    const d = Math.hypot(px + q.x * k - sx, py + q.y * k - sy);
+    if (d < best && buttons[i] instanceof HTMLButtonElement) {
+      best = d;
+      hit = buttons[i] as HTMLButtonElement;
+    }
+  });
+  return hit;
 }
 
 /** Half a menu button's width, in px (see #pop .pb in style.css). */
@@ -102,6 +135,8 @@ function houseReach(): number {
 let heading = 0;
 /** The menu is laid out but waits, hidden, for the camera to arrive before it comes out. */
 let menuWaiting = false;
+/** The menu stays where the camera is heading (fixed on screen) until the camera lands. */
+let menuSettling = false;
 /** Zoom the arc was laid out at. Later zooms scale the whole menu, so it lies on the ground. */
 let layoutZ = 1;
 /** The last arc laid out, relative to the picked item in px: button centres, label widths and sides, the item's reach. */
@@ -259,7 +294,7 @@ export function positionPopover(opening = false): void {
   if (!stand || !pop) return;
   // where the item will be once the camera has centred it: the menu waits there, it doesn't chase the camera
   // once it is out, it is fixed to the ground: the current camera places it and its zoom scales it
-  const goal = opening || menuWaiting ? cameraGoal() : cam;
+  const goal = opening || menuSettling ? cameraGoal() : cam;
   if (opening) layoutZ = goal.z;
   const k = goal.z / layoutZ;
   const p = {
@@ -308,12 +343,15 @@ export function positionPopover(opening = false): void {
     b.classList.toggle("tu", side === "b");
   });
   // the camera has landed: the discs fly out from the item's centre, one after another
-  if (menuWaiting && !opening && !cameraMoving()) {
-    menuWaiting = false;
-    motion.menuIn(
-      buttons,
-      at.map((q) => ({ x: -q.x, y: -q.y })),
-    );
+  if (menuSettling && !opening && !cameraMoving()) {
+    menuSettling = false;
+    if (menuWaiting) {
+      menuWaiting = false;
+      motion.menuIn(
+        buttons,
+        at.map((q) => ({ x: -q.x, y: -q.y })),
+      );
+    }
   }
 }
 
