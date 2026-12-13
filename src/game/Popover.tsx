@@ -93,7 +93,7 @@ export function Popover() {
 
 /** The build menu on an empty spot: every tower that can stand there (only a gate on a tunnel), with its price. */
 function BuildMenu({ spot }: { spot: Spot }) {
-  useLayoutEffect(popoverOpened, []);
+  useLayoutEffect(() => popoverOpened(true), []); // at once: no waiting for the camera
   const types = TOWER_ORDER.filter((type) => (type === "gate") === spot.gate);
   return (
     <div id="pop">
