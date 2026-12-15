@@ -1,12 +1,13 @@
 // The HUD: coins and the time button centred at the top, leave top left, the cog top right, and their drop menus
 // (a column of round buttons under the button; one open at a time, a tap anywhere else closes it).
-import { ChevronLeft, Maximize, Settings, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChessRook, Map as MapIcon, Maximize, Settings, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { ui } from '../app/bridge';
 import { isMuted } from '../audio';
 import { emit } from '../core/events';
 import { S } from '../core/state';
-import { overview } from '../input/modes';
+import { overview, toggleEdit } from '../input/modes';
+import { view } from '../ui/view';
 import { nextWave } from '../sim/log';
 import { sendPremium } from '../sim/waves';
 import { Count } from '../ui/Count';
@@ -16,7 +17,7 @@ import * as motion from '../ui/motion';
 import { toggleMute } from '../ui/settingsMenu';
 import { setMode, TIME_ICONS, TIME_LABELS, timeMode, type TimeMode } from '../ui/timeMenu';
 
-/** The wave the time button shows: during a break, the one the pie is counting down to. */
+/** The wave the time button shows: during a break, the one the ring is counting down to. */
 const shownWave = (): number => (S.waveState === 'break' && S.phase === 'play' ? S.wave + 1 : S.wave);
 
 export function Hud() {
@@ -30,7 +31,15 @@ export function Hud() {
       <div id="hud">
         <div className="btns">
           <div id="coinBtn" className="ib" role="status" aria-label={`${S.coins} coins`}>
-            <Count id="coinN" value={S.coins} float="coin" />
+            {/* a ring round the coin fills toward the next coin the waves' damage will pay (ui/timeMenu tickCoin) */}
+            <svg className="ring" viewBox="0 0 44 44" aria-hidden="true">
+              <circle className="track" cx="22" cy="22" r="20" />
+              <circle id="coinFill" cx="22" cy="22" r="20" pathLength={100} />
+            </svg>
+            <Count id="coinN" value={S.coins} />
+            <span className="hudTag" aria-hidden="true">
+              coins
+            </span>
           </div>
           <button
             id="timeBtn"
@@ -41,15 +50,15 @@ export function Hud() {
             aria-label={`Wave ${wave}, ${TIME_LABELS[timeMode()].toLowerCase()}${bonus ? ` (send the next wave now for +${bonus} coins if you hold)` : ''}`}
             onClick={() => toggleMenu('time')}
           >
-            <svg className="pie" viewBox="0 0 44 44" aria-hidden="true">
-              <circle id="clockFill" cx="22" cy="22" r="11" pathLength={100} />
+            {/* the same ring as the coin's: it fills round the edge toward the next wave (ui/timeMenu tickClock) */}
+            <svg className="ring" viewBox="0 0 44 44" aria-hidden="true">
+              <circle className="track" cx="22" cy="22" r="20" />
+              <circle id="clockFill" cx="22" cy="22" r="20" pathLength={100} />
             </svg>
-            <Count id="timeIcon" value={wave} float="wave" />
-            {bonus > 0 && (
-              <em id="timeBadge" className="price">
-                <Count value={bonus} prefix="+" />
-              </em>
-            )}
+            <Count id="timeIcon" value={wave} />
+            <span className="hudTag" aria-hidden="true">
+              wave
+            </span>
           </button>
         </div>
         <button
@@ -67,6 +76,21 @@ export function Hud() {
           <Settings size={18} />
         </button>
       </div>
+      {S.phase === 'play' && (
+        // a two-way switch, map ⇄ build: the knob slides to the mode you're in; a tap flips it
+        <button
+          id="editBtn"
+          className={view.edit ? 'on' : ''}
+          role="switch"
+          aria-checked={view.edit}
+          aria-label="Edit mode: build towers"
+          onClick={toggleEdit}
+        >
+          <span className="knob" aria-hidden="true" />
+          <MapIcon size={18} className="map" aria-hidden="true" />
+          <ChessRook size={18} className="build" aria-hidden="true" />
+        </button>
+      )}
       {menus.open === 'time' && <TimeMenu anchor={timeBtn} bonus={bonus} />}
       {menus.open === 'cog' && <CogMenu anchor={cogBtn} />}
     </>

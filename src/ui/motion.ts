@@ -1,6 +1,5 @@
 // UI motion (DOM only). The canvas game animates itself on the game clock; GSAP never touches it.
 import gsap from 'gsap';
-import { setCount } from './counter';
 
 // imported by screens the server renders too: only the browser has matchMedia
 const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61,33 +60,6 @@ export function menuIn(buttons: HTMLElement[], from: number | { x: number; y: nu
     .fromTo(icons, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.24, ease: 'back.out(2)', stagger: STAGGER, clearProps: 'transform' }, 0.12)
     .fromTo(prices, { scale: 0 }, { scale: 1, duration: 0.22, ease: 'back.out(2.2)', stagger: STAGGER, clearProps: 'transform' }, 0.2)
     .fromTo(tags, { autoAlpha: 0, x: tagFrom, y: tagFromY }, { autoAlpha: 1, x: 0, y: 0, duration: 0.16, ease: 'power2.out', stagger: 0.03, clearProps: 'opacity,visibility,transform' }, placed);
-}
-
-// HUD counts (coins, wave): the number rolls (NumberFlow) while the button stays still,
-// and the difference floats off it: a rise floats up, a drop sinks grey.
-const shown = new Map<HTMLElement, number>();
-/** New game: the next counts just appear, no −40 floating off the coin. */
-export const resetCounts = (): void => shown.clear();
-export function count(numEl: HTMLElement, value: number, kind: 'coin' | 'wave') {
-  const before = shown.get(numEl);
-  shown.set(numEl, value);
-  setCount(numEl, value);
-  if (before === undefined || value === before) return;
-  // the button itself stays still: only its number rolls (and the time button's pie fills)
-  const btn = numEl.parentElement!;
-  const gain = value > before;
-  const r = btn.getBoundingClientRect();
-  const chip = document.createElement('span');
-  chip.className = `delta ${kind}` + (gain ? '' : ' spend');
-  chip.textContent = (gain ? '+' : '−') + Math.abs(value - before);
-  chip.style.left = `${r.left + r.width / 2}px`;
-  chip.style.top = `${r.bottom + 4}px`;
-  document.body.append(chip);
-  // centred with xPercent (GSAP owns the transform); force3D off so the text isn't rasterised mid-move (blurry)
-  gsap.set(chip, { xPercent: -50, force3D: false });
-  gsap.timeline({ onComplete: () => chip.remove() })
-    .fromTo(chip, { autoAlpha: 0, y: gain ? 10 : -4, scale: 0.6 }, { autoAlpha: 1, y: gain ? 0 : 4, scale: 1, duration: 0.28, ease: 'back.out(2)', force3D: false })
-    .to(chip, { autoAlpha: 0, y: gain ? -10 : 16, duration: 0.45, ease: 'power1.in', force3D: false }, '+=0.5');
 }
 
 // Health lost on the map: the same grey badge as a spent coin, popping in at the bottom edge of the tower

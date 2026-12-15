@@ -14,7 +14,7 @@ import { bindAudio } from "../audio";
 import { submitRun } from "../online/client";
 import { currentTune } from "../online/tune";
 import { bindHudEvents, closeMenus } from "../ui/hud";
-import { tickClock } from "../ui/timeMenu";
+import { tickClock, tickCoin } from "../ui/timeMenu";
 import { bridge, ui } from "./bridge";
 import { tutorialHolds } from "../ui/onboarding";
 import { cam, fitCamera, tickCamera, toScreen } from "../render/camera";
@@ -24,7 +24,6 @@ import * as act from "../sim/log";
 import { planWave, startWave } from "../sim/waves";
 import { tickAlways } from "../sim/update";
 import { SIM_VERSION } from "../sim/version";
-import { resetCounts } from "../ui/motion";
 import { closePopover, positionPopover } from "../ui/popover";
 import { view } from "../ui/view";
 import { standAt } from "../towers/gate";
@@ -35,7 +34,6 @@ export function newGame(): void {
   closePopover();
   closeMenus();
   fitCamera(true);
-  resetCounts();
   emit("changed");
 }
 
@@ -90,6 +88,7 @@ function update(dt: number): void {
   tickCamera(dt);
   tickAlways(dt);
   tickClock();
+  tickCoin();
   if (frozen() && S.phase !== "over") return void (owed = 0);
   owed = Math.min(owed + dt, 0.25); // a long stall (tab in the background) doesn't fast-forward the game
   while (owed >= STEP) {

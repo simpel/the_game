@@ -1,7 +1,7 @@
 // Digger tunnels (shortcuts). A tunnel joins road index `entry` to road index `exit` (0 = straight into the
 // depot). Diggers walk to the dig front and extend it; every digger works the one active dig, so more diggers
 // dig faster. Finished tunnels are used by everyone (traffic alternates with the road).
-import { DIG_IDLE, DIG_RATE, ROAD_UNDER, THREAT_COST, TUNNEL_KEEP, TUNNEL_TURN } from '../../config/balance';
+import { DIG_RATE, ROAD_UNDER, THREAT_COST, TUNNEL_KEEP, TUNNEL_TURN } from '../../config/balance';
 import { emit } from '../../core/events';
 import { S } from '../../core/state';
 import type { Enemy, Point, Tunnel } from '../../core/types';
@@ -246,37 +246,8 @@ export function planDig(maxEntry = Infinity, minExit = 0): Tunnel | null {
   return tunnel;
 }
 
-/** Removes a tunnel; anyone inside goes back to the road at its entry. */
-function removeTunnel(tunnel: Tunnel): void {
-  S.tunnels = S.tunnels.filter((o) => o !== tunnel);
-  for (const c of tunnel.cells) S.tunnelCells.delete(key(c.x, c.y));
-  for (const e of S.enemies)
-    if (e.tunnel === tunnel) {
-      e.tunnel = null;
-      e.backing = false;
-      e.dist = tunnel.entry;
-    }
-  if (S.activeDig === tunnel) S.activeDig = null;
-  // gates on it go with it: their job is done, so everything paid comes back
-  const cells = new Set(tunnel.cells.map((c) => key(c.x, c.y)));
-  for (const t of S.towers.filter((t) => t.type === 'gate' && cells.has(key(t.x, t.y)))) {
-    S.towers = S.towers.filter((o) => o !== t);
-    S.towerAt.delete(key(t.x, t.y));
-    S.coins += t.spent;
-    emit('changed');
-  }
-  refreshBuildSpots();
-}
-
 /** Is cell `c` of the tunnel open (dug)? */
 export const cellOpen = (t: Tunnel, c: number): boolean => t.done || c < t.dug;
-
-/** Nobody left to dig: the half-dug tunnel caves in, so the next digger plans a fresh route. */
-export function abandonIdleDig(): void {
-  if (S.enemies.some((e) => e.type === 'digger' && e.hp > 0)) return;
-  const t = S.activeDig;
-  if (t && S.time - (t.lastWorked ?? t.born) > DIG_IDLE) removeTunnel(t);
-}
 
 /**
  * A tower is about to go on cell `k`. If that is a planned (undug) cell of the active dig, re-route the rest

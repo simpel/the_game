@@ -1,7 +1,7 @@
-// Overview (whole map) ⇄ edit (zoomed in, with a build/delete toggle). Manual zoom switches too; every wave start
-// zooms back out to the overview.
+// Overview (whole map) ⇄ edit (zoomed in: tap a build dot for its build menu). The edit switch toggles it; manual
+// zoom switches too. Waves don't change it: they come on a clock, so building is never cut short.
 import { ZOOM_MAX } from "../config/balance";
-import { emit, on } from "../core/events";
+import { emit } from "../core/events";
 import { S } from "../core/state";
 import type { Point, Upgradable } from "../core/types";
 import { clamp } from "../core/util";
@@ -80,7 +80,9 @@ function focusMenu(at: Point, open: () => void): void {
   emit("changed");
 }
 
-// Every wave starts with the whole map in view, even from edit mode .
-on("waveStart", () => {
-  if (S.phase === "play" ) overview();
-});
+/** Toggles edit mode (the edit switch): in, zoomed on the middle of the screen; out, back to the overview. */
+export function toggleEdit(): void {
+  if (S.phase !== "play") return;
+  if (view.edit) overview();
+  else enterEdit({ x: cam.x, y: cam.y });
+}

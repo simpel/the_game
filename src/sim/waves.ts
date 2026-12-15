@@ -1,5 +1,6 @@
-// Waves: a break (build, upgrade) → a wave of enemies → coins and more road → the next break.
-// The player can send the next wave any time: in a break or on top of a running wave. It pays a premium once survived.
+// Waves run on a clock, not on kills: once the last enemy of a wave is on the road, a pause counts down (longer
+// on a longer road) and the next wave starts, whether or not the one before is beaten. Each wave pays its bonuses
+// and grows the road when it is beaten itself. The player can send the next wave early for a premium.
 import {
   BOSS_EVERY,
   BREATHER_HP,
@@ -9,18 +10,28 @@ import {
   RUSH_SHARE,
   RUSH_SIZE,
   WAVE_BASE,
-  WAVE_BREAK,
   WAVE_GROWTH,
+  WAVE_PAUSE_BASE,
+  WAVE_PAUSE_MAX,
+  WAVE_PAUSE_MIN,
+  WAVE_PAUSE_PER_CELL,
 } from "../config/balance";
 import { emit } from "../core/events";
 import { S, roadLength, type WavePlan } from "../core/state";
 import type { EnemyType } from "../core/types";
 import { ENEMIES } from "../enemies";
 import { newcomers, pickType, pool, spawnNext } from "../enemies/spawn";
-import { stackBonus, wavesCleared } from "./progression";
+import { waveCleared } from "./progression";
 import { openPurse } from "./purse";
 
 const waveSize = (n: number): number => WAVE_BASE + WAVE_GROWTH * n;
+
+/** Seconds between the last enemy of a wave reaching the road and the next wave: longer road, longer pause. */
+export const wavePause = (): number =>
+  Math.min(
+    WAVE_PAUSE_MAX,
+    Math.max(WAVE_PAUSE_MIN, WAVE_PAUSE_BASE + WAVE_PAUSE_PER_CELL * roadLength()),
+  );
 
 const isBoss = (n: number): boolean => n > 0 && n % BOSS_EVERY === 0;
 const isRush = (n: number): boolean =>
@@ -75,20 +86,18 @@ function waveLabel(p: WavePlan): string {
   return "";
 }
 
-/** Puts the next planned wave on the road: after the break, or behind a running wave. */
-function launchNext(note: string): void {
+/** Puts the next planned wave on the road, behind whatever is still spawning. Returns its number. */
+function launchNext(note: string): number {
   const p = S.next.wave === S.wave + 1 ? S.next : planWave(S.wave + 1);
-  const fresh = S.waveState === "break";
+  const fresh = !S.plan.length && !S.queue.length; // nothing spawning: the first one comes at once
   S.wave = p.wave;
   S.waveState = "wave";
   const hp = p.kind === "breather" ? BREATHER_HP : 1;
   const entries = p.types.map((type) => ({ type, wave: p.wave, hp }));
   S.plan.push(...entries);
   openPurse(p.wave, entries); // its coins come as its health comes off
-  if (fresh) {
-    S.leaked = false;
-    S.spawnTimer = 0;
-  }
+  if (fresh) S.spawnTimer = 0;
+  S.breakTotal = 0; // the countdown to the one after starts once this one is all on the road
   S.next = planWave(S.wave + 1); // roll the one after now, so sending again stays possible
   S.wavePeak = enemiesLeft();
   const names = newcomers(p.wave - 1)
@@ -103,60 +112,71 @@ function launchNext(note: string): void {
   );
   emit("waveStart");
   emit("changed");
+  return p.wave;
 }
 
-/** The break ran out: the next wave starts by itself (the dev menu calls this too). */
+/** The countdown ran out: the next wave starts by itself (the dev menu calls this too). */
 export function startWave(): void {
-  if (S.phase !== "play" || S.waveState !== "break") return;
+  if (S.phase !== "play") return;
   launchNext("");
 }
 
-/** Coins promised for sending the next wave in a break: one per EARLY_EVERY seconds of break left. */
-const breakPremium = (): number =>
-  S.phase === "play" && S.waveState === "break"
-    ? Math.floor(Math.max(0, S.breakLeft) / EARLY_EVERY)
-    : 0;
+/** Is everything still spawning on the road? Then the countdown to the next wave runs. */
+const allOut = (): boolean => !S.plan.length && !S.queue.length;
 
 /**
- * Extra coins for sending the next wave now: the break premium, or mid-wave how much the stack bonus grows
- * (every wave on the map pays more when cleared together; see stackBonus).
+ * Coins promised for sending the next wave now: one per EARLY_EVERY seconds of countdown skipped (the whole
+ * pause while the last wave is still coming out).
  */
 export const sendPremium = (): number => {
   if (S.phase !== "play") return 0;
-  if (S.waveState === "break") return breakPremium();
-  return stackBonus(S.tier + 1, S.wave + 1) - stackBonus(S.tier + 1, S.wave);
+  const left = S.breakTotal > 0 ? S.breakLeft : allOut() ? 0 : wavePause();
+  return Math.floor(Math.max(0, left) / EARLY_EVERY);
 };
 
-/** The player sends the next wave now, in a break or on top of a running wave. The premium is paid once it's survived. */
+/** The player sends the next wave now. Its premium is paid once that wave is beaten. */
 export function sendWave(): void {
   if (S.phase !== "play") return;
   const premium = sendPremium();
-  S.premium += breakPremium(); // the stack bonus is worked out when the map is cleared
-  launchNext(premium ? `+${premium} if you hold` : "");
+  const n = launchNext(premium ? `+${premium} if you hold` : "");
+  const purse = S.purses.find((q) => q.wave === n);
+  if (purse) purse.premium += premium;
+}
+
+/** Wave `n` is beaten: nothing of it still to spawn or on the map. */
+function waveDone(n: number): boolean {
+  if (S.plan.some((p) => p.wave === n)) return false;
+  if (S.queue.length && S.spawnWave === n) return false; // its followers are still coming
+  return !S.enemies.some((e) => e.wave === n);
 }
 
 export function tickWaves(dt: number): void {
   if (S.phase !== "play") return;
-  if (S.waveState === "break") {
-    if (S.drawnLength < roadLength() - 1e-3) return; // let new road finish drawing out
+  const drawn = S.drawnLength >= roadLength() - 1e-3; // new road draws out before anything comes from its end
+  if (!allOut()) {
+    if (drawn) {
+      S.spawnTimer -= dt;
+      if (S.spawnTimer <= 0) {
+        S.spawnTimer = spawnNext();
+        if (allOut()) S.breakLeft = S.breakTotal = wavePause(); // all on the road: the next one is on its way
+        emit("changed");
+      }
+    }
+  } else if (drawn) {
     const before = Math.ceil(S.breakLeft);
     S.breakLeft -= dt;
     if (S.breakLeft <= 0) startWave();
     else if (Math.ceil(S.breakLeft) !== before) emit("changed"); // the countdown on the button
-    return;
   }
   S.wavePeak = Math.max(S.wavePeak, enemiesLeft()); // swarms add followers as they come
-  if (S.plan.length || S.queue.length) {
-    S.spawnTimer -= dt;
-    if (S.spawnTimer <= 0) {
-      S.spawnTimer = spawnNext();
-      emit("changed");
-    }
-  } else if (!S.enemies.length) {
-    S.waveState = "break";
-    S.breakLeft = WAVE_BREAK;
-    wavesCleared();
-    S.next = planWave(S.wave + 1); // at the tier now reached (road and types may have changed)
+  // beaten waves settle oldest first, so the tier (waves cleared) only ever counts up in order
+  while (S.tier < S.wave && waveDone(S.tier + 1)) {
+    waveCleared(S.tier + 1);
+    if (S.tier === S.wave) S.next = planWave(S.wave + 1); // at the tier now reached (road and types may have changed)
+  }
+  const state = enemiesLeft() ? "wave" : "break";
+  if (state !== S.waveState) {
+    S.waveState = state;
     emit("changed");
   }
 }

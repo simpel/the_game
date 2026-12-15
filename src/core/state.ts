@@ -69,8 +69,10 @@ export interface State {
   /** The current wave's number, or the last one's during a break (0 before the first). */
   wave: number;
   waveState: "break" | "wave";
-  /** Seconds of break left before the next wave starts by itself. */
+  /** Seconds left before the next wave starts by itself (counts once the last wave is all on the road). */
   breakLeft: number;
+  /** Length of the countdown now running (for the time button's clock); 0 while a wave is still spawning. */
+  breakTotal: number;
   /** Most enemies this wave had left at once: the progress ring counts down from it. */
   wavePeak: number;
   tier: number; // waves cleared: enemies grow stronger and new types join with it
@@ -85,10 +87,6 @@ export interface State {
   spawnWave: number;
   /** One per wave on the road: its coins are paid out as its enemies' health comes off (sim/purse.ts). */
   purses: Purse[];
-  /** Coins promised for sending waves early, paid once every wave on the map is cleared (lost if you fall). */
-  premium: number;
-  /** Whether anything reached the house this wave (a clean wave pays a bonus). */
-  leaked: boolean;
   /** Heals used this run: each one costs a coin more. */
   heals: number;
   /** Tunnels finished this run (rebuilds count): each one is stronger than the last. */
@@ -124,13 +122,17 @@ export interface RunStats {
 
 /** One enemy still to spawn, and which wave it belongs to. */
 /** A wave's coins, paid as its health comes off: `paid` = floor(`coins` × `removed` / `total`), at most `coins`. */
-interface Purse {
+export interface Purse {
   wave: number;
   coins: number;
   /** The wave's health at launch (every planned enemy and the followers it brings). */
   total: number;
   removed: number;
   paid: number;
+  /** Something of this wave reached the house (a clean wave pays a bonus). */
+  leaked: boolean;
+  /** Coins promised for sending this wave early, paid once it is cleared (lost if you fall). */
+  premium: number;
 }
 
 export interface PlanEntry {
@@ -205,6 +207,7 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     wave: 0,
     waveState: "break",
     breakLeft: FIRST_BREAK,
+    breakTotal: FIRST_BREAK,
     wavePeak: 0,
     tier: 0,
     next: { wave: 0, kind: "normal", theme: null, types: [] },
@@ -213,8 +216,6 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     waveHp: 1,
     spawnWave: 0,
     purses: [],
-    premium: 0,
-    leaked: false,
     heals: 0,
     digWave: -1,
     shock: null,

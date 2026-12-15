@@ -1,14 +1,12 @@
-// Canvas gestures: pan, pinch and wheel zoom, and taps (a tower or the house opens its menu, an empty build spot
-// its build menu). A long press on an empty spot opens its build menu where it is; drag onto a tower and let go to
-// build it.
+// Canvas gestures: pan, pinch and wheel zoom, and taps (a tower or the house opens its menu; in edit mode an empty
+// build spot opens its build menu). No long press.
 import { DEPOT_RADIUS, TAP_PX, ZOOM_MAX } from "../config/balance";
 import { S } from "../core/state";
 import type { Point, Tower, Upgradable } from "../core/types";
 import { clamp, key } from "../core/util";
 import { cam, minZoom, stopCamera, toWorld, zoomAt } from "../render/camera";
 import { canvas } from "../render/canvas";
-import { buildButtonAt, buildPicked, closePopover, openBuild } from "../ui/popover";
-import type { TowerType } from "../core/types";
+import { closePopover } from "../ui/popover";
 import { view, type Spot } from "../ui/view";
 import { enterEdit, focusItem, focusSpot, overview, syncEdit } from "./modes";
 import { gateAvailable, gateSpot, standAt } from "../towers/gate";
@@ -23,46 +21,10 @@ type Gesture =
       cy: number;
       moved: boolean;
     }
-  | { type: "pinch"; d0: number; z0: number; anchor: Point }
-  /** A long press opened the build menu: the finger picks a tower by sliding onto it. */
-  | { type: "drag"; sx: number; sy: number; moved: boolean };
+  | { type: "pinch"; d0: number; z0: number; anchor: Point };
 
 const pointers = new Map<number, Point>();
 let gesture: Gesture | null = null;
-
-/** How long a still press on an empty spot takes to open its build menu, in ms. */
-const LONG_PRESS = 280;
-let pressTimer: ReturnType<typeof setTimeout> | null = null;
-/** The build button the dragging finger is over. */
-let hot: HTMLButtonElement | null = null;
-
-function setHot(b: HTMLButtonElement | null): void {
-  if (b === hot) return;
-  hot?.classList.remove("hot");
-  hot = b;
-  hot?.classList.add("hot");
-}
-
-function cancelPress(): void {
-  if (pressTimer) clearTimeout(pressTimer);
-  pressTimer = null;
-}
-
-/** A press held still on an empty spot: its build menu opens round it, the camera stays put (it's under the finger). */
-function longPress(sx: number, sy: number): void {
-  pressTimer = null;
-  const g = gesture;
-  if (g?.type !== "pan" || g.moved || pointers.size !== 1 || S.phase !== "play") return;
-  const spot = spotAt(sx, sy);
-  if (!spot) return;
-  const s = view.spot;
-  if (!s || s.x !== spot.x || s.y !== spot.y || s.gate !== spot.gate) {
-    closePopover();
-    openBuild(spot);
-  }
-  gesture = { type: "drag", sx, sy, moved: false };
-  navigator.vibrate?.(8);
-}
 
 const mid = (a: Point, b: Point): Point => ({
   x: (a.x + b.x) / 2,
@@ -146,14 +108,19 @@ function itemAt(sx: number, sy: number): Upgradable | null {
   return towerNear(sx, sy);
 }
 
+/**
+ * Overview: a tap on the house or a tower opens its menu (zooming in), a tap near the road or a build dot goes into
+ * edit mode there. Edit mode: a tap on a dot opens its build menu, on a tower or the house its menu; a tap on
+ * anything else leaves edit mode (back to the overview), menu open or not.
+ */
 function tap(sx: number, sy: number): void {
   if (S.phase !== "play") return;
   const w = toWorld(sx, sy);
   const item = itemAt(sx, sy);
-  const spot = item ? null : spotAt(sx, sy);
+  const spot = item || !view.edit ? null : spotAt(sx, sy);
   if (view.pick || view.spot) {
     // a menu is open: another tower, the house or an empty spot switches to it (same zoom, the camera just
-    // moves), the same one closes it, a tap on nothing deselects and zooms back out
+    // moves), the same one closes it, a tap on anything else leaves edit mode
     const was = view.pick;
     const wasSpot = view.spot;
     closePopover();
@@ -166,7 +133,6 @@ function tap(sx: number, sy: number): void {
   }
   if (item) return focusItem(item);
   if (spot) return focusSpot(spot);
-  // overview: a tap near the road just zooms in there; edit: a tap on nothing zooms back out
   if (!view.edit) {
     if (editableNear(w, Math.max(1, TAP_PX / cam.z))) enterEdit(w);
     return;
@@ -190,15 +156,7 @@ export function bindPointer(): void {
         cy: cam.y,
         moved: false,
       };
-      // still on an empty spot for a moment: its build menu (not on a tower or the house: those only tap)
-      cancelPress();
-      if (S.phase === "play" && !itemAt(e.clientX, e.clientY) && spotAt(e.clientX, e.clientY)) {
-        const { clientX: x, clientY: y } = e;
-        pressTimer = setTimeout(() => longPress(x, y), LONG_PRESS);
-      }
     } else if (pointers.size === 2) {
-      cancelPress();
-      setHot(null);
       const [a, b] = [...pointers.values()];
       const m = mid(a, b);
       gesture = {
@@ -224,16 +182,10 @@ export function bindPointer(): void {
         (g.z0 * Math.hypot(a.x - b.x, a.y - b.y)) / g.d0,
         g.anchor,
       );
-    } else if (g.type === "drag") {
-      if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > 8) g.moved = true;
-      setHot(buildButtonAt(e.clientX, e.clientY));
     } else if (g.type === "pan") {
       const dx = e.clientX - g.sx;
       const dy = e.clientY - g.sy;
-      if (!g.moved && Math.hypot(dx, dy) > 8) {
-        g.moved = true;
-        cancelPress();
-      }
+      if (!g.moved && Math.hypot(dx, dy) > 8) g.moved = true;
       if (g.moved) {
         cam.x = g.cx - dx / cam.z;
         cam.y = g.cy - dy / cam.z;
@@ -245,16 +197,8 @@ export function bindPointer(): void {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
     const g = gesture;
-    cancelPress();
     if (g?.type === "pan" && !g.moved && !cancel && pointers.size === 0)
       tap(e.clientX, e.clientY);
-    if (g?.type === "drag") {
-      // let go on a tower: build it; held without sliding: the menu stays open to tap; slid off it: it closes
-      const b = cancel ? null : buildButtonAt(e.clientX, e.clientY);
-      setHot(null);
-      if (b && !b.disabled) buildPicked(b.dataset.t as TowerType);
-      else if (g.moved || cancel) closePopover();
-    }
     if (g?.type === "pinch") syncEdit();
     if (pointers.size === 1) {
       const p = [...pointers.values()][0];

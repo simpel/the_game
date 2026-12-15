@@ -122,7 +122,7 @@ This part works and should be leaned on:
 
 | Lever              | Where                       | Now                               |
 | ------------------ | --------------------------- | --------------------------------- |
-| Break length       | `WAVE_BREAK`, `FIRST_BREAK` | 10 s                              |
+| Pause between waves | `WAVE_PAUSE_*` (from road length), `FIRST_BREAK` | 4–18 s after the last enemy is out |
 | Early call         | N key                       | no reward                         |
 | Upgrade build time | `upgradeTime`               | 2 + 0.6·level s, tower holds fire |
 

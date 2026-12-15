@@ -41,6 +41,13 @@ function shapePath(shape: TowerShape, x: number, y: number, r: number, begin = t
       }
       ctx.closePath();
       break;
+    case 'hex':
+      for (let i = 0; i < 6; i++) {
+        const a = i * (Math.PI / 3);
+        (i ? ctx.lineTo : ctx.moveTo).call(ctx, x + Math.cos(a) * r * 1.08, y + Math.sin(a) * r * 1.08);
+      }
+      ctx.closePath();
+      break;
   }
 }
 
@@ -79,6 +86,8 @@ function shapePoints(shape: TowerShape, x: number, y: number, r: number): Point[
       return [P(0, -1.15), P(1.15, 0), P(0, 1.15), P(-1.15, 0)];
     case 'octa':
       return Array.from({ length: 8 }, (_, i) => P(Math.cos((i + 0.5) * (Math.PI / 4)) * 1.05, Math.sin((i + 0.5) * (Math.PI / 4)) * 1.05));
+    case 'hex':
+      return Array.from({ length: 6 }, (_, i) => P(Math.cos(i * (Math.PI / 3)) * 1.08, Math.sin(i * (Math.PI / 3)) * 1.08));
     default:
       return circlePoints(x, y, r);
   }

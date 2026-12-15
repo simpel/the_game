@@ -54,7 +54,7 @@ export default function Stage() {
 function Hint() {
   const last = useRef('');
   // the tutorial says it itself
-  const text = tutorialActive() ? '' : view.flash ?? (S.paused ? 'paused · build freely' : !S.towers.length && S.phase === 'play' ? 'tap a dot near the road to build' : '');
+  const text = tutorialActive() ? '' : view.flash ?? (S.paused ? 'paused · build freely' : !S.towers.length && S.phase === 'play' ? (view.edit ? 'tap a dot to build' : 'tap the map to build') : '');
   if (text) last.current = text; // kept while it fades out
   return (
     <div id="hint" className="lbl" style={{ opacity: text ? 1 : 0 }}>

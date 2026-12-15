@@ -1,8 +1,7 @@
-// The time button: a pie grows through the break like a clock, its centre
-// shows the wave number (dark while paused), and a badge shows the early-send coins. Tapping it drops a column of
+// The time button: a ring round its edge fills through the countdown like a clock, its centre
+// shows the wave number (dark while paused). Tapping it drops a column of
 // Pause · Play · Fast · Next wave. Next wave carries the coins for sending it early. The button and menu are React
-// (game/Hud.tsx); this holds the modes and the per-frame pie.
-import { FIRST_BREAK, WAVE_BREAK } from "../config/balance";
+// (game/Hud.tsx); this holds the modes and the per-frame ring.
 import { emit } from "../core/events";
 import { S } from "../core/state";
 import { enemiesLeft } from "../sim/waves";
@@ -47,15 +46,36 @@ export const TIME_ICONS = ICONS;
 export const TIME_LABELS = LABELS;
 export type TimeMode = Mode;
 
-/** Per frame: a pie grows through the break like a clock hand sweeping, full when the next wave comes. */
+/**
+ * How close the next coin is, 0 → 1: coins come as a wave's health comes off (sim/purse.ts), so of every open purse
+ * still owing coins, the one nearest its next coin.
+ */
+export function coinProgress(): number {
+  let best = 0;
+  for (const p of S.purses) {
+    if (p.paid >= p.coins || p.total <= 0) continue;
+    best = Math.max(best, Math.min(1, Math.max(0, (p.coins * p.removed) / p.total - p.paid)));
+  }
+  return best;
+}
+
+/** Per frame: the ring round the coin button eases toward how close the next coin is; it empties when one lands. */
+let coinShown = 0;
+export function tickCoin(): void {
+  const want = S.phase === "play" ? coinProgress() : 0;
+  coinShown = want < coinShown - 0.5 ? want : coinShown + (want - coinShown) * 0.2; // a coin paid: snap back to empty
+  const ring = document.getElementById("coinFill");
+  if (ring) ring.style.strokeDasharray = `${coinShown * 100} 100`;
+}
+
+/** Per frame: the ring fills through the countdown like a clock hand sweeping, full when the next wave comes. */
 export function tickClock(): void {
-  // in a break it grows like a clock toward the next wave; during a wave it shows what is left of the wave(s)
-  // running, shrinking as enemies fall (sent-early waves add to it)
+  // counting down (the last wave is all on the road) it grows like a clock toward the next wave; while a wave is
+  // still coming out it shows what is left on the road, shrinking as enemies fall
   let fill = 0;
-  if (S.phase === "play" && S.waveState === "break") {
-    const total = S.wave === 0 ? FIRST_BREAK : WAVE_BREAK;
-    fill = total > 0 ? 1 - Math.min(1, Math.max(0, S.breakLeft) / total) : 1; // no break: new road drawing out
-  } else if (S.phase === "play")
+  if (S.phase === "play" && S.breakTotal > 0)
+    fill = 1 - Math.min(1, Math.max(0, S.breakLeft) / S.breakTotal);
+  else if (S.phase === "play")
     fill = S.wavePeak > 0 ? Math.min(1, enemiesLeft() / S.wavePeak) : 0;
   const pie = document.getElementById("clockFill");
   if (pie) pie.style.strokeDasharray = `${fill * 100} 100`;

@@ -14,7 +14,12 @@ export const START_COINS = 8; // enough for four guns
 
 // Waves
 export const FIRST_BREAK = 0; // seconds before the first wave: none, wave 1 starts once the starting road has drawn out
-export const WAVE_BREAK = 0; // seconds between waves: none, the next starts once new road has drawn out
+// Waves overlap: the next one starts a pause after the last enemy of the one before is on the road (not once it
+// is beaten). The pause grows with the road, since a longer road takes longer to walk: base + per cell, capped.
+export const WAVE_PAUSE_BASE = 3;
+export const WAVE_PAUSE_PER_CELL = 0.12;
+export const WAVE_PAUSE_MIN = 4;
+export const WAVE_PAUSE_MAX = 18;
 export const WAVE_BASE = 6; // wave n has WAVE_BASE + WAVE_GROWTH * n enemies (swarm followers on top)
 export const WAVE_GROWTH = 2;
 export const BOSS_EVERY = 10; // every 10th wave brings a boss
@@ -26,11 +31,7 @@ export const BREATHER_SIZE = 0.85; // a breather has fewer enemies…
 export const BREATHER_HP = 0.8; // …and softer ones
 // Playing well pays: a wave with nothing reaching the house, and calling a wave before the break ends.
 export const CLEAN_BONUS = 1;
-export const EARLY_EVERY = 3; // sending a wave in a break promises +1 coin per this many seconds of break left…
-// Stacking waves (sending one on top of a running wave) multiplies the pay of every wave on the map once all are
-// cleared: ×(1 + STACK_MULT per extra wave), at most STACK_CAP. Nothing is paid until then (lost if you fall).
-export const STACK_MULT = 0.25;
-export const STACK_CAP = 2;
+export const EARLY_EVERY = 3; // sending a wave early promises +1 coin per this many seconds of countdown skipped
 export const DEPOT_CLEAR = 3.5; // no building this close to the depot
 export const BUILD_REACH = 3; // towers go at most this many cells from the road (or a dug tunnel)
 export const TERRAIN_CLEAR = 6; // terrain keeps this far from the depot
@@ -76,7 +77,6 @@ export const ROAD_STRAIGHT = 0.75; // after that, chance per cell it keeps going
 export const DIG_MIN_ROAD = 30; // diggers only show up once the road is this long
 export const DIG_RATE = 1.6; // cells per second per digging digger
 export const DIG_ARMOR = 0.5; // damage taken while digging
-export const DIG_IDLE = 10; // seconds unworked (and no digger alive) before a tunnel caves in
 // gates: placed on a dug tunnel cell; only diggers pound them down, everything else turns back to the road
 export const GATE_HP = 10; // steps a new gate has; a digger knocks off one per GATE_POUND seconds
 export const GATE_HP_UP = 10; // steps each Armor level adds (and fills)

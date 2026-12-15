@@ -20,6 +20,11 @@ export const fireSounds: Record<TowerType | 'guard', () => void> = {
     if (!allow('healer', 0.3)) return;
     tone({ freq: 659.25, to: 987.77, dur: 0.28, type: 'sine', gain: 0.05, attack: 0.03 }); // a soft rising chime
   },
+  pulse: () => {
+    if (!allow('pulse', 0.2)) return;
+    tone({ freq: 196, to: 131, dur: 0.22, type: 'sine', gain: 0.1, attack: 0.01 }); // a soft low thump
+    tone({ freq: 587.33, to: 392, dur: 0.18, type: 'triangle', gain: 0.03, attack: 0.01 });
+  },
   frost: () => {
     if (!allow('frost', 0.2)) return;
     tone({ freq: 1318.5, to: 1046.5, dur: 0.35, gain: 0.04, attack: 0.02 });

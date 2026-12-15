@@ -13,6 +13,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* coins and the wave clock sit centred; the cog keeps the right corner */
 #hud #cogBtn{position:absolute;right:0;top:0}
 #hud #leaveBtn{position:absolute;left:0;top:0}
+/* the edit toggle: centred on the right edge */
+#editBtn{position:fixed;right:max(16px,env(safe-area-inset-right));top:50%;margin-top:-44px;z-index:3;pointer-events:auto;
+  width:48px;height:88px;padding:0;border:none;border-radius:24px;background:var(--card);box-shadow:0 2px 8px rgba(60,50,40,.1);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-around;color:var(--muted)}
+#editBtn svg{position:relative;transition:color .25s}
+#editBtn .knob{position:absolute;left:4px;top:4px;width:40px;height:40px;border-radius:50%;background:var(--ink);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+#editBtn.on .knob{transform:translateY(40px)}
+#editBtn:not(.on) .map,#editBtn.on .build{color:#fff}
 #leave .msg,#about .msg{margin:6px 0 14px;color:var(--muted);font-size:15px}
 #aboutName{font-size:48px;font-weight:600;letter-spacing:-.04em;line-height:1;margin-top:8px}
 #leave .pill{width:210px;margin:0}
@@ -31,6 +39,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ov h2{margin:0 0 6px;font-weight:600;font-size:20px;letter-spacing:-.01em}
 /* gold, like every price badge: coins read as coins, the white wave clock beside it as time */
 #coinBtn{position:relative;background:#d9a531;color:#fff}
+#coinBtn #coinN{position:relative}
+/* progress to the next coin: a light ring just inside the coin's edge, filling clockwise from the top */
+#coinBtn .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+#coinBtn .ring circle{fill:none;stroke-width:3;stroke-linecap:round}
+#coinBtn .ring .track{stroke:rgba(255,255,255,.22)}
+#coinBtn .ring #coinFill{stroke:#fff;stroke-dasharray:0 100}
 #coinN{display:inline-block}
 /* kills toward the next perk: a ring round the coin button that fills clockwise from the top */
 #cards{display:flex;flex-direction:column;gap:10px}
@@ -59,6 +73,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 #big{font-size:72px;font-weight:600;letter-spacing:-.04em;line-height:1}
 .pill{border:none;background:var(--ink);color:#fff;border-radius:999px;padding:14px 34px;font-weight:600;font-size:15px;margin-top:14px}
 .btns{display:flex;gap:8px}
+/* what each HUD number is: a small label under the coin and wave buttons (out of the flow, so nothing shifts) */
+.hudTag{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);pointer-events:none;white-space:nowrap;
+  font-size:9px;font-weight:600;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:#7d746a;
+  text-shadow:0 0 2px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg)}
 .ib{pointer-events:auto;color:var(--ink);width:44px;height:44px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 8px rgba(60,50,40,.1);display:grid;place-items:center;font-weight:600;font-size:14px}
 .ib.on{background:var(--ink);color:#fff}
 .ib[hidden]{display:none}
@@ -120,10 +138,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #pop #pickBtn,#pop #healBtn,#pop #sonicBtn,#pop .pb.bt{background:var(--card)}
 #pop .pb.bt .ti{width:40px;height:40px}
 #pop .pb.bt:disabled .ti{opacity:.4}
-/* the build button a long press is dragged onto (scale, not transform: GSAP owns that) */
-#pop .pb.bt{transition:scale .12s ease-out,box-shadow .12s}
-#pop .pb.bt.hot{scale:1.15;box-shadow:0 0 0 3px var(--ink),0 6px 18px rgba(60,50,40,.25)}
-#pop .pb.bt.hot:disabled{box-shadow:0 0 0 3px var(--muted),0 4px 14px rgba(60,50,40,.16)}
 #healBtn{color:#c9584a}
 #pickBtn svg{margin:2px 0}
 .pb.br svg{height:18px;flex:none}
@@ -163,14 +177,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 #timeBtn{position:relative}
 #timeBtn #timeIcon{position:relative;display:grid;place-items:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 #timeBtn .price[hidden]{display:none}
-/* the break as a clock: a pie grows from twelve o'clock until the next wave comes */
-#timeBtn .pie{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
-#timeBtn .pie circle{fill:none;stroke:rgba(217,165,49,.35);stroke-width:22;stroke-dasharray:0 100}
+/* the countdown as a ring round the edge, like the coin's, filling clockwise from twelve until the next wave comes */
+#timeBtn .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+#timeBtn .ring circle{fill:none;stroke-width:3;stroke-linecap:round}
+#timeBtn .ring .track{stroke:rgba(217,165,49,.22)}
+#timeBtn .ring #clockFill{stroke:#d9a531;stroke-dasharray:0 100}
+#timeBtn.on .ring .track{stroke:rgba(255,255,255,.22)}
+#timeBtn.on .ring #clockFill{stroke:#fff}
 
 /* the change floating off a HUD count: a small solid badge, like the price badges (no glow, so it stays sharp) */
 .delta{position:fixed;z-index:7;pointer-events:none;min-width:22px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;
   font-size:11px;font-weight:600;color:#fff;background:#d9a531;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgba(60,50,40,.2)}
-.delta.wave{background:var(--ink)}
 .delta.spend{background:var(--muted)}
 /* the house's lives left after a hit: one step bigger, in the danger red */
 .delta.lives{min-width:28px;height:26px;padding:0 8px;border-radius:13px;font-size:15px;background:#e05a47}

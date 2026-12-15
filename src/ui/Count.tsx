@@ -3,22 +3,18 @@
 // touches it again (a changing text child would overwrite the NumberFlow element).
 import { useLayoutEffect, useRef, useState, type HTMLAttributes } from 'react';
 import { setCount } from './counter';
-import * as motion from './motion';
 
 interface Props extends HTMLAttributes<HTMLSpanElement> {
   value: number;
   prefix?: string;
-  /** HUD counts: the difference floats off the button (motion.count). */
-  float?: 'coin' | 'wave';
 }
 
-export function Count({ value, prefix = '', float, ...rest }: Props) {
+export function Count({ value, prefix = '', ...rest }: Props) {
   const ref = useRef<HTMLSpanElement>(null);
   const [first] = useState(() => prefix + value);
   useLayoutEffect(() => {
-    if (float) motion.count(ref.current!, value, float);
-    else setCount(ref.current!, value, prefix);
-  }, [value, prefix, float]);
+    setCount(ref.current!, value, prefix);
+  }, [value, prefix]);
   return (
     <span ref={ref} {...rest}>
       {first}

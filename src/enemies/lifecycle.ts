@@ -61,7 +61,8 @@ function reachDepot(e: Enemy): void {
   e.hp = 0;
   e.gone = true;
   if (S.phase !== "play") return;
-  S.leaked = true;
+  const purse = S.purses.find((q) => q.wave === e.wave);
+  if (purse) purse.leaked = true;
   const dmg = ENEMIES[e.type].damage * HIT_SCALE * S.tune.hit * share; // × the live tuning's hit knob
   const walled = S.wall > 0;
   const wallLost = share; // one step per hit, whatever hit it, × what is left of it

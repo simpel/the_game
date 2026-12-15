@@ -5,7 +5,7 @@ export interface Point {
   y: number;
 }
 
-export type TowerType = 'gun' | 'burst' | 'frost' | 'long' | 'healer' | 'gate';
+export type TowerType = 'gun' | 'burst' | 'frost' | 'long' | 'healer' | 'pulse' | 'gate';
 export type TowerBranch = 'reach' | 'power' | 'speed' | 'armor' | 'guns';
 export type DepotBranch = 'walls' | 'guard' | 'field';
 export type Branch = TowerBranch | DepotBranch;

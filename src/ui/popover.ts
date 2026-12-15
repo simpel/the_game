@@ -86,30 +86,15 @@ export function popoverOpened(instant = false): void {
   menuWaiting = true;
 }
 
-/** The open build menu's button under screen point (sx, sy) (enabled or not), for a press dragged onto it. */
-export function buildButtonAt(sx: number, sy: number): HTMLButtonElement | null {
-  const pop = document.getElementById("pop");
-  if (!view.spot || !pop || !layout) return null;
-  const k = cam.z / layoutZ;
-  const px = parseFloat(pop.style.left);
-  const py = parseFloat(pop.style.top);
-  const buttons = menuButtons();
-  let hit: HTMLButtonElement | null = null;
-  let best = (BUTTON + 10) * k;
-  layout.at.forEach((q, i) => {
-    const d = Math.hypot(px + q.x * k - sx, py + q.y * k - sy);
-    if (d < best && buttons[i] instanceof HTMLButtonElement) {
-      best = d;
-      hit = buttons[i] as HTMLButtonElement;
-    }
-  });
-  return hit;
-}
 
 /** Half a menu button's width, in px (see #pop .pb in style.css). */
 const BUTTON = 28;
 /** Button centres sit this far out from the edge of what was picked, in px: the same for every menu. */
 const RING = 2 * BUTTON + 20;
+/** How far the ring may widen (× RING) to keep every button off the road; the first that does is used. */
+const RING_GROWTH = [1, 1.4, 1.8, 2.3, 2.9];
+/** The widening picked on open, kept while the menu is open. */
+let ringGrow = 1;
 const SPACING = 22; // between neighbouring buttons on the ring
 export const MENU_MARGIN = { side: 12, top: 72, bottom: 24 };
 const MARGIN = MENU_MARGIN; // screen edges, the HUD on top
@@ -220,7 +205,8 @@ function arcCost(
   road: { x: number; y: number }[],
   h: number,
 ): number {
-  const pts: { x: number; y: number }[] = [];
+  // sample points: each button's centre and rim (a button over the road hides it: weighs most), then its label
+  const pts: { x: number; y: number; button: boolean }[] = [];
   at.forEach((q, i) => {
     for (const [dx, dy] of [
       [0, 0],
@@ -228,11 +214,15 @@ function arcCost(
       [-1, 0],
       [0, 1],
       [0, -1],
+      [0.7, 0.7],
+      [-0.7, 0.7],
+      [0.7, -0.7],
+      [-0.7, -0.7],
     ])
-      pts.push({ x: q.x + dx * BUTTON, y: q.y + dy * BUTTON });
+      pts.push({ x: q.x + dx * BUTTON, y: q.y + dy * BUTTON, button: true });
     if (tags[i]) {
       const b = tagBox(q, tags[i]);
-      for (let x = b.x0; x <= b.x1; x += 16) pts.push({ x, y: (b.y0 + b.y1) / 2 });
+      for (let x = b.x0; x <= b.x1; x += 16) pts.push({ x, y: (b.y0 + b.y1) / 2, button: false });
     }
   });
   const roadR = ROAD_WIDTH / 2 + 0.1;
@@ -264,7 +254,7 @@ function arcCost(
       sy < MARGIN.top ||
       sy > screen.height - MARGIN.bottom
     )
-      cost += 3;
+      cost += 1; // the camera centres the menu afterwards, so the edges matter less than the road
     const w = { x: base.x + q.x / z, y: base.y + q.y / z };
     if (
       road.some(
@@ -274,11 +264,20 @@ function arcCost(
           Math.hypot(r.x - w.x, r.y - w.y) < roadR + 0.25,
       )
     )
-      cost += 1;
+      cost += q.button ? 8 : 2; // never a button over the road if any heading keeps it clear
     if (S.towers.some((o) => o !== self && Math.hypot(o.x - w.x, o.y - w.y) < 0.5))
       cost += 1;
   }
   return cost + 0.4 * (1 - Math.cos(h)) + 0.3 * Math.abs(Math.sin(h));
+}
+
+/** How many buttons of an arc would sit over the road (centre within the road's half width and a bit). */
+function buttonsOnRoad(base: Point, z: number, at: { x: number; y: number }[], road: { x: number; y: number }[]): number {
+  const r = ROAD_WIDTH / 2 + BUTTON / z;
+  return at.filter((q) => {
+    const w = { x: base.x + q.x / z, y: base.y + q.y / z };
+    return road.some((p) => Math.abs(p.x - w.x) < r && Math.abs(p.y - w.y) < r && Math.hypot(p.x - w.x, p.y - w.y) < r);
+  }).length;
 }
 
 /**
@@ -307,27 +306,28 @@ export function positionPopover(opening = false): void {
   );
   const reach = t?.kind === "depot" ? houseReach() : t ? 0.4 : 0.25;
   const clearOf = reach * layoutZ; // the house, tower or spot, in px
-  const R = clearOf + RING;
-  const da = (2 * BUTTON + SPACING) / R; // centre to centre along the ring
+  const step = 2 * BUTTON + SPACING; // centre to centre along the ring
   if (opening) {
+    // the ring keeps its spacing; if no heading keeps every button off the road (a spot right by the road with
+    // many buttons wraps most of the way round), the ring widens step by step, so the arc spans less of a circle
     const road = roadSamples();
-    let best = Infinity;
-    for (let i = 0; i < 36; i++) {
-      const h = (i / 36) * 2 * Math.PI;
-      const c = arcCost(
-        t,
-        stand,
-        p,
-        layoutZ,
-        arc(buttons.length, R, da, h),
-        tags,
-        road,
-        h,
-      );
-      if (c < best) ((best = c), (heading = h));
+    let fewest = Infinity;
+    for (const grow of RING_GROWTH) {
+      const R = clearOf + RING * grow;
+      let best = Infinity;
+      let bestH = 0;
+      for (let i = 0; i < 36; i++) {
+        const h = (i / 36) * 2 * Math.PI;
+        const c = arcCost(t, stand, p, layoutZ, arc(buttons.length, R, step / R, h), tags, road, h);
+        if (c < best) ((best = c), (bestH = h));
+      }
+      const hits = buttonsOnRoad(stand, layoutZ, arc(buttons.length, R, step / R, bestH), road);
+      if (hits < fewest) ((fewest = hits), (heading = bestH), (ringGrow = grow));
+      if (!hits) break;
     }
   }
-  const at = arc(buttons.length, R, da, heading);
+  const R = clearOf + RING * ringGrow;
+  const at = arc(buttons.length, R, step / R, heading);
   layout = { at, tags, clearOf };
   pop.style.left = Math.round(p.x) + "px";
   pop.style.top = Math.round(p.y) + "px";
