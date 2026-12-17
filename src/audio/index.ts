@@ -12,7 +12,6 @@ export function bindAudio(): void {
   document.addEventListener('visibilitychange', () => setBackground(document.hidden));
 
   on('fire', (shooter) => sound.fireSounds[shooter]());
-  on('impact', sound.impact);
   on('kill', sound.kill);
   // a damaged house makes no sound: its alarm is the red pulse on the ground under it (render/depot.ts)
   on('jammed', sound.jammed);

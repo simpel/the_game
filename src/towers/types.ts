@@ -1,12 +1,11 @@
 import type { Tower, TowerBranch, TowerType } from '../core/types';
 
-export type TowerShape = 'circle' | 'square' | 'tri' | 'diamond' | 'octa' | 'hex' | 'gate';
+export type TowerShape = 'circle' | 'tri' | 'diamond' | 'octa' | 'hex' | 'gate';
 
 export interface TowerStats {
   range: number;
   rate: number; // shots per second
   damage: number;
-  area: number; // burst radius (0 if none)
   slow: number; // seconds of slow applied (0 if none)
 }
 
@@ -21,7 +20,6 @@ export interface TowerDef {
   range: number;
   rate: number;
   damage: number;
-  area?: number;
   slow?: number;
   /** Has a barrel that turns towards its target (false: pulses in place). */
   turret: boolean;

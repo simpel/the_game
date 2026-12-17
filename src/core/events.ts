@@ -14,8 +14,6 @@ interface GameEvents {
   // moments worth a sound (src/audio)
   /** A tower (or the depot's guard gun) fired or pulsed. */
   fire: [shooter: TowerType | 'guard'];
-  /** A burst shell landed. */
-  impact: [];
   kill: [type: EnemyType];
   /** A gunner's shot jammed a tower. */
   jammed: [];

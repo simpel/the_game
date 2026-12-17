@@ -6,7 +6,6 @@ import type {
   Enemy,
   EnemyType,
   Point,
-  Shell,
   TerrainObject,
   TerrainSample,
   TerrainKind,
@@ -52,7 +51,6 @@ export interface State {
 
   enemies: Enemy[];
   bullets: Bullet[];
-  shells: Shell[];
   effects: Effect[];
   spawnTimer: number;
   queue: EnemyType[]; // enemies due next (swarm followers, bosses, newcomers)
@@ -193,7 +191,6 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     coins: START_COINS,
     enemies: [],
     bullets: [],
-    shells: [],
     effects: [],
     spawnTimer: 0,
     queue: [],

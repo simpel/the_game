@@ -5,7 +5,7 @@ export interface Point {
   y: number;
 }
 
-export type TowerType = 'gun' | 'burst' | 'frost' | 'long' | 'healer' | 'pulse' | 'gate';
+export type TowerType = 'gun' | 'frost' | 'long' | 'healer' | 'pulse' | 'gate';
 export type TowerBranch = 'reach' | 'power' | 'speed' | 'armor' | 'guns';
 export type DepotBranch = 'walls' | 'guard' | 'field';
 export type Branch = TowerBranch | DepotBranch;
@@ -129,19 +129,6 @@ export type Bullet = {
   done: boolean;
 } & ({ target: Enemy; damage: number } | { target: Tower; jam: number; damage: number });
 
-/** A lobbed burst shell: lands after `duration` and hurts everything within `area`. */
-export interface Shell {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-  t: number;
-  duration: number;
-  damage: number;
-  area: number;
-  color: string;
-  done: boolean;
-}
 
 
 /** Lakes and mountains block the road and building; grass is just greener ground (no effect on play). */

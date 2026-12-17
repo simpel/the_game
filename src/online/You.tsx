@@ -50,7 +50,9 @@ function tiles(runs: MyRun[], total: number): Tile[] {
   const withStats = runs.filter((r) => r.stats);
   const sum = (f: (r: MyRun) => number): number => withStats.reduce((a, r) => a + f(r), 0);
   const placed: Partial<Record<TowerType, number>> = {};
-  for (const r of withStats) for (const [t, n] of Object.entries(r.stats!.placed)) placed[t as TowerType] = (placed[t as TowerType] ?? 0) + (n ?? 0);
+  // towers no longer in the game (old runs) don't count
+  for (const r of withStats)
+    for (const [t, n] of Object.entries(r.stats!.placed)) if (t in TOWERS) placed[t as TowerType] = (placed[t as TowerType] ?? 0) + (n ?? 0);
   const fav = (Object.entries(placed) as [TowerType, number][]).sort((a, b) => b[1] - a[1])[0];
   const longest = Math.max(0, ...withStats.map((r) => r.stats!.secs));
   return [

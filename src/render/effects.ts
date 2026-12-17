@@ -1,7 +1,7 @@
 import { S } from '../core/state';
 import { ctx } from './canvas';
 
-/** Bullets, lobbed shells and short-lived effects. */
+/** Bullets and short-lived effects. */
 export function drawShots(): void {
   ctx.lineCap = 'round';
   for (const b of S.bullets) {
@@ -14,15 +14,6 @@ export function drawShots(): void {
     ctx.fillStyle = b.color;
     ctx.beginPath();
     ctx.arc(b.x, b.y, 0.05, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  for (const s of S.shells) {
-    const k = s.t / s.duration;
-    const x = s.x0 + (s.x1 - s.x0) * k;
-    const y = s.y0 + (s.y1 - s.y0) * k - Math.sin(k * Math.PI) * 0.6;
-    ctx.fillStyle = s.color;
-    ctx.beginPath();
-    ctx.arc(x, y, 0.09, 0, Math.PI * 2);
     ctx.fill();
   }
 }

@@ -56,18 +56,6 @@ function tickTowers(dt: number): void {
   }
 }
 
-function tickShells(dt: number): void {
-  for (const s of S.shells) {
-    s.t += dt;
-    if (s.t < s.duration || s.done) continue;
-    s.done = true;
-    for (const e of S.enemies) if (e.hp > 0 && hypot(e.x - s.x1, e.y - s.y1) < s.area) hurt(e, s.damage);
-    ring(s.x1, s.y1, 0.15, s.area, s.color, 0.35);
-    emit('impact');
-  }
-  S.shells = S.shells.filter((s) => !s.done);
-}
-
 function tickBullets(dt: number): void {
   for (const b of S.bullets) {
     const tx = b.target.x;
@@ -110,7 +98,6 @@ function tickBullets(dt: number): void {
 export function tickCombat(dt: number): void {
   tickDepot(dt);
   tickTowers(dt);
-  tickShells(dt);
   tickBullets(dt);
   for (const t of S.towers) t.kick = Math.max(0, t.kick - dt * 7);
 }

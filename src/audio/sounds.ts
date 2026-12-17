@@ -11,11 +11,6 @@ const note = (i: number) => SCALE[Math.max(0, Math.min(SCALE.length - 1, i))];
 export const fireSounds: Record<TowerType | 'guard', () => void> = {
   gun: () => allow('gun', 0.07) && tone({ freq: 1046.5, to: 784, dur: 0.06, type: 'triangle', gain: 0.07 }),
   guard: () => allow('guard', 0.1) && tone({ freq: 784, to: 587, dur: 0.07, type: 'triangle', gain: 0.07 }),
-  burst: () => {
-    if (!allow('burst', 0.12)) return;
-    tone({ freq: 220, to: 110, dur: 0.12, gain: 0.12 });
-    noise({ dur: 0.08, freq: 900, gain: 0.04 });
-  },
   healer: () => {
     if (!allow('healer', 0.3)) return;
     tone({ freq: 659.25, to: 987.77, dur: 0.28, type: 'sine', gain: 0.05, attack: 0.03 }); // a soft rising chime
@@ -37,12 +32,6 @@ export const fireSounds: Record<TowerType | 'guard', () => void> = {
   },
   gate: () => allow('gate', 0.1) && tone({ freq: 698, to: 523, dur: 0.07, type: 'triangle', gain: 0.06 }),
 };
-
-export function impact(): void {
-  if (!allow('impact', 0.08)) return;
-  noise({ dur: 0.18, freq: 1200, to: 300, gain: 0.08 });
-  tone({ freq: 140, to: 70, dur: 0.15, gain: 0.08 });
-}
 
 export function kill(type: EnemyType): void {
   if (type === 'boss') {

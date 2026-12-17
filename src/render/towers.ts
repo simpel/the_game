@@ -16,11 +16,6 @@ function shapePath(shape: TowerShape, x: number, y: number, r: number, begin = t
       ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, Math.PI * 2);
       break;
-    case 'square': {
-      const q = r * 0.88;
-      ctx.roundRect(x - q, y - q, q * 2, q * 2, r * 0.22);
-      break;
-    }
     case 'tri':
       ctx.moveTo(x, y - r * 1.1);
       ctx.lineTo(x + r * 1.05, y + r * 0.75);
@@ -56,7 +51,7 @@ export type TowerLook = Pick<Tower, 'type' | 'x' | 'y' | 'level' | 'kick' | 'ang
 
 /** Pop-in on placing (on the always-running clock, so it plays while paused). */
 const popIn = (t: TowerLook): number => {
-  const age = S.clock - t.born;
+  const age = (S ? S.clock : Infinity) - t.born; // no game yet (an icon on a screen opened first): fully in
   return age < 0.3 ? 1 - Math.pow(1 - age / 0.3, 3) + Math.sin((age / 0.3) * Math.PI) * 0.15 : 1;
 };
 
@@ -78,8 +73,6 @@ function shapePoints(shape: TowerShape, x: number, y: number, r: number): Point[
   switch (shape) {
     case 'circle':
       return circlePoints(x, y, r);
-    case 'square':
-      return [P(-0.88, -0.88), P(0.88, -0.88), P(0.88, 0.88), P(-0.88, 0.88)];
     case 'tri':
       return [P(0, -1.1), P(1.05, 0.75), P(-1.05, 0.75)];
     case 'diamond':

@@ -18,7 +18,6 @@ export function towerStats(
       range: g ? 1.8 + 0.45 * g : 0,
       rate: 1.5,
       damage: g ? 0.8 * ipow(1.5, g - 1) : 0,
-      area: 0,
       slow: 0,
     };
   }
@@ -26,7 +25,6 @@ export function towerStats(
     range: def.range * (1 + 0.16 * u.reach),
     rate: def.rate * ipow(1.3, u.speed),
     damage: def.damage * ipow(1.55, u.power),
-    area: def.area ? def.area * (1 + 0.1 * u.power) : 0,
     slow: def.slow ? def.slow * (1 + 0.25 * u.power) : 0,
   };
 }
