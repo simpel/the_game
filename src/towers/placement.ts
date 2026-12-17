@@ -18,9 +18,19 @@ export function placeTower(
   y: number,
   type: TowerType,
 ): Tower | null {
-  const k = key(x, y);
   if (S.phase !== "play" || !canAfford(type) || !fits(type, x, y)) return null;
   const cost = TOWERS[type].cost;
+  const t = addTower(type, x, y, cost);
+  S.coins -= cost;
+  S.stats.placed[type] = (S.stats.placed[type] ?? 0) + 1;
+  refreshBuildSpots();
+  emit("placed");
+  emit("changed");
+  return t;
+}
+
+/** Puts a new level-1 tower on (x, y), `spent` paid for it (what selling gives half of back). */
+function addTower(type: TowerType, x: number, y: number, spent: number): Tower {
   const hp = type === "gate" ? GATE_HP : TOWER_HP;
   const t: Tower = {
     kind: "tower",
@@ -32,7 +42,7 @@ export function placeTower(
     kick: 0,
     level: 1,
     upgrades: { reach: 0, power: 0, speed: 0, armor: 0, guns: 0 },
-    spent: cost,
+    spent,
     angle: -Math.PI / 2,
     born: S.clock,
     job: null,
@@ -41,13 +51,32 @@ export function placeTower(
     maxHp: hp,
   };
   S.towers.push(t);
-  S.towerAt.set(k, t);
-  S.coins -= cost;
-  S.stats.placed[type] = (S.stats.placed[type] ?? 0) + 1;
-  refreshBuildSpots();
-  emit("placed");
-  emit("changed");
+  S.towerAt.set(key(x, y), t);
   return t;
+}
+
+/**
+ * Every run starts with one free Dot beside the road, about halfway along it: the cell next to the road nearest
+ * its middle that is a build spot. No randomness, so a replay starts the same. Free, so selling it gives nothing.
+ */
+export function placeStartingDot(): void {
+  const road = S.road;
+  const mid = Math.floor(road.length / 2);
+  const order = road.map((_, i) => i).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b);
+  for (const i of order) {
+    const c = road[i];
+    const n = road[i + 1] ?? road[i - 1];
+    if (!n) continue;
+    const [dx, dy] = [n.x - c.x, n.y - c.y];
+    for (const [sx, sy] of [[-dy, dx], [dy, -dx]]) {
+      const x = c.x + sx;
+      const y = c.y + sy;
+      if (!S.buildSpots.has(key(x, y)) || sealsRoad(key(x, y))) continue;
+      addTower("gun", x, y, 0);
+      refreshBuildSpots();
+      return;
+    }
+  }
 }
 
 /**
