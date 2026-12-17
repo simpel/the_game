@@ -5,6 +5,7 @@ import type { Tower, TowerType } from "../core/types";
 import { key } from "../core/util";
 import { rerouteAround } from "../enemies/digger/tunnels";
 import { refreshBuildSpots } from "../world/buildSpots";
+import { sealsRoad } from "../world/road";
 import { gateSpot } from "./gate";
 import { TOWERS } from "./index";
 
@@ -49,14 +50,19 @@ export function placeTower(
   return t;
 }
 
-/** Whether a tower of this type may stand on (x, y): a gate only on a dug tunnel cell, the rest where the dig allows. */
+/**
+ * Whether a tower of this type may stand on (x, y): a gate only on a dug tunnel cell, the rest where the dig
+ * allows and not where it would shut the road's end in (the road must always be able to grow).
+ */
 const fits = (
   type: TowerType,
   x: number,
   y: number,
   moving?: Tower,
 ): boolean =>
-  type === "gate" ? gateSpot(x, y, moving) : rerouteAround(key(x, y));
+  type === "gate"
+    ? gateSpot(x, y, moving)
+    : !sealsRoad(key(x, y)) && rerouteAround(key(x, y));
 
 export function moveTower(t: Tower, x: number, y: number): boolean {
   const k = key(x, y);

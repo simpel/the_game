@@ -6,7 +6,6 @@ import {
   DEPOT_RADIUS,
   HIT_SCALE,
   WALL_GAP,
-  WALL_LEAK,
 } from "../config/balance";
 import { poundGate } from "../towers/gate";
 import { ENEMIES } from "./index";
@@ -67,9 +66,8 @@ function reachDepot(e: Enemy): void {
   const walled = S.wall > 0;
   const wallLost = share; // one step per hit, whatever hit it, × what is left of it
   if (walled) {
-    // the wall takes the hit and sinks; the house behind it takes a little, and doesn't shake
+    // the wall takes the whole hit and sinks; the house behind it takes nothing and doesn't shake
     S.wall = Math.max(0, S.wall - wallLost);
-    S.lives -= dmg * WALL_LEAK;
     shards(e.x, e.y, ENEMIES[e.type].color, 4, ENEMIES[e.type].size);
   } else {
     S.lives -= dmg;

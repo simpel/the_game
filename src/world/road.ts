@@ -99,6 +99,81 @@ function canStep(
   return true;
 }
 
+/** A pocket this big counts as open ground: the room check stops looking there. */
+const ROOM_ENOUGH = 1200;
+
+/**
+ * A way out from the road's end at `tip` to open ground, past everything built or dug (with a margin), as the
+ * cells from the tip's first step to the way out; null if the end is shut in. `blocked` adds cells taken on
+ * top of road, towers, tunnels and terrain. Breadth-first in a fixed order, so it is deterministic.
+ */
+function wayOut(tip: Point, blocked: Set<string>): Point[] | null {
+  let x0 = tip.x, x1 = tip.x, y0 = tip.y, y1 = tip.y;
+  const grow = (x: number, y: number) => {
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  };
+  for (const c of S.road) grow(c.x, c.y);
+  for (const t of S.towers) grow(t.x, t.y);
+  for (const k of [...S.tunnelCells, ...blocked]) {
+    const i = k.indexOf(",");
+    grow(+k.slice(0, i), +k.slice(i + 1));
+  }
+  const M = 2; // margin: past this, terrain alone (separate convex objects) can't close a pocket
+  const free = (x: number, y: number, k: string) =>
+    !terrainAt(x, y) && !S.roadSet.has(k) && !blocked.has(k) && !S.towerAt.has(k) && !S.tunnelCells.has(k);
+  const from = new Map<string, Point | null>([[key(tip.x, tip.y), null]]);
+  const back = (p: Point): Point[] => {
+    const path: Point[] = [];
+    for (let c: Point | null = p; c && (c.x !== tip.x || c.y !== tip.y); c = from.get(key(c.x, c.y)) ?? null)
+      path.unshift(c);
+    return path;
+  };
+  const queue: Point[] = [tip];
+  for (let i = 0; i < queue.length; i++) {
+    const c = queue[i];
+    for (const [dx, dy] of NEIGHBOURS_4) {
+      const x = c.x + dx;
+      const y = c.y + dy;
+      const k = key(x, y);
+      if (from.has(k) || !free(x, y, k)) continue;
+      from.set(k, c);
+      const p = { x, y };
+      // out past everything, or a pocket so big it is open ground for good
+      if (x < x0 - M || x > x1 + M || y < y0 - M || y > y1 + M || from.size > ROOM_ENOUGH) return back(p);
+      queue.push(p);
+    }
+  }
+  return null;
+}
+
+/** Whether the road's end at `tip` still has a way out to open ground: the road must always be able to grow. */
+const hasRoom = (tip: Point, blocked: Set<string>): boolean => wayOut(tip, blocked) !== null;
+
+/**
+ * Would a tower on `k` shut the road's end in, so it could never grow again? (If the end is already shut in,
+ * the tower is no worse: allowed.)
+ */
+export function sealsRoad(k: string): boolean {
+  const tip = S.road[S.road.length - 1];
+  if (!tip || S.roadSet.has(k)) return false;
+  return hasRoom(tip, new Set()) && !hasRoom(tip, new Set([k]));
+}
+
+/** Every cell a tower would shut the road's end in on (each lies on any way out, so only one way out is tried). */
+export function roadSeals(): Set<string> {
+  const out = new Set<string>();
+  const tip = S.road[S.road.length - 1];
+  const path = tip ? wayOut(tip, new Set()) : null;
+  for (const c of path ?? []) {
+    const k = key(c.x, c.y);
+    if (!hasRoom(tip, new Set([k]))) out.add(k);
+  }
+  return out;
+}
+
 /** How many cells the road's last stretch has run straight. */
 function currentRun(): number {
   const r = S.road;
@@ -118,7 +193,8 @@ function currentRun(): number {
 /**
  * Extends the road by `n` cells with a randomised depth-first walk: it runs straight for at least ROAD_MIN_RUN
  * cells, then may turn, leaning away from the depot. Tries without touching itself first, then allows
- * running alongside. Returns false if boxed in (the road never crosses itself).
+ * running alongside. Every step keeps a way out to open ground (`hasRoom`), so the road never grows into a
+ * dead end. Returns false if boxed in (the road never crosses itself).
  */
 export function growRoad(n: number): boolean {
   const depot = S.road[0];
@@ -157,6 +233,11 @@ export function growRoad(n: number): boolean {
         const y = tip.y + d[1];
         if (!canStep(x, y, tip, planned, strict)) continue;
         planned.add(key(x, y));
+        // never into a pocket: from every new end there must still be a way out, so the road can always grow
+        if (!hasRoom({ x, y }, planned)) {
+          planned.delete(key(x, y));
+          continue;
+        }
         added.push({ x, y });
         if (walk({ x, y }, d, steps + 1, d === dir ? run + 1 : 1)) return true;
         planned.delete(key(x, y));

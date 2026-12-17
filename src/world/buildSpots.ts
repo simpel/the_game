@@ -3,11 +3,13 @@ import type { Point } from "../core/types";
 import { S } from "../core/state";
 import { key, parseKey } from "../core/util";
 import { gateReserved } from "../towers/gate";
+import { roadSeals } from "./road";
 import { terrainAt } from "./terrain";
 
 /**
  * Towers go on open cells within BUILD_REACH of the road or a dug tunnel: not on road, dug tunnel,
- * lakes or mountains, the enemy entry (3×3), or within DEPOT_CLEAR of the depot.
+ * lakes or mountains, the enemy entry (3×3), within DEPOT_CLEAR of the depot, or where they would shut the
+ * road's end in (`roadSeals`).
  * Call after anything that changes those.
  */
 export function refreshBuildSpots(): void {
@@ -20,6 +22,7 @@ export function refreshBuildSpots(): void {
     }
   const near = withinReach([...S.road, ...dugCells]);
   const entry = S.road[S.road.length - 1];
+  const seals = roadSeals();
   const extra = S.buildSpots.extra; // survives refreshes (a tower being moved keeps its own cell)
 
   const ok = (x: number, y: number): boolean => {
@@ -30,6 +33,7 @@ export function refreshBuildSpots(): void {
     if (x * x + y * y <= DEPOT_CLEAR * DEPOT_CLEAR) return false;
     if (Math.abs(x - entry.x) <= 1 && Math.abs(y - entry.y) <= 1) return false;
     if (gateReserved(x, y)) return false; // a gate's lookout post goes there
+    if (seals.has(k)) return false; // the road must always be able to grow
     return true;
   };
 

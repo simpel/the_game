@@ -52,7 +52,6 @@ export const HEALTH_UP = 10; // the house's health upgrade adds this much, with 
 export const HEAL_COST = 2; // …for this many coins (each one after costs one more)
 export const UPGRADE_GROWTH = 1.7; // each upgrade a tower already has multiplies the next one's price by this: exponential
 export const WALL_PER_LEVEL = 3; // wall steps each Walls level adds; a hit takes one step × the enemy's health share
-export const WALL_LEAK = 0.25; // share of a hit the house still takes while the wall stands
 export const WALL_GAP = 0.85; // cells between the house and its wall (room for the wall's shadow); enemies stop at the wall
 
 // towers under fire: gunners take health; a broken tower holds fire until repaired
