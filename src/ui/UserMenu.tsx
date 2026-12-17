@@ -1,5 +1,6 @@
 // The user menu, top right on every screen but the game itself: who is playing (initial and name) and
-// Stats · Profile · Sign out; a guest sees just Sign in.
+// Stats · Profile · Sign out (a guest: Sign in, to play on more devices). Before the device has an account at all,
+// just Sign in.
 import { Link, useLocation } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { S } from '../core/state';
@@ -25,7 +26,7 @@ export function UserMenu() {
   useEffect(() => setOpen(false), [path]);
   // the game hides it, unless the run is over
   if (path === '/play' && S?.phase !== 'over') return null;
-  // a guest just gets the way in
+  // no account on this device yet (it is being made): just the way in
   if (!acct.user)
     return (
       <div id="user">
@@ -46,9 +47,13 @@ export function UserMenu() {
         <div id="userDrop" role="menu">
           <Link to="/stats" role="menuitem">Stats</Link>
           <Link to="/profile" role="menuitem">Profile</Link>
-          <button type="button" role="menuitem" onClick={() => void signOut()}>
-            Sign out
-          </button>
+          {acct.user.guest ? (
+            <Link to="/sign-in" role="menuitem">Sign in</Link>
+          ) : (
+            <button type="button" role="menuitem" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          )}
         </div>
       )}
     </div>

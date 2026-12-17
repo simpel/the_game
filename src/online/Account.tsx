@@ -1,8 +1,8 @@
-// The account sheet: guests sign in by email (one email with a link and a 6-digit code: the link signs you in
+// The account sheet. Every player has a profile, guests too: their name on the board (/profile). Signing in by
+// email (/sign-in: one email with a link and a 6-digit code; the link signs you in where you tap it, the code
+// works anywhere) only adds playing on several devices; the guest's runs and name join the account.
 import { Mail } from 'lucide-react';
-// where you tap it, the code works anywhere); signed-in players see their profile, just their name on the board.
-// Signing out is in the user menu.
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { authClient } from '../auth/client';
 import { store } from '../core/storage';
@@ -16,15 +16,17 @@ import { profileChanged, refreshSession, signOut } from './client';
 export function AccountScreen({ want }: { want: 'profile' | 'sign-in' }) {
   const acct = useOnline();
   const navigate = useNavigate();
-  const signedIn = !!acct.user;
-  // the URL follows the session: /sign-in ⇄ /profile as it comes and goes
+  const signedIn = !!acct.user && !acct.user.guest; // by email
+  // a guest has a profile and may sign in; signed in, /sign-in turns into the profile; with no account at all
+  // (still being made, or offline) the profile has nothing to show yet
+  const show = want === 'sign-in' ? (signedIn ? 'profile' : 'sign-in') : acct.user ? 'profile' : 'sign-in';
   useEffect(() => {
     if (signedIn) store.removeItem(PENDING); // signed in by the link: no code to wait for
-    if ((want === 'profile') !== signedIn) void navigate({ to: signedIn ? '/profile' : '/sign-in', replace: true });
-  }, [signedIn, want, navigate]);
+    if (show !== want) void navigate({ to: show === 'profile' ? '/profile' : '/sign-in', replace: true });
+  }, [signedIn, show, want, navigate]);
   return (
     <Screen id="acct" back>
-      <div className="sheet">{signedIn ? <Profile /> : <SignIn />}</div>
+      <div className="sheet">{show === 'profile' ? <Profile /> : <SignIn />}</div>
     </Screen>
   );
 }
@@ -87,11 +89,20 @@ function Profile() {
       <div id="msg" className={state.kind === 'error' ? 'err' : ''} role="alert">
         {state.kind === 'error' ? state.text : ''}
       </div>
-      <div className="inboxMore">
-        <button className="pill ghost" onClick={() => void signOut()}>
-          Sign out
-        </button>
-      </div>
+      {user?.guest ? (
+        <div className="profileMore">
+          <p>Playing on this device as a guest. Sign in by email to play on your other devices too, with the same name and runs.</p>
+          <Link className="pill ghost" to="/sign-in">
+            Sign in
+          </Link>
+        </div>
+      ) : (
+        <div className="inboxMore">
+          <button className="pill ghost" onClick={() => void signOut()}>
+            Sign out
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -175,7 +186,7 @@ function SignIn() {
   return (
     <>
       <h2>Sign in</h2>
-      <p style={{ marginBottom: 14 }}>You are playing as a guest: runs stay on this device. Sign in by email to keep them on an account and reach the leaderboard.</p>
+      <p style={{ marginBottom: 14 }}>Your runs and name are on the leaderboard already. Sign in by email to play on several devices with the same name and runs.</p>
       <form
         className="sheet"
         style={{ width: '100%' }}

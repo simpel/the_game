@@ -1,9 +1,12 @@
-// Better Auth (server only): email sign-in by link or code, sessions in cookies, stored in Postgres via Prisma.
+// Better Auth (server only): every player has an account, a guest one made silently on the device's first visit
+// (anonymous plugin), so guests have a name and a place on the board too. Email sign-in (link or code) only adds
+// playing on several devices: it folds the guest into that account (`mergeGuest`). Sessions in cookies, stored
+// in Postgres via Prisma.
 // The routes live at /api/auth/* (routes/api/auth/$.ts); the game's own server functions read the session with
 // `currentUser()`.
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import { emailOTP, magicLink } from 'better-auth/plugins';
+import { anonymous, emailOTP, magicLink } from 'better-auth/plugins';
 import { tanstackStartCookies } from 'better-auth/tanstack-start';
 import { getRequestHeaders } from '@tanstack/react-start/server';
 import { prisma } from '../db/prisma.server';
@@ -27,6 +30,31 @@ function deliver(email: string, part: { url?: string; otp?: string }): void {
 /** A name to start with, until the player picks one: "Driver 3f2a". */
 const starterName = (): string => `Driver ${Math.random().toString(16).slice(2, 6)}`;
 
+/**
+ * A guest signed in by email: what it played joins that account before Better Auth deletes the guest (which would
+ * take its runs with it). Runs move over (the database raises the account's best road from the verified ones);
+ * an account with no runs of its own yet takes the guest's name, and the tutorial counts as seen if either saw it.
+ */
+async function mergeGuest(guestId: string, userId: string): Promise<void> {
+  if (guestId === userId) return;
+  await prisma.$transaction(async (tx) => {
+    const [guest, own] = await Promise.all([
+      tx.profile.findUnique({ where: { id: guestId } }),
+      tx.run.count({ where: { userId } }),
+    ]);
+    await tx.run.updateMany({ where: { userId: guestId }, data: { userId } });
+    if (!guest) return;
+    const account = await tx.profile.findUnique({ where: { id: userId } });
+    await tx.profile.update({
+      where: { id: userId },
+      data: {
+        ...(own === 0 ? { displayName: guest.displayName } : {}),
+        ...(!account?.onboardedAt && guest.onboardedAt ? { onboardedAt: guest.onboardedAt } : {}),
+      },
+    });
+  });
+}
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
@@ -44,14 +72,18 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    // a guest: no email of their own (Better Auth fills in a placeholder), a profile like everyone's
+    anonymous({ onLinkAccount: ({ anonymousUser, newUser }) => mergeGuest(anonymousUser.user.id, newUser.user.id) }),
     magicLink({ expiresIn: TEN_MINUTES, sendMagicLink: async ({ email, url }) => deliver(email, { url }) }),
     emailOTP({ otpLength: 6, expiresIn: TEN_MINUTES, sendVerificationOTP: async ({ email, otp }) => deliver(email, { otp }) }),
     tanstackStartCookies(), // last: forwards Better Auth's cookies to TanStack Start's response
   ],
 });
 
-/** The signed-in user for this request (verified from the session cookie), or null. */
-export async function currentUser(): Promise<{ id: string; email: string } | null> {
+/** The player for this request (verified from the session cookie), guest or signed in by email, or null. */
+export async function currentUser(): Promise<{ id: string; email: string | null; guest: boolean } | null> {
   const session = await auth.api.getSession({ headers: getRequestHeaders() });
-  return session ? { id: session.user.id, email: session.user.email } : null;
+  if (!session) return null;
+  const guest = !!session.user.isAnonymous;
+  return { id: session.user.id, email: guest ? null : session.user.email, guest };
 }

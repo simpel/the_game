@@ -98,9 +98,9 @@ function guestAllowed(n: number): boolean {
 }
 
 /**
- * Posts runs played on this device. Every run is stored, signed in or not: a guest's runs have no account yet
- * (they still count for the tuner), and signing in claims them by their client ids (`claim`, runs the device
- * already posted as a guest). A run already posted (same client id) is skipped, so a retry after a lost reply is
+ * Posts runs played on this device, on the player's account (a guest account counts: its runs reach the board).
+ * Runs posted with no account at all (before guest accounts, or when making one failed) are stored without one
+ * and the next account claims them by their client ids (`claim`). A run already posted (same client id) is skipped, so a retry after a lost reply is
  * harmless. The verdict is never taken from the client: every run starts 'pending'.
  */
 export const postRuns = createServerFn({ method: 'POST' })
@@ -138,7 +138,7 @@ export const postRuns = createServerFn({ method: 'POST' })
         })),
       }));
     }
-    // signed in: this device's runs still without an account join it (those posted just now as a guest elsewhere too)
+    // this device's runs still without an account join it
     if (user) {
       const ids = [...claim, ...runs.map((r) => r.client_id)];
       if (ids.length) await prisma.run.updateMany({ where: { clientId: { in: ids }, userId: null }, data: { userId: user.id } });
@@ -173,7 +173,7 @@ export const myRuns = createServerFn({ method: 'GET' }).handler(async (): Promis
   };
 });
 
-/** Where the signed-in player stands among all players, per stat (verified runs); null for guests. */
+/** Where the player stands among all players, per stat (verified runs); null with no account. */
 export interface Ranks {
   players: number;
   /** Place by the average of every stat's place. */

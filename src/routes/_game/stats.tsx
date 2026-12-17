@@ -1,4 +1,4 @@
-// The player's runs: this device's for a guest, the account's when signed in.
+// The player's runs, on their account (a guest's too); a guest is nudged to sign in to play on more devices.
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { YouView } from '../../online/You';
 import { useOnline } from '../../ui/hooks';
@@ -10,21 +10,22 @@ export const Route = createFileRoute('/_game/stats')({
 });
 
 function Stats() {
-  const signedIn = !!useOnline().user;
+  const { user } = useOnline();
+  const signedIn = !!user && !user.guest;
   return (
     <Screen id="stats" back>
       <div className="sheet">
         {!signedIn && (
           <span className="lbl" id="statsWho">
-            guest · this device
+            guest
           </span>
         )}
         <YouView />
         {!signedIn && (
           <div id="statsNudge">
-            <p>These runs are only on this device.</p>
+            <p>Playing on another device too? Sign in to take your name and runs with you.</p>
             <Link className="pill" id="statsSignIn" to="/sign-in">
-              Sign in to save them
+              Sign in
             </Link>
           </div>
         )}

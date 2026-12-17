@@ -15,7 +15,10 @@ export interface Profile {
 
 export interface SessionUser {
   id: string;
+  /** null for a guest. */
   email: string | null;
+  /** A guest account, made on this device: on the board, but only here until they sign in by email. */
+  guest: boolean;
 }
 
 export interface SessionData {

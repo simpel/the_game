@@ -1,4 +1,6 @@
-// The account in the browser: who is signed in and their profile, and posting this device's runs to the account.
+// The account in the browser: who is playing and their profile, and posting this device's runs to the account.
+// Every player has one: a guest account is made silently on the first visit (`ensurePlayer`), so guests have a
+// name and a place on the board; signing in by email folds it into that account.
 // Everything goes through server functions (online/api.ts); sign-in and sign-out through Better Auth
 // (auth/client.ts). Offline play works without any of it.
 import { authClient } from '../auth/client';
@@ -55,11 +57,31 @@ export function initOnline(): void {
   void fetchTune().catch(() => {}); // offline: the last set seen stays
   // the server's cookie mirror of the device's best (start screen), for devices that played before it existed
   if (record.best) document.cookie = `roadBest=${record.best}; path=/; max-age=31536000; samesite=lax`;
-  void flushRuns();
+  void flushRuns(); // makes the guest account first, if there is none
   addEventListener('online', () => void flushRuns()); // runs finished offline go up as soon as the connection is back
 }
 
-/** Asks the server who is signed in now (after signing in or out), and posts any waiting runs. */
+let making: Promise<void> | null = null;
+/**
+ * No account on this device yet (first visit, or just signed out): make a guest one, silently. Offline it waits
+ * for the next try; the game never waits for it.
+ */
+function ensurePlayer(): Promise<void> {
+  if (online.user) return Promise.resolve();
+  return (making ??= (async () => {
+    try {
+      const { error } = await authClient.signIn.anonymous();
+      if (error) throw error;
+      apply(await fetchSession());
+      changed();
+      emit('changed');
+    } catch (e) {
+      console.warn('[account] no guest account yet:', e);
+    }
+  })().finally(() => (making = null)));
+}
+
+/** Asks the server who is playing now (after signing in or out), and posts any waiting runs. */
 export async function refreshSession(): Promise<void> {
   apply(await fetchSession());
   changed();
@@ -67,18 +89,22 @@ export async function refreshSession(): Promise<void> {
   await flushRuns(); // runs played as a guest join the account now
 }
 
+/** Signs out of the email account: the device plays on as a new guest. */
 export async function signOut(): Promise<void> {
   await authClient.signOut();
+  apply(await fetchSession());
+  await ensurePlayer();
   await refreshSession();
 }
 
 let flushing: Promise<void> | null = null;
 /**
- * Posts every run not yet on the server, in one call: on the signed-in account, or on none for a guest (the
- * account claims them at sign-in). Kept on the device for next time on failure.
+ * Posts every run not yet on the server, in one call, on the player's account (guest or not; on none if there is
+ * no account yet, and the next account claims them). Kept on the device for next time on failure.
  */
 function flushRuns(): Promise<void> {
   return (flushing ??= (async () => {
+    await ensurePlayer();
     const { user } = online;
     const waiting = history.pending();
     const runs = waiting.filter((r) => !r.posted);
@@ -134,9 +160,9 @@ export interface MyRun {
 const fromLocal = (r: LocalRun): MyRun => ({ road: r.road, wave: r.wave, at: r.at, stats: r.stats ?? null, verify: null });
 
 /**
- * The player's latest runs (newest first), leaderboard rank and run count. Signed out, or when the server
- * can't be reached, this is the device's runs not on any account (rank 0); signed in, the account's runs
- * plus any still waiting to be posted.
+ * The player's latest runs (newest first), leaderboard rank and run count: the account's runs (guest or not)
+ * plus any still waiting to be posted; with no account yet, or when the server can't be reached, the device's
+ * runs not on any account (rank 0).
  */
 export async function fetchMine(): Promise<{ runs: MyRun[]; rank: number; total: number }> {
   const pending = history.pending();
@@ -150,5 +176,5 @@ export async function fetchMine(): Promise<{ runs: MyRun[]; rank: number; total:
   return { runs, rank: res.rank, total: res.total + waiting.length };
 }
 
-/** Where the signed-in player stands among all players, per stat (verified runs); null for guests or offline. */
+/** Where the player stands among all players, per stat (verified runs); null with no account yet or offline. */
 export const fetchRanks = (): Promise<Ranks | null> => (online.user ? myRanks() : Promise.resolve(null));

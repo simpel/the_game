@@ -28,7 +28,7 @@ function Start() {
       <div className="menu">
         <Link className="pill sec" to="/leaderboard">Leaderboard</Link>
         <Link className="pill sec" to="/about">About</Link>
-        {!acct.user && (
+        {(!acct.user || acct.user.guest) && (
           <Link className="pill sec" to="/sign-in">
             Sign in
           </Link>

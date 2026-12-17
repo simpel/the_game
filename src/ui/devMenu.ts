@@ -90,9 +90,9 @@ export async function signOut(): Promise<void> {
  */
 export async function autoSignIn(): Promise<void> {
   if (!import.meta.env.DEV) return;
-  wasIn = !!online.user;
+  wasIn = signedIn();
   const pick = store.getItem(PICK) ?? `${SEEDED}01`;
-  if (online.user || pick === 'guest') return;
+  if (signedIn() || pick === 'guest') return; // a guest account signs in on top of itself (and folds into it)
   await signInAs(pick);
 }
 
@@ -102,11 +102,14 @@ export function toggleDev(): void {
   changed();
 }
 
-// signed out (of a dev profile: the panel closes); in dev, stay signed out after reloads
+/** Signed in by email (or as a seeded player), not just a guest account. */
+const signedIn = (): boolean => !!online.user && !online.user.guest;
+
+// signed out (of a dev profile: the panel closes); in dev, stay signed out (a guest) after reloads
 let wasIn = false;
 onUserChange(() => {
-  if (wasIn && !online.user && import.meta.env.DEV) store.setItem(PICK, 'guest');
-  wasIn = !!online.user;
+  if (wasIn && !signedIn() && import.meta.env.DEV) store.setItem(PICK, 'guest');
+  wasIn = signedIn();
   if (dev.open && !devAllowed()) dev.open = false;
   changed();
 });

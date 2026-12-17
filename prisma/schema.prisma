@@ -79,6 +79,9 @@ model User {
   name          String
   email         String    @unique
   emailVerified Boolean   @default(false)
+  /// A guest: made silently on the device's first visit (Better Auth's anonymous plugin), so every player has a
+  /// profile and a place on the board. Signing in by email folds it into that account (auth.server.ts mergeGuest).
+  isAnonymous   Boolean?  @default(false)
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
