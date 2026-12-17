@@ -5,6 +5,7 @@ import type {
   Effect,
   Enemy,
   EnemyType,
+  Heli,
   Point,
   TerrainObject,
   TerrainSample,
@@ -92,6 +93,8 @@ export interface State {
   digWave: number;
   /** A sonic bomb's shockwave on its way out from the house (`t` s in, out to `reach` cells), or null. */
   shock: { t: number; reach: number } | null;
+  /** The house's helicopter, once a Helipad is built (sim/heli.ts). */
+  heli: Heli | null;
 
   tunnels: Tunnel[];
   tunnelCells: Set<string>;
@@ -177,7 +180,7 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
       cooldown: 0,
       born: 0,
       job: null,
-      upgrades: { walls: 0, guard: 0, field: 0 },
+      upgrades: { walls: 0, guard: 0, field: 0, heli: 0 },
       angle: -Math.PI / 2,
       kick: 0,
     },
@@ -216,6 +219,7 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     heals: 0,
     digWave: -1,
     shock: null,
+    heli: null,
     tunnels: [],
     tunnelCells: new Set(),
     activeDig: null,

@@ -37,13 +37,17 @@ export const fieldRangeAt = (level: number): number =>
 export const guardBarrel = (level: number): number =>
   0.14 + 0.035 * (Math.min(SHOWN_MAX, Math.max(1, level)) - 1);
 
-/** The depot's guard gun shoots the closest enemy; its slow field slows everything near it. */
+/**
+ * The house's missile launcher (its Missiles branch, `guard`): long reach, slow, hard-hitting, a little splash;
+ * it goes for the toughest enemy in reach. Its slow field slows everything near it.
+ */
 export function depotStats() {
   const u = S.depot.upgrades;
   return {
-    guardRange: DEPOT_RADIUS + 1.5 + 0.45 * u.guard,
-    guardDamage: 1.2 * ipow(1.6, u.guard - 1),
-    guardRate: 1.4,
+    guardRange: DEPOT_RADIUS + 4.2 + 1.2 * u.guard,
+    guardDamage: 4 * ipow(1.6, u.guard - 1),
+    guardRate: 0.45 * ipow(1.08, u.guard - 1),
+    guardSplash: 0.7 + 0.08 * u.guard,
     guardBarrel: guardBarrel(u.guard),
     fieldRange: fieldRangeAt(u.field),
   };

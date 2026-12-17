@@ -15,6 +15,8 @@ import {
   type HouseLook,
 } from "./house";
 import { floorsStanding, GUN_FLOOR } from "../world/house";
+import { yard, YARD_HALF } from "../sim/heli";
+import { APRON_CORNER, apronOutline } from "./heli";
 import {
   castOutlineShadow,
   castRingShadow,
@@ -57,15 +59,15 @@ const sunk = (f: Floor, k: number): Floor => ({
  * Upgrades on the house build themselves up instead of showing a progress bar. `building(b)` is how
  * far an upgrade of branch b has got (0..1), or null when none is running.
  */
-function building(b: string): number | null {
+export function building(b: string): number | null {
   const job = S.depot.job;
   return job?.branch === b ? clamp(1 - job.left / job.duration, 0, 1) : null;
 }
-const easeOut = (t: number): number => 1 - (1 - t) ** 3;
-const backOut = (t: number): number =>
+export const easeOut = (t: number): number => 1 - (1 - t) ** 3;
+export const backOut = (t: number): number =>
   1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
 /** Progress f split into n stages done one after another; stage i's share of f, eased, 0..1. */
-const stage = (f: number, n: number, i: number, ease = easeOut): number =>
+export const stage = (f: number, n: number, i: number, ease = easeOut): number =>
   ease(clamp(f * n - i, 0, 1));
 
 export function depotShadow(): void {
@@ -155,7 +157,7 @@ function roofSpot(look: HouseLook): Point {
 }
 
 /**
- * The guard gun on the roof. Building it: the first time the pad appears, the first floor grows up
+ * The missile launcher on the roof (the guard branch). Building it: the first time the pad appears, the first floor grows up
  * and the eye opens; a later level widens the stack and grows its new floor on top.
  */
 function drawGun(look: HouseLook): void {
@@ -218,18 +220,24 @@ function drawGun(look: HouseLook): void {
     ctx.fill();
     r = rf;
   }
-  // the eye, toward the target; a flash when it fires
+  // the launcher on top: a plain light rack, longer than it is wide and reaching out in front, so you see it
+  // turn toward its target
   if (eye > 0.01) {
+    const L = r * 2.2 * eye;
+    const W = r * 1.45 * eye;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(d.angle);
+    ctx.translate(r * 0.3 - k * r * 0.25, 0); // reaches out in front; kicks back when it fires
+    ctx.fillStyle = GUN_SIDE;
+    ctx.beginPath();
+    ctx.roundRect(-L / 2, -W / 2 + 0.025, L, W, W * 0.3);
+    ctx.fill();
     ctx.fillStyle = PALETTE.road;
     ctx.beginPath();
-    ctx.arc(
-      x + ca * r * 0.42 * (1 - 0.35 * k),
-      y + sa * r * 0.42 * (1 - 0.35 * k),
-      r * 0.26 * eye,
-      0,
-      Math.PI * 2,
-    );
+    ctx.roundRect(-L / 2, -W / 2, L, W, W * 0.3);
     ctx.fill();
+    ctx.restore();
   }
   if (k > 0.55) {
     ctx.globalAlpha = k;
@@ -243,13 +251,17 @@ function drawGun(look: HouseLook): void {
 
 /**
  * A hit on the house flashes red: a glow on the ground that fades and a ring that rushes out from it.
- * On the always-running clock (looks only, nothing in the rules reads it); a wall hit flashes as well,
- * though the house itself doesn't shake then.
+ * On the always-running clock (looks only, nothing in the rules reads it). Only when the house loses health:
+ * a hit the wall takes shows on the wall alone.
  */
 const FLASH = 0.7;
-const flash = { game: null as unknown, at: -9 };
-on("depotHit", () => Object.assign(flash, { game: S, at: S.clock }));
+const flash = { game: null as unknown, at: -9, lives: Infinity };
+on("depotHit", () => {
+  const lost = flash.game === S && S.lives < flash.lives;
+  Object.assign(flash, { game: S, lives: S.lives }, lost ? { at: S.clock } : {});
+});
 function drawHitFlash(): void {
+  if (flash.game !== S) Object.assign(flash, { game: S, lives: S.lives, at: -9 }); // a new game: start from its lives
   const t = (S.clock - flash.at) / FLASH;
   if (flash.game !== S || t < 0 || t >= 1) return;
   const fade = 1 - t;
@@ -298,7 +310,7 @@ export function drawDepot(): void {
 }
 
 /** Convex hull of a polygon (monotone chain), so walls and the progress line run round the house smoothly. */
-function hull(pts: Point[]): Point[] {
+export function hull(pts: Point[]): Point[] {
   const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
   const cross = (o: Point, a: Point, b: Point) =>
     (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
@@ -317,24 +329,27 @@ function hull(pts: Point[]): Point[] {
 
 /** The house's hull pushed out by `d` cells from its centre, starting at its top point (12 o'clock). */
 function ringAround(look: HouseLook, d: number): Point[] {
-  const h = hull(look.ground.outline);
-  const c = {
-    x: h.reduce((a, q) => a + q.x, 0) / h.length,
-    y: h.reduce((a, q) => a + q.y, 0) / h.length,
-  };
-  const out = h.map((q) => {
-    const len = Math.hypot(q.x - c.x, q.y - c.y) || 1;
-    return {
-      x: q.x + ((q.x - c.x) / len) * d,
-      y: q.y + ((q.y - c.y) / len) * d,
-    };
-  });
+  // round the house's paving (which takes in the helicopter's parking square), the same rectangle, `d` out
+  void look;
+  const out = apronOutline(d);
   const top = out.reduce((best, q, i) => (q.y < out[best].y ? i : best), 0);
   return [...out.slice(top), ...out.slice(0, top)];
 }
 
+/** The helicopter's parking square's four corners (the paving reaches round it, Helipad or not). */
+export function yardCorners(): Point[] {
+  const y = yard();
+  const h = YARD_HALF;
+  return [
+    [1, 1],
+    [1, -1],
+    [-1, -1],
+    [-1, 1],
+  ].map(([a, b]) => ({ x: y.x + (y.ux * a - y.uy * b) * h, y: y.y + (y.uy * a + y.ux * b) * h }));
+}
+
 /** Corner rounding for the walls and the progress line, in cells. */
-const RING_CORNER = 0.3;
+const RING_CORNER = APRON_CORNER + 0.05; // round with the paving's corners
 const trace = (pts: Point[], dx = 0, dy = 0): void => {
   ctx.beginPath();
   addFloorPath(ctx, pts, RING_CORNER, dx, dy);
@@ -391,7 +406,7 @@ function wallShape(look: HouseLook) {
     lvl,
     rise,
     crenel,
-    ring: ringAround(look, WALL_GAP),
+    ring: ringAround(look, (0.07 + 0.02 * shown(lvl)) / 2), // its inside face on the paving's edge
     width: 0.07 + 0.02 * shown(lvl),
   };
 }

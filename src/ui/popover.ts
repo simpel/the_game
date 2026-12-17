@@ -372,6 +372,18 @@ export function sonicPicked(): void {
   fitCamera();
 }
 
+/**
+ * The house's helicopter: launched, the menu closes and the view zooms out to watch it fly; shot down, the
+ * same button builds a new one and the menu stays open.
+ */
+export function heliPicked(): void {
+  const rebuild = S.heli?.state === "down";
+  if (!act.heli() || rebuild) return;
+  view.edit = false;
+  closePopover();
+  fitCamera();
+}
+
 /** "sell": the picked tower goes, half its cost comes back. */
 export function removePicked(): void {
   const t = view.pick;

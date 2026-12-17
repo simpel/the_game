@@ -60,6 +60,17 @@ export function Hud() {
               wave
             </span>
           </button>
+          {/* the house's health: a quiet dial, its ring draining as the house is hit (not the wall) */}
+          <div id="hpBtn" className="ib" role="status" aria-label={`House health ${Math.ceil(S.lives)} of ${S.maxLives}`}>
+            <svg className="ring" viewBox="0 0 44 44" aria-hidden="true">
+              <circle className="track" cx="22" cy="22" r="20" />
+              <circle id="hpFill" cx="22" cy="22" r="20" pathLength={100} strokeDasharray={`${Math.max(0, (100 * S.lives) / S.maxLives)} 100`} />
+            </svg>
+            <Count id="hpN" value={Math.max(0, Math.ceil(S.lives))} />
+            <span className="hudTag" aria-hidden="true">
+              health
+            </span>
+          </div>
         </div>
         <button
           id="leaveBtn"

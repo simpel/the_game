@@ -4,7 +4,7 @@ import type { Branch, DepotBranch, TowerBranch } from "../core/types";
 export const TOWER_BRANCHES: TowerBranch[] = ["reach", "power", "speed"];
 /** A gate grows stronger (more health) or gets guns that shoot along its tunnel. */
 export const GATE_BRANCHES: TowerBranch[] = ["armor", "guns"];
-export const DEPOT_BRANCHES: DepotBranch[] = ["walls", "guard", "field"];
+export const DEPOT_BRANCHES: DepotBranch[] = ["walls", "guard", "field", "heli"];
 /** Upgrades have no ceiling (each costs more than the last); drawings stop growing past this level, so a deep
  *  tower stays a tower and not a skyscraper. */
 export const SHOWN_MAX = 5;
@@ -25,6 +25,7 @@ export const BRANCH_TEXT: Record<
   armor: { name: "Armor", next: `+${GATE_HP_UP} health` },
   guns: { name: "Guns", next: ["+guns", "+gun power"] },
   walls: { name: "Walls", next: `+${WALL_PER_LEVEL} wall` },
-  guard: { name: "Gun", next: ["+gun", "+gun power"] },
+  guard: { name: "Missiles", next: ["+missiles", "+missile power"] },
   field: { name: "Slow", next: ["slow zone", "+zone size"] },
+  heli: { name: "Helipad", next: ["helicopter", "+heli power"] },
 };

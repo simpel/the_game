@@ -1,10 +1,9 @@
 // What the HUD does on sim events that isn't a re-render: banners, the hurt and lives badges, zooming out as the
-// map grows, a buzz when the house is hit. The HUD itself is React (game/Hud.tsx), redrawn on 'changed'.
+// map grows, a buzz when the house loses health (its health is a HUD dial). The HUD itself is React (game/Hud.tsx), redrawn on 'changed'.
 import { emit, on } from '../core/events';
 import { S } from '../core/state';
 import * as motion from './motion';
 import { fitCamera, toScreen } from '../render/camera';
-import { house } from '../render/house';
 import { view } from './view';
 
 /** Which HUD drop menu is open (time or settings); one at a time. */
@@ -40,14 +39,17 @@ export function bindHudEvents(): void {
   on('roadGrew', () => {
     if (!view.edit) fitCamera();
   });
-  on('depotHit', () => navigator.vibrate?.(30));
+  // the house's red hit cues only when it loses health, not when its wall takes the hit
+  let seen: { game: unknown; lives: number } = { game: null, lives: Infinity };
+  const lostLives = (): boolean => {
+    const lost = seen.game === S ? S.lives < seen.lives : S.lives < S.maxLives;
+    seen = { game: S, lives: S.lives };
+    return lost;
+  };
   on('hurt', (x, y, r, amount, who) => {
     if (who === S.depot) {
-      // the house: lives left, always centred above its outline
-      const pts = house().ground.outline;
-      const xs = pts.map((q) => q.x);
-      const p = toScreen((Math.min(...xs) + Math.max(...xs)) / 2, Math.min(...pts.map((q) => q.y)));
-      motion.livesLeft(p.x, p.y - 4, S.lives);
+      if (!lostLives()) return;
+      navigator.vibrate?.(30); // its health shows on the HUD's dial (game/Hud), no badge
       return;
     }
     const p = toScreen(x, y + r); // bottom edge of what was hit

@@ -7,7 +7,7 @@ export interface Point {
 
 export type TowerType = 'gun' | 'frost' | 'long' | 'healer' | 'pulse' | 'gate';
 export type TowerBranch = 'reach' | 'power' | 'speed' | 'armor' | 'guns';
-export type DepotBranch = 'walls' | 'guard' | 'field';
+export type DepotBranch = 'walls' | 'guard' | 'field' | 'heli';
 export type Branch = TowerBranch | DepotBranch;
 
 export type EnemyType =
@@ -42,6 +42,31 @@ export interface Tower {
   maxHp: number;
   /** S.clock when something last ran into it (a gate shudders). */
   hitAt?: number;
+}
+
+/**
+ * The house's helicopter (its Helipad branch, sim/heli.ts), launched by hand from the pad beside the house: it lifts off, flies up the road (straight at a boss if there is
+ * one) and fires until its ammo or fuel runs out, then flies home to rearm. Gunners can shoot it down.
+ * `x`, `y` is the ground point under it; it flies `alt` × HELI_HEIGHT above that.
+ */
+export interface Heli {
+  state: 'home' | 'up' | 'out' | 'back' | 'down';
+  x: number;
+  y: number;
+  angle: number;
+  /** 0 on the pad … 1 at flying height. */
+  alt: number;
+  ammo: number;
+  /** Seconds of flight left. */
+  fuel: number;
+  hp: number;
+  /** Seconds until it can fly again (rearming after a flight, or being rebuilt after a crash). */
+  rearm: number;
+  rearmMax: number;
+  /** Patrolling: the road distance (cells from the house) it is heading for. */
+  along: number;
+  cooldown: number;
+  kick: number;
 }
 
 export interface Depot {
@@ -127,7 +152,22 @@ export type Bullet = {
   speed: number;
   color: string;
   done: boolean;
-} & ({ target: Enemy; damage: number } | { target: Tower; jam: number; damage: number });
+} & (
+  | {
+      target: Enemy;
+      damage: number;
+      /** The house's missiles: hurt everything within `splash` of where they land (half as much), and fly in an
+       *  arc `peak` cells high at its middle; `flown` counts the ground covered (drawing only). */
+      splash?: number;
+      arc?: { peak: number; flown: number };
+      /** Speed gained per second at full thrust (a missile ends fast)… */
+      accel?: number;
+      /** …reached once it has warmed up: seconds of warm-up left (thrust grows from nothing meanwhile). */
+      warm?: number;
+    }
+  | { target: Tower; jam: number; damage: number }
+  | { target: Heli; heli: true; damage: number }
+);
 
 
 

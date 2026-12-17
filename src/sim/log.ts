@@ -8,6 +8,7 @@ import { key } from "../core/util";
 import { TOWERS } from "../towers";
 import { moveTower, placeTower, removeTower } from "../towers/placement";
 import { healDepot, repairTower, startUpgrade } from "../towers/upgrades";
+import { launchHeli } from "./heli";
 import { sonicBlast } from "./sonic";
 import { sendWave } from "./waves";
 
@@ -16,6 +17,7 @@ import { sendWave } from "./waves";
  * (0, 0) is the house.
  * - `p` place x, y, type · `m` move fromX, fromY, x, y · `s` sell x, y
  * - `u` upgrade x, y, branch · `r` repair (the house: health) x, y · `b` sonic bomb, lead · `w` next wave
+ * - `h` helicopter: launch it (or, shot down, build a new one)
  */
 export type Action =
   | [number, "p", number, number, TowerType]
@@ -24,7 +26,8 @@ export type Action =
   | [number, "u", number, number, Branch]
   | [number, "r", number, number]
   | [number, "b", number]
-  | [number, "w"];
+  | [number, "w"]
+  | [number, "h"];
 
 const log = (a: Action): void => void S.log.push(a);
 const at = (x: number, y: number): Upgradable | null =>
@@ -96,6 +99,13 @@ export function sonic(lead: number): boolean {
   return true;
 }
 
+/** Launches the helicopter, or builds a new one when it was shot down. */
+export function heli(): boolean {
+  if (!playing() || !launchHeli()) return false;
+  log([S.tick, "h"]);
+  return true;
+}
+
 export function nextWave(): boolean {
   if (!playing()) return false;
   const before = S.wave;
@@ -130,6 +140,8 @@ export function apply(a: Action): boolean {
       return typeof a[2] === "number" && sonic(a[2]);
     case "w":
       return nextWave();
+    case "h":
+      return heli();
     default:
       return false;
   }

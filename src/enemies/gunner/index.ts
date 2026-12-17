@@ -4,10 +4,11 @@ import type { Tower } from '../../core/types';
 import { disc } from '../shapes';
 import type { EnemyDef } from '../types';
 import { atan2, hypot } from '../../core/dmath';
+import { flying, heliAir } from '../../sim/heli';
 
 const SHOT = { range: 2.6, every: 2.2, jam: 0.8 };
 
-/** Shoots back: the nearest working tower loses health (and jams a moment); at 0 it breaks. */
+/** Shoots back: the nearest working tower (or the helicopter overhead) loses health (a tower jams a moment); at 0 it breaks. */
 export const gunner: EnemyDef = {
   type: 'gunner', color: '#c0603a', hp: 1.2, speed: 1, gap: 1, damage: 1, size: 1,
   name: 'gunners — they shoot your towers',
@@ -26,10 +27,15 @@ export const gunner: EnemyDef = {
         target = t;
       }
     }
-    e.aim = target ? atan2(target.y - e.y, target.x - e.x) : e.angle;
-    if (target && e.shootCooldown <= 0) {
+    // a helicopter overhead is fair game too (measured to the ground under it), nearest first
+    const h = S.heli;
+    const air = flying(h) && hypot(h!.x - e.x, h!.y - e.y) < best;
+    const aimAt = air ? heliAir(h!) : target;
+    e.aim = aimAt ? atan2(aimAt.y - e.y, aimAt.x - e.x) : e.angle;
+    if (aimAt && e.shootCooldown <= 0) {
       e.shootCooldown = SHOT.every;
-      S.bullets.push({ x: e.x, y: e.y, px: e.x, py: e.y, speed: 7, color: this.color, done: false, target, jam: SHOT.jam, damage: GUNNER_HIT });
+      const shot = { x: e.x, y: e.y, px: e.x, py: e.y, speed: 7, color: this.color, done: false, damage: GUNNER_HIT };
+      S.bullets.push(air ? { ...shot, target: h!, heli: true as const } : { ...shot, target: target!, jam: SHOT.jam });
     }
   },
   drawOver(ctx, e) {

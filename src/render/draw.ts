@@ -1,5 +1,5 @@
-// One frame, back to front: ground → terrain → build spots → tunnels → road → depot ground → long shadows
-// → ranges → shots and effects → enemies → depot → towers. Shots start under their tower and land under their target.
+// One frame, back to front: ground → terrain → build spots → tunnels → the house's paving → road → depot ground → long shadows
+// → ranges → shots and effects → enemies → depot and helipad → towers → the helicopter. Shots start under their tower and land under their target.
 import { CORNER_RADIUS_PX } from "../config/balance";
 import { PALETTE } from "../config/palette";
 import { S } from "../core/state";
@@ -11,7 +11,7 @@ import {
   drawDepotGround,
   drawDepotWalls,
 } from "./depot";
-import { drawEffects, drawShots } from "./effects";
+import { drawEffects, drawShots, missileShadows } from "./effects";
 import { drawEnemy, enemyShadow } from "./enemies";
 import { drawBuildSpots, drawRanges } from "./overlays";
 import { clipToRoadEnd, drawRoad } from "./road";
@@ -19,6 +19,7 @@ import { beginShadows, endShadows } from "./shadows";
 import { drawTerrain } from "./terrain";
 import { drawTower, towerShadow } from "./towers";
 import { drawShock } from "./shock";
+import { drawApron, drawHeli, helipadShadow } from "./heli";
 import { drawTunnels } from "./tunnels";
 
 export function draw(): void {
@@ -45,6 +46,7 @@ export function draw(): void {
   drawTerrain(v0, v1, radius);
   drawTunnels();
   drawBuildSpots(v0, v1); // after the tunnels: the gate spots sit on them
+  drawApron(); // the house's paving, under the road that runs onto it
   drawRoad(radius);
   drawDepotGround();
   drawDepotWalls(); // low enough to sit under the shadow layer: the house's shadow falls across it
@@ -52,6 +54,8 @@ export function draw(): void {
   // long shadows, over the ground and road, under everything standing
   beginShadows();
   depotShadow();
+  helipadShadow();
+  missileShadows();
   for (const t of S.towers) if (inView(t.x, t.y, 2)) towerShadow(t);
   for (const e of S.enemies) if (inView(e.x, e.y)) enemyShadow(e);
   endShadows();
@@ -74,5 +78,6 @@ export function draw(): void {
   drawShots(); // over the house, so the roof gun's shots show from its barrel
 
   for (const t of S.towers) if (inView(t.x, t.y)) drawTower(t);
+  drawHeli(); // it flies: over everything standing
   drawShock(); // the sonic bomb's wave rolls over everything
 }

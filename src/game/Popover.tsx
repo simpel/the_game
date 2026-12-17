@@ -3,12 +3,13 @@
 // Laid out and placed per frame by ui/popover.ts (it moves with the camera); this renders the buttons. Mounted
 // afresh on every open (popKey), so each open gets its own arc and entrance.
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { HEALTH_UP, SONIC_COST } from "../config/balance";
+import { HEALTH_UP, HELI_LAUNCH, HELI_REBUILD, SONIC_COST } from "../config/balance";
 import { emit } from "../core/events";
 import { S } from "../core/state";
 import type { TowerBranch, TowerType, Upgradable } from "../core/types";
 import * as act from "../sim/log";
 import { canSonic } from "../sim/sonic";
+import { canLaunch, canRebuildHeli } from "../sim/heli";
 import { TOWER_ORDER, TOWERS } from "../towers";
 import {
   BRANCH_TEXT,
@@ -28,7 +29,7 @@ import {
 } from "../towers/upgrades";
 import { Count } from "../ui/Count";
 import { useGameTick } from "../ui/hooks";
-import { Heart, Radio, X } from "lucide-react";
+import { CircleDot, Heart, Radio, X } from "lucide-react";
 import { BRANCH_ICONS } from "../ui/icons";
 import { tutorial, tutorialActive } from "../ui/onboarding";
 import { towerIcon } from "../ui/tray";
@@ -36,6 +37,7 @@ import {
   buildPicked,
   closePopover,
   healPicked,
+  heliPicked,
   popKey,
   popoverOpened,
   removePicked,
@@ -196,6 +198,7 @@ function Menu({ t }: { t: Upgradable }) {
           />
         </button>
       )}
+      {t.kind === "depot" && S.heli && <Launch />}
       {t.kind !== "depot" && (
         // the coins you get back, bottom left so it doesn't read as a price
         <button
@@ -260,6 +263,46 @@ function Heal({ t }: { t: Upgradable }) {
         icon={HEART}
         price={full || rebuilding ? null : priceOf(cost)}
         name={label}
+      />
+    </button>
+  );
+}
+
+/** The helicopter on the house's pad: Launch when it is ready, Rebuild (for coins) once shot down. */
+function Launch() {
+  const h = S.heli!;
+  const down = h.state === "down";
+  const name = down
+    ? "Rebuild"
+    : h.state !== "home"
+      ? "In the air"
+      : h.rearm > 0
+        ? "Rearming"
+        : "Launch";
+  return (
+    <button
+      id="heliBtn"
+      className="pb"
+      disabled={down ? !canRebuildHeli() : !canLaunch()}
+      aria-label={
+        down
+          ? `Build a new helicopter for ${HELI_REBUILD} coins`
+          : h.state === "home"
+            ? `Helicopter: ${name}, ${HELI_LAUNCH} coins a flight`
+            : `Helicopter: ${name}`
+      }
+      onClick={heliPicked}
+    >
+      <Parts
+        icon={<CircleDot size={18} />}
+        price={
+          down
+            ? priceOf(HELI_REBUILD)
+            : h.state === "home"
+              ? priceOf(HELI_LAUNCH)
+              : null
+        }
+        name={name}
       />
     </button>
   );

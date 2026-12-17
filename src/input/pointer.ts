@@ -1,12 +1,13 @@
 // Canvas gestures: pan, pinch and wheel zoom, and taps (a tower or the house opens its menu; in edit mode an empty
-// build spot opens its build menu). No long press.
+// build spot opens its build menu; the helicopter ready on its yard takes off). No long press.
 import { DEPOT_RADIUS, TAP_PX, ZOOM_MAX } from "../config/balance";
 import { S } from "../core/state";
 import type { Point, Tower, Upgradable } from "../core/types";
 import { clamp, key } from "../core/util";
 import { cam, minZoom, stopCamera, toWorld, zoomAt } from "../render/camera";
 import { canvas } from "../render/canvas";
-import { closePopover } from "../ui/popover";
+import { closePopover, heliPicked } from "../ui/popover";
+import { canLaunch, padSpot } from "../sim/heli";
 import { view, type Spot } from "../ui/view";
 import { enterEdit, focusItem, focusSpot, overview, syncEdit } from "./modes";
 import { gateAvailable, gateSpot, standAt } from "../towers/gate";
@@ -96,10 +97,20 @@ function spotAt(sx: number, sy: number): Spot | null {
   return hit;
 }
 
-/** The house or tower under a tap, if any. */
+/** A tap on the helicopter's yard (nearer it than the house's middle): the helicopter, if one stands there. */
+function yardAt(sx: number, sy: number): boolean {
+  if (!S.heli || S.heli.state === "down") return false;
+  const w = toWorld(sx, sy);
+  const p = padSpot();
+  const d = Math.hypot(p.x - w.x, p.y - 0.06 - w.y); // aimed at the slab's top, a little up the screen
+  return d <= Math.max(0.5, TAP_PX / cam.z) && d < Math.hypot(w.x, w.y);
+}
+
+/** The house or tower under a tap, if any (the yard is the house's). */
 function itemAt(sx: number, sy: number): Upgradable | null {
   const w = toWorld(sx, sy);
   const reach = TAP_PX / cam.z;
+  if (yardAt(sx, sy)) return S.depot;
   if (
     Math.hypot(w.x, w.y) <= Math.max(DEPOT_RADIUS, reach) &&
     !S.towerAt.has(key(Math.round(w.x), Math.round(w.y)))
@@ -115,6 +126,8 @@ function itemAt(sx: number, sy: number): Upgradable | null {
  */
 function tap(sx: number, sy: number): void {
   if (S.phase !== "play") return;
+  // the helicopter waiting on its yard: a tap sends it off (not ready, the tap opens the house menu below)
+  if (yardAt(sx, sy) && canLaunch()) return heliPicked();
   const w = toWorld(sx, sy);
   const item = itemAt(sx, sy);
   const spot = item || !view.edit ? null : spotAt(sx, sy);

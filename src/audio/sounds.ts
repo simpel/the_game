@@ -8,9 +8,12 @@ const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 const note = (i: number) => SCALE[Math.max(0, Math.min(SCALE.length - 1, i))];
 
 /** Each tower type has its own voice, matching its shape and role. */
-export const fireSounds: Record<TowerType | 'guard', () => void> = {
+export const fireSounds: Record<TowerType | 'guard' | 'heli', () => void> = {
   gun: () => allow('gun', 0.07) && tone({ freq: 1046.5, to: 784, dur: 0.06, type: 'triangle', gain: 0.07 }),
-  guard: () => allow('guard', 0.1) && tone({ freq: 784, to: 587, dur: 0.07, type: 'triangle', gain: 0.07 }),
+  guard: () => {
+    if (!allow('guard', 0.2)) return;
+    noise({ dur: 0.45, freq: 900, to: 2400, filter: 'bandpass', q: 1.5, gain: 0.05, attack: 0.02 }); // a whoosh up and away
+  },
   healer: () => {
     if (!allow('healer', 0.3)) return;
     tone({ freq: 659.25, to: 987.77, dur: 0.28, type: 'sine', gain: 0.05, attack: 0.03 }); // a soft rising chime
@@ -31,7 +34,21 @@ export const fireSounds: Record<TowerType | 'guard', () => void> = {
     tone({ freq: 784, to: 196, dur: 0.25, gain: 0.05 });
   },
   gate: () => allow('gate', 0.1) && tone({ freq: 698, to: 523, dur: 0.07, type: 'triangle', gain: 0.06 }),
+  heli: () => allow('heli', 0.08) && tone({ freq: 880, to: 659, dur: 0.05, type: 'triangle', gain: 0.05 }),
 };
+
+/** A missile lands: a soft low thud. */
+export function boom(): void {
+  if (!allow('boom', 0.12)) return;
+  noise({ dur: 0.35, freq: 500, to: 120, gain: 0.08 });
+  tone({ freq: 131, to: 82, dur: 0.25, gain: 0.08 });
+}
+
+/** The helicopter lifts off: a soft rising whirr. */
+export function heliUp(): void {
+  noise({ dur: 0.7, freq: 400, to: 1200, filter: 'bandpass', q: 2, gain: 0.04, attack: 0.15 });
+  tone({ freq: note(0), to: note(4), dur: 0.5, gain: 0.04, attack: 0.1 });
+}
 
 export function kill(type: EnemyType): void {
   if (type === 'boss') {

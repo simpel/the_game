@@ -59,6 +59,21 @@ export const TOWER_HP = 6;
 export const GUNNER_HIT = 1; // health a gunner's shot takes
 export const REPAIR_PER_COIN = 3; // repairing a tower costs a coin per this much missing health (rounded up)
 
+// helicopter base: launched by hand, flies up the road (at a boss first), comes home to rearm; gunners can shoot it down
+export const HELIPAD_COST = 12; // the first Helipad level: pad and helicopter (later levels climb like any house upgrade)
+export const HELI_HEIGHT = 0.9; // cells it flies above the ground (drawn up the screen; its shadow falls that far down-right)
+export const HELI_SPEED = 3.2; // cells per second
+export const HELI_LIFT = 0.8; // seconds to lift off or land
+export const HELI_AMMO = 36; // shots per flight…
+export const HELI_AMMO_UP = 10; // …and this many more per Velocity level
+export const HELI_FUEL = 24; // seconds it can stay out before it must fly home
+export const HELI_HP = 6; // health in the air (a gunner's shot takes GUNNER_HIT)…
+export const HELI_HP_UP = 4; // …and this much more per Armor level
+export const HELI_LAUNCH = 3; // coins every launch costs
+export const HELI_REARM = 10; // seconds on the pad after landing before it can fly again
+export const HELI_REBUILD = 4; // coins to build a new one after a crash…
+export const HELI_BUILD_TIME = 16; // …which takes this long
+
 // enemies
 export const ENTRY_HIDDEN = 0.5; // enemies spawn this far past the road's end and slide out from under it
 export const TURN_RATE = 9; // rad/s an enemy's heading follows its path

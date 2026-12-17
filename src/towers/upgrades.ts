@@ -13,6 +13,8 @@ import type { Branch, Tower, Upgradable } from "../core/types";
 import { upgradeTime } from "./branches";
 import { TOWERS } from "./index";
 import { ipow } from "../core/dmath";
+import { helipadBuilt } from "../sim/heli";
+import { HELIPAD_COST } from "../config/balance";
 
 const level = (t: Upgradable, b: Branch): number =>
   (t.upgrades as Record<Branch, number>)[b];
@@ -25,7 +27,9 @@ const level = (t: Upgradable, b: Branch): number =>
 export const upgradeCost = (t: Upgradable, b: Branch): number =>
   wallRebuild(t, b)
     ? level(t, b)
-    : Math.ceil(
+    : t.kind === "depot" && b === "heli" && !level(t, b)
+      ? HELIPAD_COST // the pad and its helicopter: a set price, then it climbs like any upgrade
+      : Math.ceil(
         (t.kind === "depot" ? 2 : TOWERS[t.type].cost) *
           ipow(UPGRADE_GROWTH, t.level - 1),
       );
@@ -157,6 +161,7 @@ export function tickUpgrade(t: Upgradable, dt: number): void {
       t.maxHp += GATE_HP_UP;
       t.hp += GATE_HP_UP;
     }
+    if (b === "heli") helipadBuilt();
     if (b === "walls") {
       // a stronger wall, rebuilt whole
       S.wallMax += WALL_PER_LEVEL;

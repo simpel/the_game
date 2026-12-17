@@ -71,12 +71,6 @@ export function hurt(who: object, x: number, bottom: number, amount: number) {
   hitBadge(who, x, bottom, `−${+total.toFixed(1)}`, -50, 'delta spend');
   hurtChips.get(who)!.total = total;
 }
-// The house shows what it has left instead: a bigger red badge sitting above it. Every hit pops a new
-// badge over the one before, which floats off on its own.
-export function livesLeft(x: number, top: number, lives: number) {
-  const chip = popChip(x, top, `${Math.max(0, Math.ceil(lives))}`, -100, 'delta lives');
-  chip.tl.eventCallback('onComplete', () => chip.el.remove());
-}
 /** Pops a badge in at (x, y), `yPercent` of its height above it, or bumps the one already on `who`. */
 function hitBadge(who: object, x: number, y: number, text: string, yPercent: number, className: string) {
   const open = hurtChips.get(who);

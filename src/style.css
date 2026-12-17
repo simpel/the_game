@@ -136,9 +136,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #pop{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}
 #pop[hidden]{display:none}
 #brs{display:contents}
-#pop .pb.br,#pop .pb.bt,#pop #pickBtn,#pop #healBtn,#pop #sonicBtn{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;pointer-events:auto;box-shadow:0 4px 14px rgba(60,50,40,.16)}
-.pb.br,#pickBtn,#healBtn,#sonicBtn{color:var(--ink);gap:3px;padding:6px 2px;justify-content:center}
-#pop #pickBtn,#pop #healBtn,#pop #sonicBtn,#pop .pb.bt{background:var(--card)}
+#pop .pb.br,#pop .pb.bt,#pop #pickBtn,#pop #healBtn,#pop #sonicBtn,#pop #heliBtn{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;pointer-events:auto;box-shadow:0 4px 14px rgba(60,50,40,.16)}
+.pb.br,#pickBtn,#healBtn,#sonicBtn,#heliBtn{color:var(--ink);gap:3px;padding:6px 2px;justify-content:center}
+#pop #pickBtn,#pop #healBtn,#pop #sonicBtn,#pop #heliBtn,#pop .pb.bt{background:var(--card)}
 #pop .pb.bt .ti{width:40px;height:40px}
 #pop .pb.bt:disabled .ti{opacity:.4}
 #healBtn{color:#c9584a}
@@ -181,6 +181,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #timeBtn #timeIcon{position:relative;display:grid;place-items:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 #timeBtn .price[hidden]{display:none}
 /* the countdown as a ring round the edge, like the coin's, filling clockwise from twelve until the next wave comes */
+#hpBtn{position:relative;cursor:default}
+#hpBtn #hpN{position:relative;font-variant-numeric:tabular-nums}
+#hpBtn .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+#hpBtn .ring circle{fill:none;stroke-width:3;stroke-linecap:round}
+#hpBtn .ring .track{stroke:rgba(224,90,71,.16)}
+#hpBtn .ring #hpFill{stroke:#e05a47;transition:stroke-dasharray .6s ease}
 #timeBtn .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
 #timeBtn .ring circle{fill:none;stroke-width:3;stroke-linecap:round}
 #timeBtn .ring .track{stroke:rgba(217,165,49,.22)}
@@ -193,7 +199,6 @@ button{font:inherit;color:inherit;cursor:pointer}
   font-size:11px;font-weight:600;color:#fff;background:#d9a531;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgba(60,50,40,.2)}
 .delta.spend{background:var(--muted)}
 /* the house's lives left after a hit: one step bigger, in the danger red */
-.delta.lives{min-width:28px;height:26px;padding:0 8px;border-radius:13px;font-size:15px;background:#e05a47}
 number-flow{font-variant-numeric:tabular-nums}
 /* Pending button: "Sending..." with dots that fill in turn; fixed-width dots so the label never shifts. */
 .pill.pending{opacity:.75;cursor:progress}

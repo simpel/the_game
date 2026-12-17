@@ -13,7 +13,7 @@ interface GameEvents {
 
   // moments worth a sound (src/audio)
   /** A tower (or the depot's guard gun) fired or pulsed. */
-  fire: [shooter: TowerType | 'guard'];
+  fire: [shooter: TowerType | 'guard' | 'heli'];
   kill: [type: EnemyType];
   /** A gunner's shot jammed a tower. */
   jammed: [];
@@ -37,6 +37,10 @@ interface GameEvents {
   tunnelOpen: [];
   /** An enemy ran into a gate. */
   gateHit: [];
+  /** A missile from the house landed. */
+  boom: [];
+  /** The helicopter lifted off. */
+  heliUp: [];
   /** The house set off a sonic bomb. */
   sonic: [];
 }
