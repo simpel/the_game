@@ -13,7 +13,7 @@ export const STEP = 1 / 60;
 export const START_COINS = 8; // enough for four guns
 
 // Waves
-export const FIRST_BREAK = 0; // seconds before the first wave: none, wave 1 starts once the starting road has drawn out
+export const FIRST_BREAK = 2; // seconds before the first wave (once the starting road has drawn out): time to look around
 // Waves overlap: the next one starts a pause after the last enemy of the one before is on the road (not once it
 // is beaten). The pause grows with the road, since a longer road takes longer to walk: base + per cell, capped.
 export const WAVE_PAUSE_BASE = 3;
