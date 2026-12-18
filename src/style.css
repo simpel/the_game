@@ -86,6 +86,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .in:focus{box-shadow:0 0 0 2px var(--ink)}
 .pill.ghost{background:transparent;color:var(--muted);padding:10px 18px;min-height:44px;margin:0;font-weight:500}
 .sheet .pill{margin-top:4px}
+#lbTabs{display:flex;gap:4px;margin:12px 0 0;padding:4px;border-radius:999px;background:var(--card);box-shadow:0 2px 10px rgba(60,50,40,.06)}
+#lbTabs a{padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none}
+#lbTabs a.on{background:var(--ink);color:#fff}
+#lbNote{max-width:300px;text-align:center;font-size:13px;margin:10px 0 0}
 #lb{width:min(300px,82vw);list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
 #lb li{display:flex;gap:12px;padding:6px 12px;border-radius:10px}
 #lb li.me{background:var(--card)}
@@ -216,6 +220,10 @@ number-flow{font-variant-numeric:tabular-nums}
 #acct .lbl,#stats .lbl{color:var(--muted)}
 #youMore{display:flex;flex-direction:column;gap:18px}
 #youTiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#aboutTotals{list-style:none;margin:6px 0 20px;padding:0;display:flex;flex-direction:column;gap:14px}
+#aboutTotals li{display:flex;flex-direction:column;align-items:center;gap:2px}
+#aboutTotals li>span:first-child{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+#aboutTotals li:first-child>span:first-child{font-size:48px}
 .tile{background:var(--card);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;gap:2px;box-shadow:0 2px 10px rgba(60,50,40,.06)}
 .tile b{font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .tile .lbl{font-size:10px}

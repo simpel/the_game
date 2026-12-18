@@ -1,9 +1,10 @@
 // The public tuning page (/engine): the live tuning sets and how verified runs went under each. No sign-in.
 import { createFileRoute } from "@tanstack/react-router";
 import css from "../balance/balance.css?url";
-import { MEDIAN_BAND, MIN_RUNS, TOP_BAND } from "../server/tuner";
+import { MIN_RUNS, seasonEnd } from "../server/tuner";
 import { Chart, type ChartSpec } from "../balance/Chart";
 import { fetchQueue, fetchTuning, type SetRow } from "../balance/data";
+import { Figures, figures } from "../balance/Figures";
 
 const C = {
   gold: "#d9a531",
@@ -21,14 +22,6 @@ const date = (iso: string): string =>
   });
 const x2 = (v: number): string => `×${Number(v).toFixed(2)}`;
 const n = (v: number): string => v.toLocaleString("en-GB");
-const ago = (iso: string): string =>
-  new Date(iso).toLocaleString("en-GB", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-  }) + " UTC";
 const one = (v: number | null): string =>
   v == null ? "–" : (Math.round(v * 10) / 10).toString();
 const NONE: ChartSpec = { labels: [], series: [], empty: "No data yet" };
@@ -40,7 +33,7 @@ export const Route = createFileRoute("/engine")({
       {
         name: "description",
         content:
-          "How Road tunes itself: the live coin, enemy health and house hit numbers, and how far verified runs get under each set.",
+          "How Road tunes itself: the live coin, enemy health and house hit numbers, and how far verified runs get in each season.",
       },
       {
         name: "viewport",
@@ -94,9 +87,12 @@ function Tuning() {
         </a>
         <h1>How Road tunes itself</h1>
         <p className="lede">
-          Every hour the game looks at how far verified runs get. If the typical
-          run ends too early or too late, it nudges a few numbers for everyone,
-          by at most 5% a day. These charts show every change.
+          The game runs in seasons of one calendar month. During a season the
+          numbers are frozen, so everyone on its leaderboard plays the same
+          game. When a season ends, the game looks at how far its verified runs
+          got and nudges a few numbers for the next one, by at most 5%. The
+          target isn’t fixed: as players get more practised it rises, so getting
+          better shows up as longer runs, until it levels off.
         </p>
       </header>
 
@@ -115,13 +111,28 @@ function Tuning() {
         )}
         <p className="note">
           {live
-            ? `Set ${live.id}, live since ${date(live.created_at)}. ${live.runs} verified run${live.runs === 1 ? "" : "s"} so far` +
-              (left
-                ? `; the tuner judges it after ${left} more.`
-                : `: typical run ends at wave ${one(live.median_wave)}, the best tenth reaches ${one(live.p90_wave)}.`)
+            ? `Season ${live.id}, since ${date(live.created_at)}, ends ${date(seasonEnd(new Date(live.created_at)).toISOString())}. ` +
+              `${live.runs} verified run${live.runs === 1 ? "" : "s"} so far; the typical run ends at wave ${one(live.median_wave)}, the best tenth reaches ${one(live.p90_wave)}. ` +
+              `Its players have ${one(data?.practice ?? 0)} verified runs each (median), so the target is a typical run ending at wave ${live.target.median.join("–")} and a best tenth reaching ${live.target.top.join("–")}.` +
+              (left ? ` The numbers change only with ${MIN_RUNS} runs or more in a season: ${left} to go.` : "")
             : "The live numbers show here once the tuning service is up."}
         </p>
       </section>
+
+      {sets.length > 0 && (
+        <section className="card">
+          <span className="lbl">every figure</span>
+          <h2>What moves, and how</h2>
+          <p className="note">
+            Each number in the live season, with the change since the season
+            before. Tap one to see it over time.
+          </p>
+          <Figures
+            sets={sets}
+            list={figures(sets, C)}
+          />
+        </section>
+      )}
 
       <section className="card">
         <span className="lbl">games played</span>
@@ -139,20 +150,6 @@ function Tuning() {
             <p className="note">
               {`Every posted run is replayed on the server before it counts. ${queue.rejected ? `${n(queue.rejected)} didn't replay and stay off the board.` : "None have failed the replay."}`}
             </p>
-            {queue.waiting.length > 0 && (
-              <ol id="queue">
-                {queue.waiting.map((r) => (
-                  <li key={r.id}>
-                    <span className="who">{r.name}</span>
-                    <span>{`road ${n(r.road)} · wave ${r.wave}`}</span>
-                    <span className="when">{ago(r.at)}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {queue.pending > queue.waiting.length && (
-              <p className="note">{`Showing the newest ${queue.waiting.length}.`}</p>
-            )}
           </>
         ) : (
           <p className="note">Couldn't load the run counts just now.</p>
@@ -164,7 +161,7 @@ function Tuning() {
         <h2>Knobs over time</h2>
         <p className="note">
           Multipliers on the hand-tuned game. 1 is the original; each step is
-          one set.
+          one season.
         </p>
         <Chart
           spec={
@@ -207,8 +204,8 @@ function Tuning() {
         <span className="lbl">the result</span>
         <h2>How far runs get</h2>
         <p className="note">
-          The wave verified runs ended on, per set. The shaded bands are what
-          the tuner aims for.
+          The wave verified runs ended on, per season. The shaded bands are what
+          the tuner aimed for in each; they rise as players get more practised.
         </p>
         <Chart
           spec={
@@ -229,14 +226,16 @@ function Tuning() {
                   ],
                   bands: [
                     {
-                      lo: MEDIAN_BAND[0],
-                      hi: MEDIAN_BAND[1],
+                      lo: 0,
+                      hi: 0,
                       color: "rgba(58,58,64,.08)",
+                      steps: sets.map((s) => ({ lo: s.target.median[0], hi: s.target.median[1] })),
                     },
                     {
-                      lo: TOP_BAND[0],
-                      hi: TOP_BAND[1],
+                      lo: 0,
+                      hi: 0,
                       color: "rgba(90,164,105,.12)",
+                      steps: sets.map((s) => ({ lo: s.target.top[0], hi: s.target.top[1] })),
                     },
                   ],
                   yFrom: 0,
@@ -253,8 +252,8 @@ function Tuning() {
         <h2>Where runs end</h2>
         <p className="note">
           {data?.shown != null
-            ? `The wave each verified run ended on, under set ${data.shown}. A tall bar at one wave is a difficulty cliff.`
-            : "The wave each verified run ended on, under the live set."}
+            ? `The wave each verified run ended on in season ${data.shown}. A tall bar at one wave is a difficulty cliff.`
+            : "The wave each verified run ended on in the live season."}
         </p>
         <Chart
           spec={
@@ -289,7 +288,7 @@ function Tuning() {
             [...sets].reverse().map((s) => (
               <li key={s.id}>
                 <div className="head">
-                  Set {s.id}
+                  Season {s.id}
                   <span>
                     {date(s.created_at)}
                     {s.retired_at ? "" : " · live"}

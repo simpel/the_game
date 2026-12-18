@@ -16,13 +16,21 @@ interface Series {
 export interface ChartSpec {
   labels: string[];
   series: Series[];
-  bands?: { lo: number; hi: number; color: string }[];
+  /** Shaded target bands. With `steps`, the band moves: one lo..hi per label (null: none there). */
+  bands?: Band[];
   /** Always show this range (the data can widen it). */
   yFrom?: number;
   yTo?: number;
   format?: (v: number) => string;
   /** Shown instead of the chart when there is nothing to draw. */
   empty?: string;
+}
+
+export interface Band {
+  lo: number;
+  hi: number;
+  color: string;
+  steps?: ({ lo: number; hi: number } | null)[];
 }
 
 const H = 220;
@@ -49,7 +57,7 @@ function Plot({ spec, W }: { spec: ChartSpec; W: number }) {
         </text>
       </svg>
     );
-  const bandVals = (spec.bands ?? []).flatMap((b) => [b.lo, b.hi]);
+  const bandVals = (spec.bands ?? []).flatMap((b) => (b.steps ? b.steps.flatMap((t) => (t ? [t.lo, t.hi] : [])) : [b.lo, b.hi]));
   const hasBars = spec.series.some((s) => s.bars);
   let lo = Math.min(...all, ...bandVals, spec.yFrom ?? Infinity, hasBars ? 0 : Infinity);
   let hi = Math.max(...all, ...bandVals, spec.yTo ?? -Infinity);
@@ -69,7 +77,20 @@ function Plot({ spec, W }: { spec: ChartSpec; W: number }) {
   const xs = spec.labels.map((_, i) => i).filter((i) => i % every === 0);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img">
-      {spec.bands?.map((b, i) => <rect key={i} x={PAD.left} y={y(b.hi)} width={iw} height={Math.max(0, y(b.lo) - y(b.hi))} fill={b.color} rx={4} />)}
+      {spec.bands?.map((b, i) =>
+        b.steps ? (
+          <g key={i}>
+            {b.steps.map((t, k) => {
+              if (!t) return null;
+              const l = k === 0 ? PAD.left : (x(k - 1) + x(k)) / 2;
+              const r = k === n - 1 ? W - PAD.right : (x(k) + x(k + 1)) / 2;
+              return <rect key={k} x={l} y={y(t.hi)} width={Math.max(0, r - l)} height={Math.max(0, y(t.lo) - y(t.hi))} fill={b.color} />;
+            })}
+          </g>
+        ) : (
+          <rect key={i} x={PAD.left} y={y(b.hi)} width={iw} height={Math.max(0, y(b.lo) - y(b.hi))} fill={b.color} rx={4} />
+        ),
+      )}
       {ys.map((v) => (
         <g key={v}>
           <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} className="grid" />

@@ -3,7 +3,15 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);
   font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:720px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom))}
+/* Tailwind's `container mx-auto px-4`: full width, capped at each breakpoint */
+main{width:100%;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom))}
+@media (min-width:640px){main{max-width:640px}}
+@media (min-width:768px){main{max-width:768px}}
+@media (min-width:1024px){main{max-width:1024px}}
+@media (min-width:1280px){main{max-width:1280px}}
+@media (min-width:1536px){main{max-width:1536px}}
+/* running text keeps Tailwind prose's measure */
+h1,.lede,.note,#log .why{max-width:65ch}
 a{color:inherit}
 .back{display:inline-block;color:var(--muted);text-decoration:none;font-size:15px;padding:8px 0}
 h1{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin:8px 0 10px}
@@ -32,7 +40,22 @@ h2{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:4px 0 4px}
 #log .knobs{margin-top:4px;font-variant-numeric:tabular-nums}
 .foot{color:var(--muted);font-size:13px;text-align:center;margin:18px 0 0}
 @media (max-width:420px){h1{font-size:28px}.tile b{font-size:22px}.tiles{gap:8px}.tile{padding:10px}}
-#queue{list-style:none;margin:4px 0 0;padding:0;font-size:14px;font-variant-numeric:tabular-nums}
-#queue li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:8px 0;border-top:1px solid var(--edge)}
-#queue .who{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#queue .when{grid-column:1/-1;color:var(--muted);font-size:13px}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 4px}
+.fig{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;background:var(--bg);padding:12px 12px 8px;display:flex;flex-direction:column;gap:2px;transition:transform .15s,box-shadow .15s}
+.fig:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(60,50,40,.1)}
+.fig:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.fig .name{font-size:13px;color:var(--muted)}
+.fig .name i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.fig b{font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.trend{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.trend.good{color:var(--green)}
+.trend.bad{color:var(--red)}
+.spark{width:100%;height:28px;margin-top:4px;display:block}
+.figModal{border:0;border-radius:20px;padding:0;width:min(640px,calc(100vw - 24px));background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(60,50,40,.25)}
+.figModal::backdrop{background:rgba(58,58,64,.35)}
+.figModal[open]{animation:figIn .2s ease-out}
+@keyframes figIn{from{opacity:0;transform:translateY(8px)}}
+.figModal .inner{padding:18px}
+.figModal .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.figModal h2{margin:0}
+.figModal .close{all:unset;cursor:pointer;font-size:26px;line-height:1;color:var(--muted);padding:0 6px}

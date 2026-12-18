@@ -1,12 +1,13 @@
 // The run verifier: a small Node service beside the web container (docker-compose.prod.yml). It takes runs
 // the clients posted (verify = 'pending'), replays each with the game's own simulation, and writes the
 // verdict straight to Postgres (DATABASE_URL). Only runs it marks 'ok' reach the leaderboard (the road_on_run
-// trigger). It also runs the tuner (tuner.ts) every hour: the live tuning moves from the runs it has verified.
+// trigger). It also runs the tuner (tuner.ts) every hour: when a season ends, the next one starts with numbers moved by
+// the runs it has verified.
 import pg from 'pg';
 import { SIM_VERSION } from '../sim/version';
 import { toTune, type Tune } from '../core/tune';
 import { replay, type Submitted } from './replay';
-import { MIN_HOURS, propose } from './tuner';
+import { propose, seasonEnd } from './tuner';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 type Db = pg.Pool;
@@ -44,17 +45,21 @@ async function tuneRow(db: Db, id: number): Promise<TuneRow | null | undefined> 
   return row;
 }
 
-/** One look by the tuner: judge the live set from its verified runs on these rules, and start the next if needed. */
+/** One look by the tuner: once the live season is over, judge it from its verified runs on these rules and start the next. */
 async function tuneTick(db: Db): Promise<void> {
   const live = (await db.query('select id, coins, hp, hit, created_at from tunes where retired_at is null')).rows[0];
   const cur = toTune(live);
   if (!cur) return log('tuner: no live set');
-  if (Date.now() - (live.created_at as Date).getTime() < MIN_HOURS * 3600_000) return;
+  if (Date.now() < seasonEnd(live.created_at as Date).getTime()) return;
   const runs = (await db.query(`select wave from runs where tune_id = $1 and verify = 'ok' and sim = $2 limit 10000`, [cur.id, SIM_VERSION])).rows as { wave: number }[];
-  const next = propose(cur, runs.map((r) => r.wave));
-  if (!next) return log(`tuner: set ${cur.id} stays (${runs.length} runs)`);
+  // how practised the season's players are: the median of their verified runs, all time
+  const practice = (await db.query(`
+    select coalesce(percentile_cont(0.5) within group (order by n), 0) as practice from (
+      select count(*) n from runs where verify = 'ok' and user_id in (select user_id from runs where tune_id = $1 and verify = 'ok')
+      group by user_id) p`, [cur.id])).rows[0]?.practice;
+  const next = propose(cur, runs.map((r) => r.wave), Number(practice ?? 0));
   const id = (await db.query('select advance_tune($1, $2, $3, $4, $5, $6) as id', [cur.id, next.coins, next.hp, next.hit, next.reason, JSON.stringify(next.seen)])).rows[0]?.id;
-  log(id == null ? `tuner: set ${cur.id} was no longer live` : `tuner: set ${id} — ${next.reason}`);
+  log(id == null ? `tuner: set ${cur.id} was no longer live` : `tuner: season ${id} — ${next.reason}`);
 }
 
 async function main(): Promise<void> {
