@@ -20,6 +20,10 @@ export interface SetRow {
   minutes: number | null;
   /** Towers placed per run, by type (the free starting Dot isn't counted). */
   placed: Record<string, number>;
+  /** Player actions per run, averaged over the season's verified runs that kept their replay log: `house:<branch>`
+   *  (walls, guard, field, heli) and `house:health`, `tower:<branch>` and `tower:repair`, `h` helicopter flights,
+   *  `b` sonic bombs, `w` waves sent early, `s` sells, `m` moves. Null with no logged runs. */
+  actions: Record<string, number> | null;
   /** The target the season was judged against when it ended (kept on the next set's metrics); for the live season,
    *  where it stands now from its players' practice. Seasons from before targets moved had the starting target. */
   target: Target;
@@ -35,7 +39,7 @@ export interface TuningData {
   at: string;
 }
 
-type Raw = Omit<SetRow, 'created_at' | 'retired_at' | 'runs' | 'coins' | 'hp' | 'hit' | 'kills' | 'minutes' | 'placed' | 'target'> & {
+type Raw = Omit<SetRow, 'created_at' | 'retired_at' | 'runs' | 'coins' | 'hp' | 'hit' | 'kills' | 'minutes' | 'placed' | 'target' | 'actions'> & {
   created_at: Date;
   retired_at: Date | null;
   runs: bigint;
@@ -56,6 +60,21 @@ export const fetchTuning = createServerFn({ method: 'GET' }).handler(async (): P
       from runs r, jsonb_each_text(r.stats->'placed') e(type, n)
       where r.verify = 'ok' and r.tune_id is not null group by r.tune_id, e.type`;
     const byTune = new Map(avg.map((a) => [a.tune_id, a]));
+    // what players did, from the replay logs ([tick, code, ...args]; the house is the cell 0,0)
+    const acts = await prisma.$queryRaw<{ tune_id: number; key: string; n: bigint }[]>`
+      select r.tune_id,
+             case when a->>1 in ('u', 'r') then
+                    (case when (a->>2)::int = 0 and (a->>3)::int = 0 then 'house:' else 'tower:' end) ||
+                    (case when a->>1 = 'u' then a->>4 when (a->>2)::int = 0 and (a->>3)::int = 0 then 'health' else 'repair' end)
+                  else a->>1 end key,
+             count(*) n
+      from runs r, jsonb_array_elements(r.log) a
+      where r.verify = 'ok' and r.tune_id is not null and jsonb_typeof(r.log) = 'array' and a->>1 in ('u', 'r', 'h', 'b', 'w', 's', 'm')
+      group by 1, 2`;
+    const logged = new Map(
+      (await prisma.$queryRaw<{ tune_id: number; n: bigint }[]>`
+        select tune_id, count(*) n from runs where verify = 'ok' and tune_id is not null and jsonb_typeof(log) = 'array' group by tune_id`).map((r) => [r.tune_id, Number(r.n)]),
+    );
     const metrics = await prisma.tune.findMany({ select: { id: true, metrics: true } });
     const judged = new Map(metrics.map((m) => [m.id, (m.metrics as { target?: Target } | null)?.target ?? null]));
     const liveId = raw.find((s) => !s.retired_at)?.id;
@@ -75,6 +94,9 @@ export const fetchTuning = createServerFn({ method: 'GET' }).handler(async (): P
       kills: byTune.has(s.id) ? Number(byTune.get(s.id)!.kills) : null,
       minutes: byTune.has(s.id) ? Number(byTune.get(s.id)!.secs) / 60 : null,
       target: s.id === liveId ? target(Number(p?.practice ?? 0)) : (judged.get(s.id + 1) ?? target(0)),
+      actions: logged.get(s.id)
+        ? Object.fromEntries(acts.filter((a) => a.tune_id === s.id).map((a) => [a.key, Number(a.n) / logged.get(s.id)!]))
+        : null,
       placed: Object.fromEntries(
         placed.filter((p) => p.tune_id === s.id && Number(s.runs)).map((p) => [p.type, Number(p.n) / Number(s.runs)]),
       ),

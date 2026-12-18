@@ -129,7 +129,7 @@ function Tuning() {
           </p>
           <Figures
             sets={sets}
-            list={figures(sets, C)}
+            groups={figures(sets, C)}
           />
         </section>
       )}

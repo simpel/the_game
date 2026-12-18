@@ -40,6 +40,9 @@ h2{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:4px 0 4px}
 #log .knobs{margin-top:4px;font-variant-numeric:tabular-nums}
 .foot{color:var(--muted);font-size:13px;text-align:center;margin:18px 0 0}
 @media (max-width:420px){h1{font-size:28px}.tile b{font-size:22px}.tiles{gap:8px}.tile{padding:10px}}
+.figGroup{margin:18px 0 0}
+.figGroup+.figGroup{border-top:1px solid var(--edge);padding-top:16px}
+.figGroup h3{font-size:15px;font-weight:600;margin:0 0 2px}
 .figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 4px}
 .fig{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;background:var(--bg);padding:12px 12px 8px;display:flex;flex-direction:column;gap:2px;transition:transform .15s,box-shadow .15s}
 .fig:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(60,50,40,.1)}
