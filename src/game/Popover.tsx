@@ -3,12 +3,12 @@
 // Laid out and placed per frame by ui/popover.ts (it moves with the camera); this renders the buttons. Mounted
 // afresh on every open (popKey), so each open gets its own arc and entrance.
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { HEALTH_UP, HELI_LAUNCH, HELI_REBUILD, SONIC_COST } from "../config/balance";
+import { HEALTH_UP, HELI_LAUNCH, HELI_REBUILD } from "../config/balance";
 import { emit } from "../core/events";
 import { S } from "../core/state";
 import type { TowerBranch, TowerType, Upgradable } from "../core/types";
 import * as act from "../sim/log";
-import { canSonic } from "../sim/sonic";
+import { canSonic, sonicCost } from "../sim/sonic";
 import { canLaunch, canRebuildHeli } from "../sim/heli";
 import { TOWER_ORDER, TOWERS } from "../towers";
 import {
@@ -188,12 +188,12 @@ function Menu({ t }: { t: Upgradable }) {
           id="sonicBtn"
           className="pb"
           disabled={!canSonic()}
-          aria-label={`Sonic bomb: wipe every enemy on the map for ${SONIC_COST} coins`}
+          aria-label={`Sonic bomb: wipe every enemy on the map for ${sonicCost()} coins`}
           onClick={sonicPicked}
         >
           <Parts
             icon={<Radio size={18} />}
-            price={priceOf(SONIC_COST)}
+            price={priceOf(sonicCost())}
             name="Sonic bomb"
           />
         </button>

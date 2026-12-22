@@ -50,7 +50,7 @@ export const LIVES = 100; // the house's health at the start; the floors show it
 export const HIT_SCALE = 10; // an enemy's `damage` counts this many times at the house, × its health share (a wounded enemy hits softer)
 export const HEALTH_UP = 10; // the house's health upgrade adds this much, with no ceiling…
 export const HEAL_COST = 2; // …for this many coins (each one after costs one more)
-export const UPGRADE_GROWTH = 1.7; // each upgrade a tower already has multiplies the next one's price by this: exponential
+export const UPGRADE_GROWTH = 1.7; // each level a branch already has multiplies its next one's price by this (branches don't affect each other): exponential
 export const WALL_PER_LEVEL = 3; // wall steps each Walls level adds; a hit takes one step × the enemy's health share
 export const WALL_GAP = 0.85; // cells between the house and its wall (room for the wall's shadow); enemies stop at the wall
 
@@ -79,7 +79,8 @@ export const ENTRY_HIDDEN = 0.5; // enemies spawn this far past the road's end a
 export const TURN_RATE = 9; // rad/s an enemy's heading follows its path
 
 // sonic bomb (house menu): one shockwave from the house that wipes every enemy on the map
-export const SONIC_COST = 20;
+export const SONIC_WAVES = 5; // its price: what this many waves pay right now, so it stays expensive as income grows…
+export const SONIC_COST = 40; // …and never less than this
 export const SONIC_LEAD = 0.75; // seconds from the tap to the blast: the view zooms out to the whole map first
 export const SONIC_TIME = 1.3; // seconds for the front to reach the far edge of the map
 

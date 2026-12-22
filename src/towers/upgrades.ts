@@ -20,9 +20,8 @@ const level = (t: Upgradable, b: Branch): number =>
   (t.upgrades as Record<Branch, number>)[b];
 
 /**
- * An upgrade's price: the tower's own cost (the house counts as 2) × UPGRADE_GROWTH per upgrade it already has (`level` starts at 1), rounded
- * up, so each one costs clearly more than the last (Dot 2·4·6·10·16…) and a deep tower is a choice against building
- * another. `level` counts every branch, so spreading upgrades doesn't dodge the climb.
+ * An upgrade's price: the tower's own cost (the house counts as 2) × UPGRADE_GROWTH per level that branch already has,
+ * rounded up (Dot 2·4·6·10·17…). Each branch climbs on its own: buying Velocity never moves the price of Power.
  */
 export const upgradeCost = (t: Upgradable, b: Branch): number =>
   wallRebuild(t, b)
@@ -31,7 +30,7 @@ export const upgradeCost = (t: Upgradable, b: Branch): number =>
       ? HELIPAD_COST // the pad and its helicopter: a set price, then it climbs like any upgrade
       : Math.ceil(
         (t.kind === "depot" ? 2 : TOWERS[t.type].cost) *
-          ipow(UPGRADE_GROWTH, t.level - 1),
+          ipow(UPGRADE_GROWTH, level(t, b)),
       );
 
 /** The house's wall is torn down (every step lost): the next Walls buy builds it up again at its level, for that level's price. */
@@ -40,7 +39,7 @@ export const wallTorn = (): boolean =>
 const wallRebuild = (t: Upgradable, b: Branch): boolean =>
   t.kind === "depot" && b === "walls" && wallTorn();
 
-/** No branch has a ceiling: the climbing price (UPGRADE_GROWTH per upgrade) is the only limit. */
+/** No branch has a ceiling: the climbing price (UPGRADE_GROWTH per level) is the only limit. */
 function canUpgrade(t: Upgradable, b: Branch): boolean {
   return !t.job && S.coins >= upgradeCost(t, b);
 }
