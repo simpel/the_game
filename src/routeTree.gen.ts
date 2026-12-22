@@ -14,13 +14,16 @@ import { Route as EngineRouteImport } from './routes/engine'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as GameIndexRouteImport } from './routes/_game/index'
 import { Route as GameAboutRouteImport } from './routes/_game/about'
+import { Route as GameDailyRouteImport } from './routes/_game/daily'
 import { Route as GameLeaderboardRouteImport } from './routes/_game/leaderboard'
 import { Route as GamePlayRouteImport } from './routes/_game/play'
 import { Route as GameProfileRouteImport } from './routes/_game/profile'
 import { Route as GameSignInRouteImport } from './routes/_game/sign-in'
 import { Route as GameStatsRouteImport } from './routes/_game/stats'
+import { Route as GameCIdRouteImport } from './routes/_game/c.$id'
 import { Route as GameRIdRouteImport } from './routes/_game/r.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiChallengeIdRouteImport } from './routes/api/challenge/$id'
 import { Route as ApiShareIdRouteImport } from './routes/api/share/$id'
 
 const GameRoute = GameRouteImport.update({
@@ -45,6 +48,11 @@ const GameIndexRoute = GameIndexRouteImport.update({
 const GameAboutRoute = GameAboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => GameRoute,
+} as any)
+const GameDailyRoute = GameDailyRouteImport.update({
+  id: '/daily',
+  path: '/daily',
   getParentRoute: () => GameRoute,
 } as any)
 const GameLeaderboardRoute = GameLeaderboardRouteImport.update({
@@ -72,6 +80,11 @@ const GameStatsRoute = GameStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => GameRoute,
 } as any)
+const GameCIdRoute = GameCIdRouteImport.update({
+  id: '/c/$id',
+  path: '/c/$id',
+  getParentRoute: () => GameRoute,
+} as any)
 const GameRIdRoute = GameRIdRouteImport.update({
   id: '/r/$id',
   path: '/r/$id',
@@ -80,6 +93,11 @@ const GameRIdRoute = GameRIdRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChallengeIdRoute = ApiChallengeIdRouteImport.update({
+  id: '/api/challenge/$id',
+  path: '/api/challenge/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiShareIdRoute = ApiShareIdRouteImport.update({
@@ -93,27 +111,33 @@ export interface FileRoutesByFullPath {
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
   '/about': typeof GameAboutRoute
+  '/daily': typeof GameDailyRoute
   '/leaderboard': typeof GameLeaderboardRoute
   '/play': typeof GamePlayRoute
   '/profile': typeof GameProfileRoute
   '/sign-in': typeof GameSignInRoute
   '/stats': typeof GameStatsRoute
+  '/c/$id': typeof GameCIdRoute
   '/r/$id': typeof GameRIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/challenge/$id': typeof ApiChallengeIdRoute
   '/api/share/$id': typeof ApiShareIdRoute
 }
 export interface FileRoutesByTo {
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
   '/about': typeof GameAboutRoute
+  '/daily': typeof GameDailyRoute
   '/leaderboard': typeof GameLeaderboardRoute
   '/play': typeof GamePlayRoute
   '/profile': typeof GameProfileRoute
   '/sign-in': typeof GameSignInRoute
   '/stats': typeof GameStatsRoute
   '/': typeof GameIndexRoute
+  '/c/$id': typeof GameCIdRoute
   '/r/$id': typeof GameRIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/challenge/$id': typeof ApiChallengeIdRoute
   '/api/share/$id': typeof ApiShareIdRoute
 }
 export interface FileRoutesById {
@@ -122,14 +146,17 @@ export interface FileRoutesById {
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
   '/_game/about': typeof GameAboutRoute
+  '/_game/daily': typeof GameDailyRoute
   '/_game/leaderboard': typeof GameLeaderboardRoute
   '/_game/play': typeof GamePlayRoute
   '/_game/profile': typeof GameProfileRoute
   '/_game/sign-in': typeof GameSignInRoute
   '/_game/stats': typeof GameStatsRoute
   '/_game/': typeof GameIndexRoute
+  '/_game/c/$id': typeof GameCIdRoute
   '/_game/r/$id': typeof GameRIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/challenge/$id': typeof ApiChallengeIdRoute
   '/api/share/$id': typeof ApiShareIdRoute
 }
 export interface FileRouteTypes {
@@ -139,27 +166,33 @@ export interface FileRouteTypes {
     | '/engine'
     | '/health'
     | '/about'
+    | '/daily'
     | '/leaderboard'
     | '/play'
     | '/profile'
     | '/sign-in'
     | '/stats'
+    | '/c/$id'
     | '/r/$id'
     | '/api/auth/$'
+    | '/api/challenge/$id'
     | '/api/share/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/engine'
     | '/health'
     | '/about'
+    | '/daily'
     | '/leaderboard'
     | '/play'
     | '/profile'
     | '/sign-in'
     | '/stats'
     | '/'
+    | '/c/$id'
     | '/r/$id'
     | '/api/auth/$'
+    | '/api/challenge/$id'
     | '/api/share/$id'
   id:
     | '__root__'
@@ -167,14 +200,17 @@ export interface FileRouteTypes {
     | '/engine'
     | '/health'
     | '/_game/about'
+    | '/_game/daily'
     | '/_game/leaderboard'
     | '/_game/play'
     | '/_game/profile'
     | '/_game/sign-in'
     | '/_game/stats'
     | '/_game/'
+    | '/_game/c/$id'
     | '/_game/r/$id'
     | '/api/auth/$'
+    | '/api/challenge/$id'
     | '/api/share/$id'
   fileRoutesById: FileRoutesById
 }
@@ -183,6 +219,7 @@ export interface RootRouteChildren {
   EngineRoute: typeof EngineRoute
   HealthRoute: typeof HealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiChallengeIdRoute: typeof ApiChallengeIdRoute
   ApiShareIdRoute: typeof ApiShareIdRoute
 }
 
@@ -223,6 +260,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GameAboutRouteImport
       parentRoute: typeof GameRoute
     }
+    '/_game/daily': {
+      id: '/_game/daily'
+      path: '/daily'
+      fullPath: '/daily'
+      preLoaderRoute: typeof GameDailyRouteImport
+      parentRoute: typeof GameRoute
+    }
     '/_game/leaderboard': {
       id: '/_game/leaderboard'
       path: '/leaderboard'
@@ -258,6 +302,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GameStatsRouteImport
       parentRoute: typeof GameRoute
     }
+    '/_game/c/$id': {
+      id: '/_game/c/$id'
+      path: '/c/$id'
+      fullPath: '/c/$id'
+      preLoaderRoute: typeof GameCIdRouteImport
+      parentRoute: typeof GameRoute
+    }
     '/_game/r/$id': {
       id: '/_game/r/$id'
       path: '/r/$id'
@@ -272,6 +323,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/challenge/$id': {
+      id: '/api/challenge/$id'
+      path: '/api/challenge/$id'
+      fullPath: '/api/challenge/$id'
+      preLoaderRoute: typeof ApiChallengeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/share/$id': {
       id: '/api/share/$id'
       path: '/api/share/$id'
@@ -284,23 +342,27 @@ declare module '@tanstack/react-router' {
 
 interface GameRouteChildren {
   GameAboutRoute: typeof GameAboutRoute
+  GameDailyRoute: typeof GameDailyRoute
   GameLeaderboardRoute: typeof GameLeaderboardRoute
   GamePlayRoute: typeof GamePlayRoute
   GameProfileRoute: typeof GameProfileRoute
   GameSignInRoute: typeof GameSignInRoute
   GameStatsRoute: typeof GameStatsRoute
   GameIndexRoute: typeof GameIndexRoute
+  GameCIdRoute: typeof GameCIdRoute
   GameRIdRoute: typeof GameRIdRoute
 }
 
 const GameRouteChildren: GameRouteChildren = {
   GameAboutRoute: GameAboutRoute,
+  GameDailyRoute: GameDailyRoute,
   GameLeaderboardRoute: GameLeaderboardRoute,
   GamePlayRoute: GamePlayRoute,
   GameProfileRoute: GameProfileRoute,
   GameSignInRoute: GameSignInRoute,
   GameStatsRoute: GameStatsRoute,
   GameIndexRoute: GameIndexRoute,
+  GameCIdRoute: GameCIdRoute,
   GameRIdRoute: GameRIdRoute,
 }
 
@@ -311,6 +373,7 @@ const rootRouteChildren: RootRouteChildren = {
   EngineRoute: EngineRoute,
   HealthRoute: HealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiChallengeIdRoute: ApiChallengeIdRoute,
   ApiShareIdRoute: ApiShareIdRoute,
 }
 export const routeTree = rootRouteImport

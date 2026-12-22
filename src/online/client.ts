@@ -10,6 +10,7 @@ import type { RunStats } from '../core/state';
 import { history, type LocalRun, type Replay } from '../core/history';
 import { record } from '../core/storage';
 import { myBest, myRanks, myRuns, postRuns, type Ranks } from './api';
+import { createDuel } from './challenge';
 import { fetchSession, type Profile, type SessionData, type SessionUser } from './session';
 import { shareRun } from './share';
 import { fetchTune } from './tune';
@@ -119,7 +120,7 @@ function flushRuns(): Promise<void> {
             client_id: r.id, road: r.road, wave: r.wave, created_at: r.at, stats: r.stats ?? null,
             // the verifier replays these; only a replayed run reaches the board
             seed: r.replay?.seed ?? null, sim: r.replay?.sim ?? null, ticks: r.replay?.ticks ?? null, log: r.replay?.log ?? null,
-            tune_id: r.replay?.tune ?? null,
+            tune_id: r.replay?.tune ?? null, challenge_id: r.replay?.challenge ?? null,
           })),
           claim,
         },
@@ -162,6 +163,18 @@ export async function runLink(log: Replay['log'], image: string): Promise<string
   await flushRuns(); // the server has to know the run first
   const id = await shareRun({ data: { client_id: run.id, image: image.slice(image.indexOf(',') + 1) } }).catch(() => null);
   return id && `${SITE}/r/${id}`;
+}
+
+/**
+ * The finished run as a challenge friends can play (/c/<id>, or the daily challenge it was played on); `image` is its link's
+ * preview. Null when it can't be one: offline, dev cheats, or the rules have changed since.
+ */
+export async function duelLink(log: Replay['log'], image: string): Promise<string | null> {
+  const run = lastRun;
+  if (!run || run.replay.log !== log) return null;
+  await runLink(log, image); // posts the run and keeps its picture
+  const c = await createDuel({ data: { client_id: run.id } }).catch(() => null);
+  return c && (c.kind === 'daily' ? `${SITE}/daily` : `${SITE}/c/${c.id}`);
 }
 
 /** One of the player's finished runs. */

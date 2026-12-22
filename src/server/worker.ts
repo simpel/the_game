@@ -77,9 +77,9 @@ async function main(): Promise<void> {
       tunedAt = Date.now();
       await tuneTick(db).catch((e) => log('tuner threw:', (e as Error).message));
     }
-    let data: (Submitted & { id: string; tune_id: number | null })[];
+    let data: (Submitted & { id: string; tune_id: number | null; challenge_ends: Date | null })[];
     try {
-      data = (await db.query(`select id::text, seed, sim, ticks, log, road, wave, tune_id from runs where verify = 'pending' order by created_at limit $1`, [BATCH])).rows;
+      data = (await db.query(`select id::text, seed, sim, ticks, log, road, wave, tune_id, (select ends_at from challenges c where c.id = challenge_id) challenge_ends from runs where verify = 'pending' order by created_at limit $1`, [BATCH])).rows;
     } catch (e) {
       log('read failed:', (e as Error).message);
       await sleep(IDLE_MS * 3);
@@ -100,7 +100,7 @@ async function main(): Promise<void> {
       let verdict;
       try {
         if (row.tune_id != null && !tune) verdict = { verify: 'invalid' as const, reason: `unknown tuning set ${row.tune_id}` };
-        else if (tune?.retired_at && Date.now() - Date.parse(tune.retired_at) > GRACE_MS)
+        else if (tune?.retired_at && Date.now() - Math.max(Date.parse(tune.retired_at), row.challenge_ends?.getTime() ?? 0) > GRACE_MS) // a challenge keeps its numbers to its end
           verdict = { verify: 'version' as const, reason: `tuning set ${tune.id} was retired ${tune.retired_at}` };
         else verdict = replay({ ...row, tune });
       } catch (e) {

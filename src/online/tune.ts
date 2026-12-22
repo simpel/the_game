@@ -5,6 +5,7 @@ import { DEFAULT_TUNE, toTune, type Tune } from '../core/tune';
 import { S } from '../core/state';
 import { store } from '../core/storage';
 import { liveTune } from './api';
+import { live } from './live';
 
 const KEY = 'tune';
 
@@ -29,5 +30,6 @@ export async function fetchTune(): Promise<void> {
   try {
     store.setItem(KEY, JSON.stringify(fresh));
   } catch {}
+  if (live.challenge) return; // a challenge keeps its own
   if (S && S.tick === 0 && !S.log.length) S.tune = { ...fresh };
 }

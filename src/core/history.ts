@@ -14,6 +14,8 @@ export interface Replay {
   log: Action[];
   /** The `tunes` row it was played under (absent on runs from before live tuning: the first set). */
   tune?: number;
+  /** The challenge it was played in (online/challenge.ts). */
+  challenge?: string;
 }
 
 export interface LocalRun {

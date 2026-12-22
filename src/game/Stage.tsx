@@ -2,10 +2,10 @@
 // and draws everything over it that isn't a route's screen: HUD, the tower and build menus, banners, the dev floater,
 // and the game's own dialogs (pause, game over).
 import { useNavigate, useLocation } from '@tanstack/react-router';
-import { Share2 } from 'lucide-react';
+import { Share2, Swords } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { bridge, ui } from '../app/bridge';
-import { newGame, start } from '../app/game';
+import { ui } from '../app/bridge';
+import { again, newGame, start } from '../app/game';
 import { emit } from '../core/events';
 import { roadLength, S } from '../core/state';
 import { record } from '../core/storage';
@@ -18,6 +18,9 @@ import { Hud } from './Hud';
 import { Popover } from './Popover';
 import { Onboarding } from './Onboarding';
 import { ShareRun } from './ShareRun';
+import { online } from '../online/client';
+import { boardNow, live, place, playable } from '../online/live';
+import { StandingsList } from '../ui/Standings';
 import { maybeStartTutorial, tutorialActive } from '../ui/onboarding';
 
 export default function Stage() {
@@ -95,17 +98,26 @@ function Leave() {
 }
 
 function Over() {
-  const [sharing, setSharing] = useState(false);
-  if (sharing) return <ShareRun onClose={() => setSharing(false)} />;
+  const [sharing, setSharing] = useState<null | 'run' | 'duel'>(null);
+  if (sharing) return <ShareRun duel={sharing === 'duel'} onClose={() => setSharing(null)} />;
+  const p = place();
+  const open = live.challenge && playable(live.challenge);
   return (
     <Screen id="over" back modal>
       <span className="lbl">road held</span>
       <div id="big">{roadLength()}</div>
-      <span className="lbl" id="overBest">{`your best ${record.best}`}</span>
-      <button className="pill" id="again" onClick={() => bridge.newGame?.()}>
-        Again
+      <span className="lbl" id="overBest">{p ? `${p.text}${p.gap ? ` · ${p.gap}` : ''}` : `your best ${record.best}`}</span>
+      {p && <StandingsList rows={boardNow()} me={online.user?.id ?? 'me'} max={5} />}
+      <button className="pill" id="again" onClick={again}>
+        {live.challenge ? (open ? 'Try again' : 'New map') : 'Again'}
       </button>
-      <button className="pill sec" id="shareBtn" onClick={() => setSharing(true)}>
+      {!S.devUsed && (open || !live.challenge) && (
+        <button className="pill sec" id="duelBtn" onClick={() => setSharing('duel')}>
+          <Swords />
+          Challenge
+        </button>
+      )}
+      <button className="pill sec" id="shareBtn" onClick={() => setSharing('run')}>
         <Share2 />
         Share
       </button>

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { SITE } from '../app/site';
 import { roadLength, S } from '../core/state';
 import { record } from '../core/storage';
-import { runLink } from '../online/client';
+import { duelLink, runLink } from '../online/client';
 import { shareCard } from '../render/shareCard';
 import { Screen } from '../ui/Screen';
 import { toast } from '../ui/Toast';
@@ -15,19 +15,27 @@ interface Picture {
   url: string;
 }
 
-export function ShareRun({ onClose }: { onClose: () => void }) {
+/** `duel`: the link is the map itself, for friends to play (online/challenge.ts), not just the picture. */
+export function ShareRun({ duel, onClose }: { duel?: boolean; onClose: () => void }) {
   const [pic, setPic] = useState<Picture | null>(null);
   const road = roadLength();
   const best = road >= record.best;
   const [link, setLink] = useState<string | null>(null); // null while it is being made
-  const text = `I held a road of ${road} through ${S.wave} ${S.wave === 1 ? 'wave' : 'waves'} in Road. Can you keep a longer one?`;
+  const text = duel ? `I held a road of ${road} on this map in Road. Can you beat it?` : `I held a road of ${road} through ${S.wave} ${S.wave === 1 ? 'wave' : 'waves'} in Road. Can you keep a longer one?`;
 
   // made as the screen opens, so it is ready when a button is tapped: browsers only share or copy right on a tap
   useEffect(() => {
     let url = '';
     let gone = false;
     // the run's own link, whose preview shows this map; the game's address if there is none (offline)
-    void runLink(S.log, shareCard('wide', best).toDataURL('image/png')).then((l) => gone || setLink(l ?? SITE));
+    void (duel ? duelLink : runLink)(S.log, shareCard('wide', best).toDataURL('image/png')).then((l) => {
+      if (gone) return;
+      if (duel && !l) {
+        toast('This run can’t be a challenge right now');
+        return onClose();
+      }
+      setLink(l ?? SITE);
+    });
     shareCard('tall', best).toBlob((blob) => {
       if (!blob || gone) return;
       url = URL.createObjectURL(blob);
@@ -68,7 +76,7 @@ export function ShareRun({ onClose }: { onClose: () => void }) {
       <div className="shareBtns">
         <button className="pill" disabled={!pic || !link} onClick={() => void share()}>
           <Share2 />
-          Share
+          {duel ? 'Send it' : 'Share'}
         </button>
         <button className="ib" disabled={!link} aria-label="Copy link" title="Copy link" onClick={() => void copy()}>
           <Link2 size={20} />

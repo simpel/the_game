@@ -7,6 +7,8 @@ import { sendSignInEmail } from '../auth/email.server';
 import type { RunStats } from '../core/state';
 import { prisma } from '../db/prisma.server';
 import type { Prisma } from '../generated/prisma/client';
+import { LATE_MS } from './challenge';
+import { posted as postedRun } from './hub.server';
 
 const EMAIL = /^\S+@\S+\.\S+$/;
 
@@ -77,6 +79,8 @@ export interface PostedRun {
   ticks: number | null;
   log: unknown[] | null;
   tune_id: number | null;
+  /** The challenge it was played in. */
+  challenge_id: string | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -120,6 +124,13 @@ export const postRuns = createServerFn({ method: 'POST' })
     if (runs.length) {
       // a set the database doesn't know (another backend's cache, say) replays with the first set
       const tunes = new Set((await prisma.tune.findMany({ select: { id: true } })).map((t) => t.id));
+      // a run counts in a challenge only on its map, numbers and rules, and before it is over
+      const asked = [...new Set(runs.map((r) => r.challenge_id).filter((id): id is string => typeof id === 'string'))];
+      const open = new Map((asked.length ? await prisma.challenge.findMany({ where: { id: { in: asked }, endsAt: { gt: new Date(Date.now() - LATE_MS) } } }) : []).map((c) => [c.id, c]));
+      const challengeOf = (r: PostedRun): string | null => {
+        const c = r.challenge_id ? open.get(r.challenge_id) : undefined;
+        return c && c.seed === r.seed && c.tuneId === r.tune_id && c.sim === r.sim ? c.id : null;
+      };
       ({ count: posted } = await prisma.run.createMany({
         skipDuplicates: true,
         data: runs.map((r) => ({
@@ -135,8 +146,10 @@ export const postRuns = createServerFn({ method: 'POST' })
           log: Array.isArray(r.log) ? (r.log as Prisma.InputJsonValue) : undefined,
           verify: Array.isArray(r.log) ? 'pending' : 'nolog',
           tuneId: r.tune_id != null && tunes.has(r.tune_id) ? r.tune_id : null,
+          challengeId: challengeOf(r),
         })),
       }));
+      if (user) for (const id of new Set(runs.map(challengeOf))) if (id) postedRun(id, user.id);
     }
     // this device's runs still without an account join it
     if (user) {

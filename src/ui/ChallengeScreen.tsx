@@ -1,0 +1,93 @@
+// A challenge's own screen: the day's map (/daily) or a friend's (/c/<id>). What it is, Play, and its live board.
+import { useNavigate } from '@tanstack/react-router';
+import { Share2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { SITE } from '../app/site';
+import { bridge } from '../app/bridge';
+import { S } from '../core/state';
+import type { Challenge } from '../online/challenge';
+import { follow, live, playable } from '../online/live';
+import { PREVIEW } from '../online/share';
+import { SIM_VERSION } from '../sim/version';
+import { useOnline } from './hooks';
+import { Screen } from './Screen';
+import { sendLink } from './sendLink';
+import { StandingsList } from './Standings';
+
+export const challengeLink = (c: Pick<Challenge, 'id' | 'kind'>): string => (c.kind === 'daily' ? `${SITE}/daily` : `${SITE}/c/${c.id}`);
+
+const left = (ends: string): string => {
+  const min = Math.max(0, Math.ceil((Date.parse(ends) - Date.now()) / 60_000));
+  if (min >= 48 * 60) return `${Math.floor(min / 1440)} days left`;
+  return min >= 60 ? `${Math.floor(min / 60)} h left` : `${min} min left`;
+};
+
+export function ChallengeScreen({ c }: { c: Challenge }) {
+  const navigate = useNavigate();
+  const me = useOnline().user?.id;
+  const [board, setBoard] = useState(c.standings);
+  // the time left is the browser's to say: the page may have been rendered a while ago
+  const [, tick] = useState(0);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+    setBoard(c.standings);
+    const timer = setInterval(() => tick((n) => n + 1), 30_000);
+    const stop = follow(c.id, setBoard);
+    return () => {
+      clearInterval(timer);
+      stop();
+    };
+  }, [c.id]);
+  const daily = c.kind === 'daily';
+  const open = playable(c);
+  const mine = board.rows.find((r) => r.id === me);
+  const playing = board.rows.filter((r) => r.playing).length;
+
+  const play = (): void => {
+    // back to a run already going on this map; otherwise a fresh one
+    if (!(live.challenge?.id === c.id && S?.phase === 'play' && S.tick)) {
+      bridge.challenge = c; // the game picks it up as it loads, if it hasn't yet
+      bridge.newGame?.(c);
+    }
+    void navigate({ to: '/play' });
+  };
+  return (
+    <Screen id="challenge" back>
+      <span className="lbl">
+        {daily ? 'Daily challenge' : 'Challenge'}
+        {ready && open && ` · ${left(c.ends)}`}
+      </span>
+      {c.picture && <img src={`/api/share/${c.picture}.png`} width={PREVIEW.width} height={PREVIEW.height} alt={`The map as ${c.by ?? 'they'} left it`} />}
+      <h2>{daily ? 'Everyone gets the same map today' : c.score ? `Beat ${c.by ?? 'a'}${c.by ? '’s' : ''} road of ${c.score.road}` : `${c.by ?? 'A friend'}’s map`}</h2>
+      {open || !ready ? (
+        <>
+          <p className="msg">Try as often as you like. Your best road counts.</p>
+          <button className="pill" id="challengePlay" onClick={play}>
+            {mine ? 'Try again' : 'Play'}
+          </button>
+          <button className="pill ghost" onClick={() => void sendLink(daily ? 'Today’s challenge in Road. Can you keep a longer road than me?' : 'Can you keep a longer road on this map?', challengeLink(c))}>
+            <Share2 />
+            Invite friends
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="msg">{Date.now() >= Date.parse(c.ends) ? 'This one is over.' : c.sim !== SIM_VERSION ? 'The game’s rules changed since, so this one is closed.' : ''}</p>
+          <button className="pill" onClick={() => (daily ? location.reload() : void navigate({ to: '/daily' }))}>
+            Today’s challenge
+          </button>
+        </>
+      )}
+      {board.rows.length > 0 && (
+        <>
+          <span className="lbl boardLbl">
+            {`${board.players} ${board.players === 1 ? 'player' : 'players'}`}
+            {playing > 0 && <em>{`${playing} playing now`}</em>}
+          </span>
+          <StandingsList rows={board.rows} me={me} />
+        </>
+      )}
+    </Screen>
+  );
+}

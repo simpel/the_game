@@ -8,8 +8,11 @@ import { emit } from '../core/events';
 import { S } from '../core/state';
 import { overview, toggleEdit } from '../input/modes';
 import { view } from '../ui/view';
+import { online } from '../online/client';
+import { StandingsList } from '../ui/Standings';
 import { nextWave } from '../sim/log';
 import { sendPremium } from '../sim/waves';
+import { boardNow, place } from '../online/live';
 import { Count } from '../ui/Count';
 import { useGameTick } from '../ui/hooks';
 import { closeMenus, menus, toggleMenu } from '../ui/hud';
@@ -87,6 +90,7 @@ export function Hud() {
           <Settings size={18} />
         </button>
       </div>
+      {S.phase === 'play' && <PlaceButton />}
       {S.phase === 'play' && (
         // a two-way switch, map ⇄ build: the knob slides to the mode you're in; a tap flips it
         <button
@@ -105,6 +109,29 @@ export function Hud() {
       {menus.open === 'time' && <TimeMenu anchor={timeBtn} bonus={bonus} />}
       {menus.open === 'cog' && <CogMenu anchor={cogBtn} />}
     </>
+  );
+}
+
+/** In a challenge: this run's place on the live board and the gap that matters; a tap opens the board. */
+function PlaceButton() {
+  const p = place();
+  const box = useRef<HTMLDivElement>(null);
+  const open = menus.open === 'place';
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent): void => void (box.current?.contains(e.target as Node) || closeMenus());
+    addEventListener('pointerdown', close);
+    return () => removeEventListener('pointerdown', close);
+  }, [open]);
+  if (!p) return null;
+  return (
+    <div id="place" ref={box}>
+      <button aria-haspopup="true" aria-expanded={open} aria-label={`${p.text}${p.gap ? `, ${p.gap}` : ''}`} onClick={() => toggleMenu('place')}>
+        <b>{p.text}</b>
+        {p.gap && <span>{p.gap}</span>}
+      </button>
+      {open && <StandingsList rows={boardNow()} me={online.user?.id ?? 'me'} max={8} />}
+    </div>
   );
 }
 

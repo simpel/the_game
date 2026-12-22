@@ -6,14 +6,14 @@ import * as motion from './motion';
 import { fitCamera, toScreen } from '../render/camera';
 import { view } from './view';
 
-/** Which HUD drop menu is open (time or settings); one at a time. */
-export const menus = { open: null as null | 'time' | 'cog' };
+/** Which HUD drop menu is open (time, settings or a challenge's board); one at a time. */
+export const menus = { open: null as null | 'time' | 'cog' | 'place' };
 export function closeMenus(): void {
   if (!menus.open) return;
   menus.open = null;
   emit('changed');
 }
-export function toggleMenu(which: 'time' | 'cog'): void {
+export function toggleMenu(which: 'time' | 'cog' | 'place'): void {
   menus.open = menus.open === which ? null : which;
   emit('changed');
 }

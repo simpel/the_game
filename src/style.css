@@ -107,13 +107,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 #lbTabs a{padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none}
 #lbTabs a.on{background:var(--ink);color:#fff}
 #lbNote{max-width:300px;text-align:center;font-size:13px;margin:10px 0 0}
-#lb{width:min(300px,82vw);list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
-#lb li{display:flex;gap:12px;padding:6px 12px;border-radius:10px}
-#lb li.me{background:var(--card)}
-#lb .r{width:20px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center}
-#lb .r svg{width:20px;height:20px;flex:none}
-#lb .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-#lb .v{font-weight:600;font-variant-numeric:tabular-nums}
+.lb{width:min(300px,82vw);list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.lb li{display:flex;gap:12px;padding:6px 12px;border-radius:10px}
+.lb li.me{background:var(--card)}
+.lb .r{width:20px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center}
+.lb .r svg{width:20px;height:20px;flex:none}
+.lb .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.lb .v{font-weight:600;font-variant-numeric:tabular-nums}
 #msg{min-height:18px;font-size:14px;font-weight:500;color:var(--ink)}
 #msg.err{color:#c9584a}
 /* sign-in, after sending: the envelope, the email it went to, the code as six cells */
@@ -302,3 +302,27 @@ a.pill{text-decoration:none;display:inline-flex;align-items:center;justify-conte
 .coach.done .pill{margin-top:10px;background:#fff;color:var(--ink)}
 @keyframes coachIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.coach{animation:none}}
+
+/* a challenge's screen (/daily, /c/<id>): what it is, Play, the live board */
+#challenge{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;--muted:#6b645b;padding-top:72px}
+#challenge img{width:min(420px,100%);height:auto;border-radius:18px;box-shadow:0 8px 28px rgba(60,50,40,.16);margin:4px 0 8px}
+#challenge h2{margin:0;text-align:center;font-size:24px;letter-spacing:-.02em;max-width:340px;text-wrap:balance}
+#challenge .msg{margin:0;color:var(--muted);font-size:14px;text-align:center}
+#challenge .pill{display:flex;align-items:center;justify-content:center;gap:8px;margin:0}
+#challenge #challengePlay{width:210px;margin-top:10px;font-size:17px;padding:16px}
+#challenge .boardLbl{margin-top:18px}
+#challenge .boardLbl em{font-style:normal;color:#3f8a50;margin-left:10px}
+/* who is on the road right now */
+.lb .now{font-size:12px;font-weight:600;color:#3f8a50;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.lb .now::before{content:'';width:7px;height:7px;border-radius:50%;background:#5aa469}
+.lb li.gap{margin-top:8px;border-radius:0 0 10px 10px;border-top:2px dotted var(--edge)}
+/* in the game: this run's place, under the HUD's dials; the board drops from it */
+#place{position:fixed;top:calc(max(16px,env(safe-area-inset-top)) + 70px);left:50%;translate:-50% 0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100vw - 32px)}
+#place button{display:flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:0 16px;border:none;border-radius:22px;background:var(--card);box-shadow:0 2px 8px rgba(60,50,40,.1);font-size:14px;white-space:nowrap}
+#place b{font-weight:600;font-variant-numeric:tabular-nums}
+#place span{overflow:hidden;text-overflow:ellipsis}
+#place button span{color:#6b645b}
+#place .lb{width:min(300px,82vw);margin:0;padding:8px;border-radius:18px;background:var(--card);box-shadow:0 8px 28px rgba(60,50,40,.16)}
+#place .lb li.me{background:var(--bg)}
+#over .lb{margin:4px 0 8px}
+#over #duelBtn{margin-top:0}

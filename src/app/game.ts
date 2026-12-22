@@ -12,6 +12,8 @@ import { enterEdit, overview } from "../input/modes";
 import { bindPointer } from "../input/pointer";
 import { bindAudio } from "../audio";
 import { submitRun } from "../online/client";
+import type { Challenge } from "../online/challenge";
+import { live, playable, playIn } from "../online/live";
 import { currentTune } from "../online/tune";
 import { bindHudEvents, closeMenus } from "../ui/hud";
 import { tickClock, tickCoin } from "../ui/timeMenu";
@@ -28,13 +30,23 @@ import { closePopover, positionPopover } from "../ui/popover";
 import { view } from "../ui/view";
 import { standAt } from "../towers/gate";
 
-export function newGame(): void {
-  newRun(undefined, currentTune());
+/** A fresh map: `challenge`'s, or one of the player's own. */
+export function newGame(challenge?: Challenge): void {
+  if (challenge) newRun(challenge.seed, challenge.tune);
+  else newRun(undefined, currentTune());
+  bridge.challenge = null;
+  playIn(challenge ?? null);
   Object.assign(view, { pick: null, spot: null, edit: false, focus: null });
   closePopover();
   closeMenus();
   fitCamera(true);
   emit("changed");
+}
+
+/** After game over: the same challenge again while it is open, else a new map. */
+export function again(): void {
+  const c = live.challenge;
+  newGame(c && playable(c) ? c : undefined);
 }
 
 let shown: object | null = null;
@@ -58,6 +70,7 @@ function gameOver(): void {
       ticks: S.tick,
       log: S.log,
       tune: S.tune.id,
+      challenge: live.challenge?.id,
     });
 }
 
@@ -106,9 +119,9 @@ export function start(keys: { play: () => void }): void {
   bindHudEvents();
   bindAudio();
   bindPointer();
-  bindKeyboard({ newGame, play: keys.play });
+  bindKeyboard({ newGame: again, play: keys.play });
   bridge.newGame = newGame;
-  newGame();
+  newGame(bridge.challenge ?? undefined);
   requestAnimationFrame(frame);
 
   // console / test handle (dev only): window.game.S, window.game.spawn('digger'), …
