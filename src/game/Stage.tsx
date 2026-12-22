@@ -2,6 +2,7 @@
 // and draws everything over it that isn't a route's screen: HUD, the tower and build menus, banners, the dev floater,
 // and the game's own dialogs (pause, game over).
 import { useNavigate, useLocation } from '@tanstack/react-router';
+import { Share2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { bridge, ui } from '../app/bridge';
 import { newGame, start } from '../app/game';
@@ -16,6 +17,7 @@ import { DevMenu } from './DevMenu';
 import { Hud } from './Hud';
 import { Popover } from './Popover';
 import { Onboarding } from './Onboarding';
+import { ShareRun } from './ShareRun';
 import { maybeStartTutorial, tutorialActive } from '../ui/onboarding';
 
 export default function Stage() {
@@ -93,6 +95,8 @@ function Leave() {
 }
 
 function Over() {
+  const [sharing, setSharing] = useState(false);
+  if (sharing) return <ShareRun onClose={() => setSharing(false)} />;
   return (
     <Screen id="over" back modal>
       <span className="lbl">road held</span>
@@ -100,6 +104,10 @@ function Over() {
       <span className="lbl" id="overBest">{`your best ${record.best}`}</span>
       <button className="pill" id="again" onClick={() => bridge.newGame?.()}>
         Again
+      </button>
+      <button className="pill sec" id="shareBtn" onClick={() => setSharing(true)}>
+        <Share2 />
+        Share
       </button>
     </Screen>
   );

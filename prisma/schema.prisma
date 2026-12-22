@@ -52,9 +52,21 @@ model Run {
   tuneId     Int?      @map("tune_id")
   profile    Profile?  @relation(fields: [userId], references: [id], onDelete: Cascade)
   tune       Tune?     @relation(fields: [tuneId], references: [id])
+  share      Share?
 
   @@index([userId, createdAt(sort: Desc)])
   @@map("runs")
+}
+
+/// A shared run's public link (/r/<id>) and its preview picture, drawn on the player's device (online/share.ts).
+model Share {
+  id        String   @id
+  runId     BigInt   @unique @map("run_id")
+  image     Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  run       Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@map("shares")
 }
 
 /// A live tuning set (core/tune.ts). The newest unretired row is live; the tuner advances it (advance_tune).

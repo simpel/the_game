@@ -25,7 +25,7 @@ export const toScreen = (x: number, y: number): Point => ({
 });
 
 /** Bounding box of road, towers and tunnels. */
-function mapBounds() {
+export function mapBounds() {
   let x0 = 0,
     x1 = 0,
     y0 = 0,

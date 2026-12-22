@@ -3,6 +3,7 @@
 // name and a place on the board; signing in by email folds it into that account.
 // Everything goes through server functions (online/api.ts); sign-in and sign-out through Better Auth
 // (auth/client.ts). Offline play works without any of it.
+import { SITE } from '../app/site';
 import { authClient } from '../auth/client';
 import { emit } from '../core/events';
 import type { RunStats } from '../core/state';
@@ -10,6 +11,7 @@ import { history, type LocalRun, type Replay } from '../core/history';
 import { record } from '../core/storage';
 import { myBest, myRanks, myRuns, postRuns, type Ranks } from './api';
 import { fetchSession, type Profile, type SessionData, type SessionUser } from './session';
+import { shareRun } from './share';
 import { fetchTune } from './tune';
 
 export type { Profile, Ranks };
@@ -143,8 +145,23 @@ async function refreshBest(): Promise<void> {
 }
 
 export async function submitRun(road: number, wave: number, stats: RunStats, replay: Replay): Promise<void> {
-  history.add({ road, wave, at: new Date().toISOString(), stats, replay });
+  lastRun = { id: history.add({ road, wave, at: new Date().toISOString(), stats, replay }), replay };
   await flushRuns();
+}
+
+/** The run that just ended, for its link. */
+let lastRun: { id: string; replay: Replay } | null = null;
+
+/**
+ * The finished run's own link (/r/<id>), with `image` (a PNG data URL) as its preview. Null when it has none: offline,
+ * or a run that isn't posted (dev cheats). `log` (the run's own `S.log`) says which run is meant.
+ */
+export async function runLink(log: Replay['log'], image: string): Promise<string | null> {
+  const run = lastRun;
+  if (!run || run.replay.log !== log) return null;
+  await flushRuns(); // the server has to know the run first
+  const id = await shareRun({ data: { client_id: run.id, image: image.slice(image.indexOf(',') + 1) } }).catch(() => null);
+  return id && `${SITE}/r/${id}`;
 }
 
 /** One of the player's finished runs. */

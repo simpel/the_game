@@ -19,7 +19,9 @@ import { Route as GamePlayRouteImport } from './routes/_game/play'
 import { Route as GameProfileRouteImport } from './routes/_game/profile'
 import { Route as GameSignInRouteImport } from './routes/_game/sign-in'
 import { Route as GameStatsRouteImport } from './routes/_game/stats'
+import { Route as GameRIdRouteImport } from './routes/_game/r.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiShareIdRouteImport } from './routes/api/share/$id'
 
 const GameRoute = GameRouteImport.update({
   id: '/_game',
@@ -70,9 +72,19 @@ const GameStatsRoute = GameStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => GameRoute,
 } as any)
+const GameRIdRoute = GameRIdRouteImport.update({
+  id: '/r/$id',
+  path: '/r/$id',
+  getParentRoute: () => GameRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiShareIdRoute = ApiShareIdRouteImport.update({
+  id: '/api/share/$id',
+  path: '/api/share/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -86,7 +98,9 @@ export interface FileRoutesByFullPath {
   '/profile': typeof GameProfileRoute
   '/sign-in': typeof GameSignInRoute
   '/stats': typeof GameStatsRoute
+  '/r/$id': typeof GameRIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/share/$id': typeof ApiShareIdRoute
 }
 export interface FileRoutesByTo {
   '/engine': typeof EngineRoute
@@ -98,7 +112,9 @@ export interface FileRoutesByTo {
   '/sign-in': typeof GameSignInRoute
   '/stats': typeof GameStatsRoute
   '/': typeof GameIndexRoute
+  '/r/$id': typeof GameRIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/share/$id': typeof ApiShareIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -112,7 +128,9 @@ export interface FileRoutesById {
   '/_game/sign-in': typeof GameSignInRoute
   '/_game/stats': typeof GameStatsRoute
   '/_game/': typeof GameIndexRoute
+  '/_game/r/$id': typeof GameRIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/share/$id': typeof ApiShareIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -126,7 +144,9 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sign-in'
     | '/stats'
+    | '/r/$id'
     | '/api/auth/$'
+    | '/api/share/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/engine'
@@ -138,7 +158,9 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/stats'
     | '/'
+    | '/r/$id'
     | '/api/auth/$'
+    | '/api/share/$id'
   id:
     | '__root__'
     | '/_game'
@@ -151,7 +173,9 @@ export interface FileRouteTypes {
     | '/_game/sign-in'
     | '/_game/stats'
     | '/_game/'
+    | '/_game/r/$id'
     | '/api/auth/$'
+    | '/api/share/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -159,6 +183,7 @@ export interface RootRouteChildren {
   EngineRoute: typeof EngineRoute
   HealthRoute: typeof HealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiShareIdRoute: typeof ApiShareIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -233,11 +258,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GameStatsRouteImport
       parentRoute: typeof GameRoute
     }
+    '/_game/r/$id': {
+      id: '/_game/r/$id'
+      path: '/r/$id'
+      fullPath: '/r/$id'
+      preLoaderRoute: typeof GameRIdRouteImport
+      parentRoute: typeof GameRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/share/$id': {
+      id: '/api/share/$id'
+      path: '/api/share/$id'
+      fullPath: '/api/share/$id'
+      preLoaderRoute: typeof ApiShareIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -251,6 +290,7 @@ interface GameRouteChildren {
   GameSignInRoute: typeof GameSignInRoute
   GameStatsRoute: typeof GameStatsRoute
   GameIndexRoute: typeof GameIndexRoute
+  GameRIdRoute: typeof GameRIdRoute
 }
 
 const GameRouteChildren: GameRouteChildren = {
@@ -261,6 +301,7 @@ const GameRouteChildren: GameRouteChildren = {
   GameSignInRoute: GameSignInRoute,
   GameStatsRoute: GameStatsRoute,
   GameIndexRoute: GameIndexRoute,
+  GameRIdRoute: GameRIdRoute,
 }
 
 const GameRouteWithChildren = GameRoute._addFileChildren(GameRouteChildren)
@@ -270,6 +311,7 @@ const rootRouteChildren: RootRouteChildren = {
   EngineRoute: EngineRoute,
   HealthRoute: HealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiShareIdRoute: ApiShareIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

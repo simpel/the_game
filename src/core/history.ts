@@ -81,10 +81,13 @@ function save(runs: LocalRun[]): void {
 export const history = {
   /** Runs not yet on any account, newest first: a guest's history, and what the next sync posts. */
   pending: (): LocalRun[] => load().filter((r) => !r.sync),
-  add(run: Omit<LocalRun, 'id' | 'sync'>): void {
+  /** Keeps a finished run; returns its id. */
+  add(run: Omit<LocalRun, 'id' | 'sync'>): string {
     const runs = load();
-    runs.push({ ...run, id: newId() });
+    const id = newId();
+    runs.push({ ...run, id });
     save(runs);
+    return id;
   },
   /** These are on the server: on the account `userId`, or (none) on no account yet. */
   markPosted(ids: string[], userId?: string): void {
