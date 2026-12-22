@@ -48,12 +48,15 @@ export function ShareRun({ onClose }: { onClose: () => void }) {
       toast('Could not copy');
     }
   };
-  /** The device's share sheet, with the picture where it takes files; the link is copied where there is no sheet. */
+  /**
+   * The device's share sheet; the link is copied where there is no sheet. The run's link previews as the picture, so
+   * the picture itself goes along only when the run has no link of its own (or a chat shows it twice).
+   */
   const share = async (): Promise<void> => {
     if (!navigator.share) return copy();
-    const files = pic ? [pic.file] : [];
+    const files = pic && link === SITE ? [pic.file] : [];
     try {
-      await navigator.share(navigator.canShare?.({ files }) ? { files, text: message } : { text: message });
+      await navigator.share(files.length && navigator.canShare?.({ files }) ? { files, text: message } : { text: message });
     } catch (e) {
       if ((e as Error).name !== 'AbortError') toast('Could not share'); // closing the sheet is no error
     }
