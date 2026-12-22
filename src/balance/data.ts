@@ -10,11 +10,14 @@ export interface SetRow {
   coins: number;
   hp: number;
   hit: number;
+  guard: number;
   reason: string;
   runs: number;
   median_wave: number | null;
   p90_wave: number | null;
   median_road: number | null;
+  /** What a coin in missiles did against a coin in damage towers (median of runs with missiles); null if unmeasured. */
+  missile_worth: number | null;
   /** Averages per verified run under the set (from runs.stats); null with no runs. */
   kills: number | null;
   minutes: number | null;
@@ -39,13 +42,14 @@ export interface TuningData {
   at: string;
 }
 
-type Raw = Omit<SetRow, 'created_at' | 'retired_at' | 'runs' | 'coins' | 'hp' | 'hit' | 'kills' | 'minutes' | 'placed' | 'target' | 'actions'> & {
+type Raw = Omit<SetRow, 'created_at' | 'retired_at' | 'runs' | 'coins' | 'hp' | 'hit' | 'guard' | 'kills' | 'minutes' | 'placed' | 'target' | 'actions'> & {
   created_at: Date;
   retired_at: Date | null;
   runs: bigint;
   coins: unknown;
   hp: unknown;
   hit: unknown;
+  guard: unknown;
 };
 
 export const fetchTuning = createServerFn({ method: 'GET' }).handler(async (): Promise<TuningData | null> => {
@@ -90,6 +94,7 @@ export const fetchTuning = createServerFn({ method: 'GET' }).handler(async (): P
       coins: Number(s.coins),
       hp: Number(s.hp),
       hit: Number(s.hit),
+      guard: Number(s.guard),
       runs: Number(s.runs),
       kills: byTune.has(s.id) ? Number(byTune.get(s.id)!.kills) : null,
       minutes: byTune.has(s.id) ? Number(byTune.get(s.id)!.secs) / 60 : null,

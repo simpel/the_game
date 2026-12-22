@@ -156,6 +156,8 @@ export type Bullet = {
   | {
       target: Enemy;
       damage: number;
+      /** Whose damage it counts as (`S.worth`); none for the gate's and the helicopter's. */
+      from?: 'missiles' | 'towers';
       /** The house's missiles: hurt everything within `splash` of where they land (half as much), and fly in an
        *  arc `peak` cells high at its middle; `flown` counts the ground covered (drawing only). */
       splash?: number;

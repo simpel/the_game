@@ -23,6 +23,8 @@ export interface TowerDef {
   slow?: number;
   /** Has a barrel that turns towards its target (false: pulses in place). */
   turret: boolean;
+  /** Damage is its job: its coins and damage count in `S.worth`, what the missiles are measured against. */
+  shoots?: boolean;
   /** Upgrade button text that differs from the usual (BRANCH_TEXT), e.g. a healer's Power heals more. */
   upgradeText?: Partial<Record<TowerBranch, string>>;
   /** How much diggers avoid its coverage (1 = a killing tower). */

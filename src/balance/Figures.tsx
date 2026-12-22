@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TOWER_ORDER, TOWERS } from '../towers';
 import { Chart, type Band } from './Chart';
 import type { SetRow } from './data';
+import { WORTH_BAND } from '../server/tuner';
 
 export interface Figure {
   key: string;
@@ -43,11 +44,12 @@ export function figures(sets: SetRow[], C: Record<string, string>): Group[] {
   const any = seen(sets);
   const groups: Group[] = [
     {
-      title: 'The numbers', note: 'The three knobs the tuner turns, the same for everyone in a season.',
+      title: 'The numbers', note: 'The four knobs the tuner turns, the same for everyone in a season.',
       list: [
         { key: 'coins', name: 'Coins per wave', about: 'Multiplier on the coins each wave pays. 1 is the hand-tuned game.', color: C.gold, get: (s) => s.coins, format: x2, step: true, good: 'up' },
         { key: 'hp', name: 'Enemy health', about: 'Multiplier on every enemy’s health.', color: C.red, get: (s) => s.hp, format: x2, step: true, good: 'down' },
         { key: 'hit', name: 'House hits', about: 'Multiplier on the health an enemy takes off the house when it gets there.', color: C.blue, get: (s) => s.hit, format: x2, step: true, good: 'down' },
+        { key: 'guard', name: 'Missile power', about: 'Multiplier on the damage of the house’s missiles and on what each upgrade adds.', color: C.ink, get: (s) => s.guard, format: x2, step: true, good: 'up' },
       ],
     },
     {
@@ -95,6 +97,10 @@ export function figures(sets: SetRow[], C: Record<string, string>): Group[] {
       title: 'Home base', note: 'What players spend on the house: its upgrades, its health and its last resorts.',
       list: [
         act('house:walls', 'Walls', 'Wall upgrades bought for the house, per run.', C.ink),
+        {
+          key: 'worth', name: 'Missile coin', about: 'The damage a coin in missiles did, against a coin in towers that shoot (median of runs with missiles). The band is where the tuner wants it.', color: C.red,
+          get: (s) => s.missile_worth, format: x2, bands: [{ lo: WORTH_BAND[0], hi: WORTH_BAND[1], color: 'rgba(224,90,71,.12)' }],
+        },
         act('house:guard', 'Missiles', 'Missile launcher upgrades bought, per run.', C.red),
         act('house:field', 'Slow zone', 'Slow zone upgrades bought, per run.', C.blue),
         act('house:heli', 'Helipad', 'Helipad upgrades bought, per run.', C.gold),

@@ -18,13 +18,14 @@ export const pulse: TowerDef = {
   rate: 0.7,
   damage: 0.6,
   turret: false,
+  shoots: true,
   threat: 0.9,
   act(t, stats) {
     if (t.cooldown > 0) return;
     let hit = false;
     for (const e of S.enemies)
       if (e.hp > 0 && hypot(e.x - t.x, e.y - t.y) < stats.range) {
-        hurt(e, stats.damage);
+        hurt(e, stats.damage, 'towers');
         hit = true;
       }
     if (!hit) return;

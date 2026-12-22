@@ -58,7 +58,7 @@ function tickDepot(dt: number): void {
       // leaves slowly, warms up, then rushes straight in, faster and faster
       S.bullets.push({
         x, y, px: x, py: y, speed: MISSILE_START, accel: MISSILE_ACCEL, warm: MISSILE_WARM,
-        color: PALETTE.danger, done: false, target, damage: st.guardDamage, splash: st.guardSplash, arc: { peak: 0, flown: 0 },
+        color: PALETTE.danger, done: false, target, damage: st.guardDamage, from: 'missiles', splash: st.guardSplash, arc: { peak: 0, flown: 0 },
       });
     }
   }
@@ -128,14 +128,14 @@ function tickBullets(dt: number): void {
       // a missile: lands where its target is (or was), and hurts everything round it
       for (const e of S.enemies) {
         if (e.hp <= 0) continue;
-        if (e === b.target) hurt(e, b.damage);
-        else if (hypot(e.x - tx, e.y - ty) < b.splash) hurt(e, b.damage * 0.5);
+        if (e === b.target) hurt(e, b.damage, b.from);
+        else if (hypot(e.x - tx, e.y - ty) < b.splash) hurt(e, b.damage * 0.5, b.from);
       }
       ring(tx, ty, 0.15, b.splash, b.color, 0.35);
       shards(tx, ty, b.color, 5, 1);
       emit('boom');
     } else if (b.target.hp > 0) {
-      hurt(b.target, b.damage);
+      hurt(b.target, b.damage, b.from);
       spark(tx, ty, b.color);
     }
   }

@@ -15,12 +15,13 @@ export const gun: TowerDef = {
   rate: 1.6,
   damage: 1,
   turret: true,
+  shoots: true,
   threat: 1,
   act(t, stats, dt) {
     aimAndFire(t, stats, dt, (target) => {
       S.bullets.push({
         x: t.x + cos(t.angle) * 0.35, y: t.y + sin(t.angle) * 0.35, px: t.x, py: t.y,
-        speed: 16, color: this.color, done: false, target, damage: stats.damage,
+        speed: 16, color: this.color, done: false, target, damage: stats.damage, from: 'towers',
       });
     });
   },

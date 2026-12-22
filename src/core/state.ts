@@ -86,6 +86,9 @@ export interface State {
   spawnWave: number;
   /** One per wave on the road: its coins are paid out as its enemies' health comes off (sim/purse.ts). */
   purses: Purse[];
+  /** Coins put into the house's missiles and into the damage towers (Dot, Long, Pulse), and the enemy health each
+   *  took off: the verifier reads it after a replay, so the tuner can keep a missile coin worth about a tower coin. */
+  worth: Record<Arm, { coins: number; damage: number }>;
   /** Heals used this run: each one costs a coin more. */
   heals: number;
   /** Tunnels finished this run (rebuilds count): each one is stronger than the last. */
@@ -109,6 +112,9 @@ export interface State {
     regions: Map<string, TerrainObject | null>;
   };
 }
+
+/** The two arms whose worth per coin is compared (`S.worth`). */
+export type Arm = "missiles" | "towers";
 
 /** What a run did, for the account's stats. */
 export interface RunStats {
@@ -216,6 +222,7 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     waveHp: 1,
     spawnWave: 0,
     purses: [],
+    worth: { missiles: { coins: 0, damage: 0 }, towers: { coins: 0, damage: 0 } },
     heals: 0,
     digWave: -1,
     shock: null,

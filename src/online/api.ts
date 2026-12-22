@@ -204,8 +204,8 @@ export const myBest = createServerFn({ method: 'GET' }).handler(async (): Promis
 
 /** The live tuning set. */
 export const liveTune = createServerFn({ method: 'GET' }).handler(async () => {
-  const t = await prisma.tune.findFirst({ where: { retiredAt: null }, orderBy: { id: 'desc' }, select: { id: true, coins: true, hp: true, hit: true } });
-  return t && { id: t.id, coins: Number(t.coins), hp: Number(t.hp), hit: Number(t.hit) };
+  const t = await prisma.tune.findFirst({ where: { retiredAt: null }, orderBy: { id: 'desc' }, select: { id: true, coins: true, hp: true, hit: true, guard: true } });
+  return t && { id: t.id, coins: Number(t.coins), hp: Number(t.hp), hit: Number(t.hit), guard: Number(t.guard) };
 });
 
 // ---- dev (local database only) ----

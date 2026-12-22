@@ -49,6 +49,8 @@ export function startUpgrade(t: Upgradable, b: Branch): boolean {
   const cost = upgradeCost(t, b);
   S.coins -= cost;
   t.spent += cost;
+  if (b === "guard") S.worth.missiles.coins += cost;
+  else if (t.kind === "tower" && TOWERS[t.type].shoots) S.worth.towers.coins += cost;
   const d = upgradeTime(t.level);
   t.job = { branch: b, left: d, duration: d, rebuild: wallRebuild(t, b) };
   emit("changed");

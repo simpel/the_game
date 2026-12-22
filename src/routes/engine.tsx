@@ -1,7 +1,7 @@
 // The public tuning page (/engine): the live tuning sets and how verified runs went under each. No sign-in.
 import { createFileRoute } from "@tanstack/react-router";
 import css from "../balance/balance.css?url";
-import { MIN_RUNS, seasonEnd } from "../server/tuner";
+import { MIN_RUNS, seasonEnd, WORTH_BAND } from "../server/tuner";
 import { Chart, type ChartSpec } from "../balance/Chart";
 import { fetchQueue, fetchTuning, type SetRow } from "../balance/data";
 import { Figures, figures } from "../balance/Figures";
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/engine")({
       {
         name: "description",
         content:
-          "How Road tunes itself: the live coin, enemy health and house hit numbers, and how far verified runs get in each season.",
+          "How Road tunes itself: the live coin, enemy health, house hit and missile numbers, and how far verified runs get in each season.",
       },
       {
         name: "viewport",
@@ -90,7 +90,10 @@ function Tuning() {
           The game runs in seasons of one calendar month. During a season the
           numbers are frozen, so everyone on its leaderboard plays the same
           game. When a season ends, the game looks at how far its verified runs
-          got and nudges a few numbers for the next one, by at most 5%. The
+          got and nudges a few numbers for the next one, by at most 5%. It also
+          measures what a coin spent on the house’s missiles did next to a coin
+          spent on towers, and makes missiles weaker or stronger (by at most 30%)
+          when that leaves {WORTH_BAND.join("–")}×. The
           target isn’t fixed: as players get more practised it rises, so getting
           better shows up as longer runs, until it levels off.
         </p>
@@ -99,7 +102,7 @@ function Tuning() {
       <section className="card" id="now">
         <span className="lbl">live now</span>
         {live && (
-          <div className="tiles">
+          <div className="tiles four">
             <Tile
               color={C.gold}
               value={x2(live.coins)}
@@ -107,6 +110,7 @@ function Tuning() {
             />
             <Tile color={C.red} value={x2(live.hp)} label="enemy health" />
             <Tile color={C.blue} value={x2(live.hit)} label="house hits" />
+            <Tile color={C.ink} value={x2(live.guard)} label="missile power" />
           </div>
         )}
         <p className="note">
@@ -185,6 +189,12 @@ function Tuning() {
                       name: "House hits",
                       color: C.blue,
                       values: sets.map((s) => s.hit),
+                      step: true,
+                    },
+                    {
+                      name: "Missile power",
+                      color: C.ink,
+                      values: sets.map((s) => s.guard),
                       step: true,
                     },
                   ],
@@ -295,7 +305,7 @@ function Tuning() {
                   </span>
                 </div>
                 <div className="why">{s.reason || "–"}</div>
-                <div className="knobs">{`coins ${x2(s.coins)} · enemy health ${x2(s.hp)} · house hits ${x2(s.hit)} · ${s.runs} runs`}</div>
+                <div className="knobs">{`coins ${x2(s.coins)} · enemy health ${x2(s.hp)} · house hits ${x2(s.hit)} · missiles ${x2(s.guard)} · ${s.runs} runs`}</div>
               </li>
             ))
           ) : (

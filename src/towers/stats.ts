@@ -1,4 +1,4 @@
-import { DEPOT_RADIUS } from "../config/balance";
+import { DEPOT_RADIUS, MISSILE_DAMAGE, MISSILE_GROWTH } from "../config/balance";
 import { S } from "../core/state";
 import type { Tower } from "../core/types";
 import { TOWERS } from "./index";
@@ -45,7 +45,7 @@ export function depotStats() {
   const u = S.depot.upgrades;
   return {
     guardRange: DEPOT_RADIUS + 4.2 + 1.2 * u.guard,
-    guardDamage: 4 * ipow(1.6, u.guard - 1),
+    guardDamage: MISSILE_DAMAGE * S.tune.guard * ipow(1 + MISSILE_GROWTH * S.tune.guard, u.guard - 1),
     guardRate: 0.45 * ipow(1.08, u.guard - 1),
     guardSplash: 0.7 + 0.08 * u.guard,
     guardBarrel: guardBarrel(u.guard),

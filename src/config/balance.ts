@@ -51,6 +51,8 @@ export const HIT_SCALE = 10; // an enemy's `damage` counts this many times at th
 export const HEALTH_UP = 10; // the house's health upgrade adds this much, with no ceiling…
 export const HEAL_COST = 2; // …for this many coins (each one after costs one more)
 export const UPGRADE_GROWTH = 1.7; // each level a branch already has multiplies its next one's price by this (branches don't affect each other): exponential
+export const MISSILE_DAMAGE = 4; // a missile's damage at the first Missiles level, × the live tuning's `guard` knob…
+export const MISSILE_GROWTH = 0.6; // …and the share each level after adds, × the same knob (compounding)
 export const WALL_PER_LEVEL = 3; // wall steps each Walls level adds; a hit takes one step × the enemy's health share
 export const WALL_GAP = 0.85; // cells between the house and its wall (room for the wall's shadow); enemies stop at the wall
 

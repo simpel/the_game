@@ -50,6 +50,7 @@ function addTower(type: TowerType, x: number, y: number, spent: number): Tower {
     hp,
     maxHp: hp,
   };
+  if (TOWERS[type].shoots) S.worth.towers.coins += TOWERS[type].cost; // the free starting Dot at its price too
   S.towers.push(t);
   S.towerAt.set(key(x, y), t);
   return t;

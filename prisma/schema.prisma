@@ -49,6 +49,8 @@ model Run {
   verify     String    @default("pending")
   verifyNote String?   @map("verify_note")
   verifiedAt DateTime? @map("verified_at") @db.Timestamptz
+  /// coins put into missiles and into damage towers, and the damage each did (measured by the verifier's replay)
+  worth      Json?
   tuneId     Int?      @map("tune_id")
   profile    Profile?  @relation(fields: [userId], references: [id], onDelete: Cascade)
   tune       Tune?     @relation(fields: [tuneId], references: [id])
@@ -75,6 +77,8 @@ model Tune {
   coins     Decimal   @db.Decimal(4, 2)
   hp        Decimal   @db.Decimal(4, 2)
   hit       Decimal   @db.Decimal(4, 2)
+  /// × the power of the house's missiles
+  guard     Decimal   @default(1) @db.Decimal(4, 2)
   reason    String    @default("")
   metrics   Json?
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz

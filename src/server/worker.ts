@@ -32,9 +32,9 @@ async function tuneRow(db: Db, id: number): Promise<TuneRow | null | undefined> 
   const known = tunes.get(id);
   if (known && !known.retired_at) tunes.delete(id); // may have been retired since: read it again
   else if (known) return known;
-  let data: { id: number; coins: string; hp: string; hit: string; retired_at: Date | null } | undefined;
+  let data: { id: number; coins: string; hp: string; hit: string; guard: string; retired_at: Date | null } | undefined;
   try {
-    data = (await db.query('select id, coins, hp, hit, retired_at from tunes where id = $1', [id])).rows[0];
+    data = (await db.query('select id, coins, hp, hit, guard, retired_at from tunes where id = $1', [id])).rows[0];
   } catch {
     return undefined;
   }
@@ -47,18 +47,18 @@ async function tuneRow(db: Db, id: number): Promise<TuneRow | null | undefined> 
 
 /** One look by the tuner: once the live season is over, judge it from its verified runs on these rules and start the next. */
 async function tuneTick(db: Db): Promise<void> {
-  const live = (await db.query('select id, coins, hp, hit, created_at from tunes where retired_at is null')).rows[0];
+  const live = (await db.query('select id, coins, hp, hit, guard, created_at from tunes where retired_at is null')).rows[0];
   const cur = toTune(live);
   if (!cur) return log('tuner: no live set');
   if (Date.now() < seasonEnd(live.created_at as Date).getTime()) return;
-  const runs = (await db.query(`select wave from runs where tune_id = $1 and verify = 'ok' and sim = $2 limit 10000`, [cur.id, SIM_VERSION])).rows as { wave: number }[];
+  const runs = (await db.query(`select wave, missile_worth(worth) worth from runs where tune_id = $1 and verify = 'ok' and sim = $2 limit 10000`, [cur.id, SIM_VERSION])).rows as { wave: number; worth: number | null }[];
   // how practised the season's players are: the median of their verified runs, all time
   const practice = (await db.query(`
     select coalesce(percentile_cont(0.5) within group (order by n), 0) as practice from (
       select count(*) n from runs where verify = 'ok' and user_id in (select user_id from runs where tune_id = $1 and verify = 'ok')
       group by user_id) p`, [cur.id])).rows[0]?.practice;
-  const next = propose(cur, runs.map((r) => r.wave), Number(practice ?? 0));
-  const id = (await db.query('select advance_tune($1, $2, $3, $4, $5, $6) as id', [cur.id, next.coins, next.hp, next.hit, next.reason, JSON.stringify(next.seen)])).rows[0]?.id;
+  const next = propose(cur, runs.map((r) => r.wave), Number(practice ?? 0), runs.flatMap((r) => (r.worth == null ? [] : [r.worth])));
+  const id = (await db.query('select advance_tune($1, $2, $3, $4, $5, $6, $7) as id', [cur.id, next.coins, next.hp, next.hit, next.guard, next.reason, JSON.stringify(next.seen)])).rows[0]?.id;
   log(id == null ? `tuner: set ${cur.id} was no longer live` : `tuner: season ${id} — ${next.reason}`);
 }
 
@@ -110,7 +110,7 @@ async function main(): Promise<void> {
       const reason = verdict.verify === 'ok' ? null : verdict.reason;
       let werr = '';
       try {
-        await db.query(`update runs set verify = $1, verify_note = $2, verified_at = now() where id = $3::bigint and verify = 'pending'`, [verdict.verify, reason, row.id]);
+        await db.query(`update runs set verify = $1, verify_note = $2, verified_at = now(), worth = $4 where id = $3::bigint and verify = 'pending'`, [verdict.verify, reason, row.id, verdict.verify === 'ok' ? JSON.stringify(verdict.worth) : null]);
       } catch (e) {
         werr = (e as Error).message;
       }

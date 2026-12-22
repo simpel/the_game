@@ -21,7 +21,7 @@ export interface Submitted {
 }
 
 export type Verdict =
-  | { verify: 'ok'; road: number; wave: number; ticks: number }
+  | { verify: 'ok'; road: number; wave: number; ticks: number; worth: typeof S.worth }
   | { verify: 'nolog' | 'version' | 'invalid' | 'mismatch'; reason: string; road?: number; wave?: number };
 
 const isAction = (a: unknown): a is Action =>
@@ -48,5 +48,5 @@ export function replay(run: Submitted): Verdict {
   const road = roadLength();
   if (road !== run.road || S.wave !== run.wave)
     return { verify: 'mismatch', reason: `claimed road ${run.road} wave ${run.wave}, replay ${road} / ${S.wave}`, road, wave: S.wave };
-  return { verify: 'ok', road, wave: S.wave, ticks: S.tick };
+  return { verify: 'ok', road, wave: S.wave, ticks: S.tick, worth: S.worth };
 }

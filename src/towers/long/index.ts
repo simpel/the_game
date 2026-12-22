@@ -16,10 +16,11 @@ export const long: TowerDef = {
   rate: 0.35,
   damage: 5,
   turret: true,
+  shoots: true,
   threat: 1,
   act(t, stats, dt) {
     aimAndFire(t, stats, dt, (target) => {
-      hurt(target, stats.damage);
+      hurt(target, stats.damage, 'towers');
       S.effects.push({ kind: 'line', x1: t.x, y1: t.y, x2: target.x, y2: target.y, color: this.color, width: 0.08, t: 0, life: 0.22 });
       spark(target.x, target.y, this.color);
     });
