@@ -19,6 +19,8 @@ export interface SessionUser {
   email: string | null;
   /** A guest account, made on this device: on the board, but only here until they sign in by email. */
   guest: boolean;
+  /** Signed in by email within the last minutes: when (ms), and whether that made the account. */
+  signIn: { at: number; created: boolean } | null;
 }
 
 export interface SessionData {

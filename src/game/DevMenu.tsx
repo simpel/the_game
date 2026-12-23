@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { S } from '../core/state';
 import { ENEMIES } from '../enemies';
+import { TOWER_ORDER } from '../towers';
 import { useGameTick, useOnline } from '../ui/hooks';
 import { cheat, dev, devAllowed, loadSeeded, seededEmail, signInAs, signOut, spawn, toggleDev, winWave } from '../ui/devMenu';
 import { useNavigate } from '@tanstack/react-router';
@@ -24,6 +25,7 @@ export function DevMenu() {
             <button type="button" onClick={() => cheat(() => (S.coins += 100))}>+100 coins</button>
             <button type="button" onClick={() => cheat(() => (S.lives += 50))}>+50 health</button>
             <button type="button" onClick={winWave}>win wave</button>
+            <button type="button" onClick={() => cheat(() => TOWER_ORDER.forEach((t) => S.unlocked.add(t)))}>all towers</button>
             <button type="button" onClick={() => cheat(() => S.enemies.forEach((e) => (e.hp = 0)))}>clear</button>
           </div>
           <span className="lbl">spawn</span>

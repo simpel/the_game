@@ -1,11 +1,11 @@
 // The game in the browser, loaded after the page has hydrated: starts the game on the canvas the server rendered,
-// and draws everything over it that isn't a route's screen: HUD, the tower and build menus, banners, the dev floater,
+// and draws everything over it that isn't a route's screen: HUD, the tower and build menus, the dev floater,
 // and the game's own dialogs (pause, game over).
 import { useNavigate, useLocation } from '@tanstack/react-router';
 import { Share2, Swords } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ui } from '../app/bridge';
-import { again, newGame, start } from '../app/game';
+import { again, mode, newGame, start } from '../app/game';
 import { emit } from '../core/events';
 import { roadLength, S } from '../core/state';
 import { record } from '../core/storage';
@@ -18,6 +18,7 @@ import { Hud } from './Hud';
 import { Popover } from './Popover';
 import { Onboarding } from './Onboarding';
 import { ShareRun } from './ShareRun';
+import { track } from '../online/analytics';
 import { online } from '../online/client';
 import { boardNow, live, place, playable } from '../online/live';
 import { StandingsList } from '../ui/Standings';
@@ -42,10 +43,6 @@ export default function Stage() {
     <>
       <Hud />
       <Popover />
-      <div id="banner">
-        <b id="bannerT" />
-        <span className="lbl" id="bannerS" />
-      </div>
       <Hint />
       <DevMenu />
       {path === '/play' && <Onboarding />}
@@ -108,7 +105,14 @@ function Over() {
       <div id="big">{roadLength()}</div>
       <span className="lbl" id="overBest">{p ? `${p.text}${p.gap ? ` · ${p.gap}` : ''}` : `your best ${record.best}`}</span>
       {p && <StandingsList rows={boardNow()} me={online.user?.id ?? 'me'} max={5} />}
-      <button className="pill" id="again" onClick={again}>
+      <button
+        className="pill"
+        id="again"
+        onClick={() => {
+          track('play-again', { mode: mode() });
+          again();
+        }}
+      >
         {live.challenge ? (open ? 'Try again' : 'New map') : 'Again'}
       </button>
       {!S.devUsed && (open || !live.challenge) && (

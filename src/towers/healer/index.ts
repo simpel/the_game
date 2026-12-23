@@ -13,6 +13,7 @@ export const healer: TowerDef = {
   name: 'Healer',
   desc: 'heals towers near it',
   cost: 4,
+  unlock: 7,
   shape: 'octa',
   color: '#5aa469',
   range: 2.2,

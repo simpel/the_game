@@ -12,6 +12,7 @@ export const pulse: TowerDef = {
   name: 'Pulse',
   desc: 'hurts everything near it',
   cost: 4,
+  unlock: 7,
   shape: 'hex',
   color: '#d98aa6',
   range: 1.7,

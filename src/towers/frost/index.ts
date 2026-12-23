@@ -9,6 +9,7 @@ export const frost: TowerDef = {
   name: 'Frost',
   desc: 'slows everything near',
   cost: 3,
+  unlock: 3,
   shape: 'tri',
   color: '#4a90b8',
   range: 1.9,

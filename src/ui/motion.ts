@@ -104,11 +104,3 @@ function drop(who: object) {
   hurtChips.get(who)?.chip.remove();
   hurtChips.delete(who);
 }
-
-// Centre banner ("New", "Boss", …).
-export function banner(el) {
-  gsap.killTweensOf(el);
-  gsap.timeline()
-    .fromTo(el, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: 'back.out(1.8)' })
-    .to(el, { autoAlpha: 0, y: -10, duration: 0.4, ease: 'power1.in' }, '+=1.1');
-}

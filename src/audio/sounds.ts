@@ -68,6 +68,11 @@ export function placed(): void {
   tone({ freq: note(4), dur: 0.12, gain: 0.08, at: 0.06 });
 }
 
+/** A new tower to build: a bright climb up the scale. */
+export function unlocked(): void {
+  [2, 4, 5, 7].forEach((n, i) => tone({ freq: note(n), dur: 0.16, type: 'triangle', gain: 0.07, at: i * 0.07 }));
+}
+
 export function removed(): void {
   tone({ freq: note(4), dur: 0.08, gain: 0.07 });
   tone({ freq: note(1), dur: 0.12, gain: 0.07, at: 0.06 });

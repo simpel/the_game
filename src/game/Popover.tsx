@@ -18,6 +18,7 @@ import {
   TOWER_BRANCHES,
 } from "../towers/branches";
 import { canAfford, refund } from "../towers/placement";
+import { canUnlock, unlocked } from "../towers/unlocks";
 import {
   canHeal,
   canRepair,
@@ -29,7 +30,7 @@ import {
 } from "../towers/upgrades";
 import { Count } from "../ui/Count";
 import { useGameTick } from "../ui/hooks";
-import { CircleDot, Heart, Radio, X } from "lucide-react";
+import { CircleDot, Heart, Lock, Radio, X } from "lucide-react";
 import { BRANCH_ICONS } from "../ui/icons";
 import { tutorial, tutorialActive } from "../ui/onboarding";
 import { towerIcon } from "../ui/tray";
@@ -42,6 +43,7 @@ import {
   popoverOpened,
   removePicked,
   sonicPicked,
+  unlockPicked,
 } from "../ui/popover";
 import { view, type Spot } from "../ui/view";
 
@@ -93,7 +95,8 @@ export function Popover() {
   return null;
 }
 
-/** The build menu on an empty spot: every tower that can stand there (only a gate on a tunnel), with its price. */
+/** The build menu on an empty spot: every tower that can stand there (only a gate on a tunnel), with its
+ * price. One not bought yet this run shows a lock and its unlock price. */
 function BuildMenu({ spot }: { spot: Spot }) {
   useLayoutEffect(() => popoverOpened(true), []); // at once: no waiting for the camera
   const types = TOWER_ORDER.filter((type) => (type === "gate") === spot.gate);
@@ -110,14 +113,40 @@ function Build({ type }: { type: TowerType }) {
   const def = TOWERS[type];
   const icon = useRef<HTMLSpanElement>(null);
   // the tower as it looks on the map, drawn by the map's own code (before the menu lays out and flies in)
-  useLayoutEffect(() => icon.current!.replaceChildren(towerIcon(type)), [type]);
+  // (again once unlocked: the lock's button gives way to one with a fresh icon slot)
+  const open = unlocked(type);
+  useLayoutEffect(() => icon.current!.replaceChildren(towerIcon(type)), [type, open]);
   // the tutorial offers only the Dot, and only while it asks for one
-  const locked = tutorialActive() && (type !== "gun" || tutorial.step !== "place");
+  const held = tutorialActive() && (type !== "gun" || tutorial.step !== "place");
+  if (!open) {
+    const cost = def.unlock!;
+    return (
+      <button
+        className="pb bt locked"
+        data-t={type}
+        disabled={!canUnlock(type) || held}
+        aria-label={`Unlock ${def.name}: ${def.desc}, ${cost} coins`}
+        title={def.desc}
+        onClick={() => unlockPicked(type)}
+      >
+        <Parts
+          icon={
+            <>
+              <span ref={icon} style={{ display: "contents" }} />
+              <Lock className="lock" size={18} />
+            </>
+          }
+          price={priceOf(cost)}
+          name={def.name}
+        />
+      </button>
+    );
+  }
   return (
     <button
       className="pb bt"
       data-t={type}
-      disabled={!canAfford(type) || locked}
+      disabled={!canAfford(type) || held}
       aria-label={`Build ${def.name}: ${def.desc} ${def.cost} coin${def.cost === 1 ? "" : "s"}`}
       title={def.desc}
       onClick={() => buildPicked(type)}

@@ -4,6 +4,7 @@ import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/r
 import { SITE } from '../app/site';
 import css from '../style.css?url';
 import { useEffect, useState, type ReactNode } from 'react';
+import { TRACKER } from '../online/analytics';
 import { initOnline, seedSession } from '../online/client';
 import { fetchSession } from '../online/session';
 import { SessionContext } from '../ui/hooks';
@@ -64,7 +65,7 @@ export const Route = createRootRoute({
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       { rel: 'manifest', href: '/manifest.webmanifest' },
     ],
-    scripts: [{ type: 'application/ld+json', children: JSON.stringify(LD) }],
+    scripts: [{ type: 'application/ld+json', children: JSON.stringify(LD) }, ...TRACKER],
   }),
   component: Root,
   notFoundComponent: NotFound,

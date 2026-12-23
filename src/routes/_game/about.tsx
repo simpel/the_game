@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute } from '@tanstack/react-router';
 import { fetchTotals } from '../../online/totals';
 import { Count } from '../../ui/Count';
 import { Screen } from '../../ui/Screen';
@@ -41,6 +41,9 @@ function About() {
       <a className="pill ghost" id="tuneLink" href="/engine">
         How the game tunes itself
       </a>
+      <Link className="pill ghost" to="/privacy">
+        Privacy
+      </Link>
     </Screen>
   );
 }

@@ -17,6 +17,7 @@ import { Route as GameAboutRouteImport } from './routes/_game/about'
 import { Route as GameDailyRouteImport } from './routes/_game/daily'
 import { Route as GameLeaderboardRouteImport } from './routes/_game/leaderboard'
 import { Route as GamePlayRouteImport } from './routes/_game/play'
+import { Route as GamePrivacyRouteImport } from './routes/_game/privacy'
 import { Route as GameProfileRouteImport } from './routes/_game/profile'
 import { Route as GameSignInRouteImport } from './routes/_game/sign-in'
 import { Route as GameStatsRouteImport } from './routes/_game/stats'
@@ -63,6 +64,11 @@ const GameLeaderboardRoute = GameLeaderboardRouteImport.update({
 const GamePlayRoute = GamePlayRouteImport.update({
   id: '/play',
   path: '/play',
+  getParentRoute: () => GameRoute,
+} as any)
+const GamePrivacyRoute = GamePrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => GameRoute,
 } as any)
 const GameProfileRoute = GameProfileRouteImport.update({
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/daily': typeof GameDailyRoute
   '/leaderboard': typeof GameLeaderboardRoute
   '/play': typeof GamePlayRoute
+  '/privacy': typeof GamePrivacyRoute
   '/profile': typeof GameProfileRoute
   '/sign-in': typeof GameSignInRoute
   '/stats': typeof GameStatsRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/daily': typeof GameDailyRoute
   '/leaderboard': typeof GameLeaderboardRoute
   '/play': typeof GamePlayRoute
+  '/privacy': typeof GamePrivacyRoute
   '/profile': typeof GameProfileRoute
   '/sign-in': typeof GameSignInRoute
   '/stats': typeof GameStatsRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/_game/daily': typeof GameDailyRoute
   '/_game/leaderboard': typeof GameLeaderboardRoute
   '/_game/play': typeof GamePlayRoute
+  '/_game/privacy': typeof GamePrivacyRoute
   '/_game/profile': typeof GameProfileRoute
   '/_game/sign-in': typeof GameSignInRoute
   '/_game/stats': typeof GameStatsRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/daily'
     | '/leaderboard'
     | '/play'
+    | '/privacy'
     | '/profile'
     | '/sign-in'
     | '/stats'
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/daily'
     | '/leaderboard'
     | '/play'
+    | '/privacy'
     | '/profile'
     | '/sign-in'
     | '/stats'
@@ -203,6 +214,7 @@ export interface FileRouteTypes {
     | '/_game/daily'
     | '/_game/leaderboard'
     | '/_game/play'
+    | '/_game/privacy'
     | '/_game/profile'
     | '/_game/sign-in'
     | '/_game/stats'
@@ -281,6 +293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GamePlayRouteImport
       parentRoute: typeof GameRoute
     }
+    '/_game/privacy': {
+      id: '/_game/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof GamePrivacyRouteImport
+      parentRoute: typeof GameRoute
+    }
     '/_game/profile': {
       id: '/_game/profile'
       path: '/profile'
@@ -345,6 +364,7 @@ interface GameRouteChildren {
   GameDailyRoute: typeof GameDailyRoute
   GameLeaderboardRoute: typeof GameLeaderboardRoute
   GamePlayRoute: typeof GamePlayRoute
+  GamePrivacyRoute: typeof GamePrivacyRoute
   GameProfileRoute: typeof GameProfileRoute
   GameSignInRoute: typeof GameSignInRoute
   GameStatsRoute: typeof GameStatsRoute
@@ -358,6 +378,7 @@ const GameRouteChildren: GameRouteChildren = {
   GameDailyRoute: GameDailyRoute,
   GameLeaderboardRoute: GameLeaderboardRoute,
   GamePlayRoute: GamePlayRoute,
+  GamePrivacyRoute: GamePrivacyRoute,
   GameProfileRoute: GameProfileRoute,
   GameSignInRoute: GameSignInRoute,
   GameStatsRoute: GameStatsRoute,

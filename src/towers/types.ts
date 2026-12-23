@@ -15,6 +15,8 @@ export interface TowerDef {
   name: string;
   desc: string;
   cost: number;
+  /** Coins to unlock it, once per run, before it can be built (towers/unlocks.ts); none: open from the start. */
+  unlock?: number;
   shape: TowerShape;
   color: string;
   range: number;

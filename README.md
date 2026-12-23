@@ -17,6 +17,7 @@ pnpm build                   # -> .output/ (Node server) and dist-verifier/
 ## The game
 
 - Drag towers from the tray onto the map; once placed, a tower stays put. Coins are the only currency, paid as each wave's health comes off.
+- You start with the Dot. Frost, Long, Pulse and Healer are power-ups: unlock each once per run with coins, from the build menu, in any order.
 - Tap a tower or the house for its menu: upgrades (no ceiling, the price climbs), heal or repair, sell (half back). The house adds more health, walls, its gun, a slow zone and a sonic bomb.
 - The time button shows the break as a clock and the wave's progress; tap it for pause, play, fast and next wave (sending early pays extra if you hold).
 - Diggers tunnel round your towers toward the house; block tunnels with gates. Gunners jam towers; the healer mends them.

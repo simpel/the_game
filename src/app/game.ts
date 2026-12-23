@@ -11,6 +11,7 @@ import { bindKeyboard } from "../input/keyboard";
 import { enterEdit, overview } from "../input/modes";
 import { bindPointer } from "../input/pointer";
 import { bindAudio } from "../audio";
+import { track } from "../online/analytics";
 import { submitRun } from "../online/client";
 import type { Challenge } from "../online/challenge";
 import { live, playable, playIn } from "../online/live";
@@ -30,8 +31,23 @@ import { closePopover, positionPopover } from "../ui/popover";
 import { view } from "../ui/view";
 import { standAt } from "../towers/gate";
 
+/**
+ * The run last counted as started (online/analytics.ts): each run once, when the game screen first shows it. Not in its
+ * first moment: ending a game makes the next map just before the screen changes to the menu.
+ */
+let counted: object | null = null;
+export const mode = (): string => live.challenge?.kind ?? "own map";
+function countStart(): void {
+  if (counted === S || ui.path !== "/play" || S.phase !== "play" || S.clock < 0.5) return;
+  counted = S;
+  track("game-started", { mode: mode() });
+}
+const countEnd = (reason: "lost" | "quit"): void =>
+  track("game-ended", { mode: mode(), reason, wave: S.wave, road: roadLength(), seconds: Math.round(S.time) });
+
 /** A fresh map: `challenge`'s, or one of the player's own. */
 export function newGame(challenge?: Challenge): void {
+  if (S && counted === S && S.phase === "play") countEnd("quit");
   if (challenge) newRun(challenge.seed, challenge.tune);
   else newRun(undefined, currentTune());
   bridge.challenge = null;
@@ -58,6 +74,7 @@ function gameOver(): void {
     S.phase = "over";
     S.stats.secs = Math.round(S.time);
   }
+  countEnd("lost");
   closePopover();
   closeMenus();
   record.submit(roadLength());
@@ -102,6 +119,7 @@ function update(dt: number): void {
   tickAlways(dt);
   tickClock();
   tickCoin();
+  countStart();
   if (frozen() && S.phase !== "over") return void (owed = 0);
   owed = Math.min(owed + dt, 0.25); // a long stall (tab in the background) doesn't fast-forward the game
   while (owed >= STEP) {

@@ -7,6 +7,7 @@ import type { Branch, Tower, TowerType, Upgradable } from "../core/types";
 import { key } from "../core/util";
 import { TOWERS } from "../towers";
 import { moveTower, placeTower, removeTower } from "../towers/placement";
+import { unlockTower } from "../towers/unlocks";
 import { healDepot, repairTower, startUpgrade } from "../towers/upgrades";
 import { launchHeli } from "./heli";
 import { sonicBlast } from "./sonic";
@@ -17,7 +18,7 @@ import { sendWave } from "./waves";
  * (0, 0) is the house.
  * - `p` place x, y, type · `m` move fromX, fromY, x, y · `s` sell x, y
  * - `u` upgrade x, y, branch · `r` repair (the house: health) x, y · `b` sonic bomb, lead · `w` next wave
- * - `h` helicopter: launch it (or, shot down, build a new one)
+ * - `h` helicopter: launch it (or, shot down, build a new one) · `t` unlock a tower type
  */
 export type Action =
   | [number, "p", number, number, TowerType]
@@ -27,7 +28,8 @@ export type Action =
   | [number, "r", number, number]
   | [number, "b", number]
   | [number, "w"]
-  | [number, "h"];
+  | [number, "h"]
+  | [number, "t", TowerType];
 
 const log = (a: Action): void => void S.log.push(a);
 const at = (x: number, y: number): Upgradable | null =>
@@ -45,6 +47,13 @@ export function place(x: number, y: number, type: TowerType): Tower | null {
   const t = placeTower(x, y, type);
   if (t) log([S.tick, "p", x, y, type]);
   return t;
+}
+
+/** Buys a tower type, so it can be built for the rest of the run. */
+export function unlock(type: TowerType): boolean {
+  if (!playing() || !Object.hasOwn(TOWERS, type) || !unlockTower(type)) return false;
+  log([S.tick, "t", type]);
+  return true;
 }
 
 function move(t: Tower, x: number, y: number): boolean {
@@ -142,6 +151,8 @@ export function apply(a: Action): boolean {
       return nextWave();
     case "h":
       return heli();
+    case "t":
+      return unlock(a[2]);
     default:
       return false;
   }

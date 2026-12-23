@@ -66,6 +66,11 @@ export function buildPicked(type: TowerType): void {
   emit("changed");
 }
 
+/** Buys a tower type from the build menu, which stays open: the same button now builds it. */
+export function unlockPicked(type: TowerType): void {
+  act.unlock(type);
+}
+
 /**
  * The menu has just been rendered: lay it out where the camera is heading, fixed there until the camera lands.
  * `instant` (the build menu): it comes out at once, the map glides in under it; else it waits, hidden, for the camera.

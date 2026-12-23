@@ -10,6 +10,7 @@ import { lazy, Suspense, useLayoutEffect } from "react";
 import css from "../style.css?url";
 import { bridge, ui } from "../app/bridge";
 import { S } from "../core/state";
+import { Consent } from "../ui/Consent";
 import { Toaster } from "../ui/Toast";
 import { UserMenu } from "../ui/UserMenu";
 
@@ -59,6 +60,7 @@ function GameLayout() {
       <UserMenu />
       <Outlet />
       <Toaster />
+      <Consent path={path} />
     </>
   );
 }

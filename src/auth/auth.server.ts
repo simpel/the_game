@@ -10,6 +10,7 @@ import { anonymous, emailOTP, magicLink } from 'better-auth/plugins';
 import { tanstackStartCookies } from 'better-auth/tanstack-start';
 import { getRequestHeaders } from '@tanstack/react-start/server';
 import { prisma } from '../db/prisma.server';
+import type { SessionUser } from '../online/session';
 import { sendSignInEmail } from './email.server';
 
 const TEN_MINUTES = 600;
@@ -81,10 +82,17 @@ export const auth = betterAuth({
   ],
 });
 
+/** How recent a sign-in still counts as new, for the visitor statistics. */
+const JUST_NOW = 10 * 60_000;
+
 /** The player for this request (verified from the session cookie), guest or signed in by email, or null. */
-export async function currentUser(): Promise<{ id: string; email: string | null; guest: boolean } | null> {
+export async function currentUser(): Promise<SessionUser | null> {
   const session = await auth.api.getSession({ headers: getRequestHeaders() });
   if (!session) return null;
   const guest = !!session.user.isAnonymous;
-  return { id: session.user.id, email: guest ? null : session.user.email, guest };
+  const at = new Date(session.session.createdAt).getTime();
+  // a first sign-in makes the account and its session in one request; a later one (the link, after the code) doesn't
+  const created = at - new Date(session.user.createdAt).getTime() < 2000;
+  const signIn = !guest && Date.now() - at < JUST_NOW ? { at, created } : null;
+  return { id: session.user.id, email: guest ? null : session.user.email, guest, signIn };
 }

@@ -1,8 +1,9 @@
-// What the HUD does on sim events that isn't a re-render: banners, the hurt and lives badges, zooming out as the
+// What the HUD does on sim events that isn't a re-render: news toasts, the hurt and lives badges, zooming out as the
 // map grows, a buzz when the house loses health (its health is a HUD dial). The HUD itself is React (game/Hud.tsx), redrawn on 'changed'.
 import { emit, on } from '../core/events';
 import { S } from '../core/state';
 import * as motion from './motion';
+import { news } from './Toast';
 import { fitCamera, toScreen } from '../render/camera';
 import { view } from './view';
 
@@ -18,23 +19,8 @@ export function toggleMenu(which: 'time' | 'cog' | 'place'): void {
   emit('changed');
 }
 
-// Banners queue: each gets its moment, so "Waves cleared" isn't cut off by the next wave starting right behind it.
-const BANNER_GAP = 1300; // ms a banner has before the next may replace it
-let bannerFree = 0;
-function showBanner(title: string, sub = ''): void {
-  const at = Math.max(performance.now(), bannerFree);
-  bannerFree = at + BANNER_GAP;
-  setTimeout(() => {
-    const el = document.getElementById('banner');
-    if (!el) return;
-    el.querySelector('b')!.textContent = title;
-    el.querySelector('span')!.textContent = sub;
-    motion.banner(el);
-  }, at - performance.now());
-}
-
 export function bindHudEvents(): void {
-  on('banner', showBanner);
+  on('banner', news);
   // the map grew: zoom out to show all of it, unless the player is busy building
   on('roadGrew', () => {
     if (!view.edit) fitCamera();

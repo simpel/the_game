@@ -17,6 +17,7 @@ export function bindAudio(): void {
   on('jammed', sound.jammed);
   on('placed', sound.placed);
   on('removed', sound.removed);
+  on('unlocked', sound.unlocked);
   on('upgradeDone', sound.upgradeDone);
   on('goal', sound.goal);
   on('healed', sound.healed);

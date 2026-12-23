@@ -10,6 +10,7 @@ export const long: TowerDef = {
   name: 'Long',
   desc: 'far reach, slow fire',
   cost: 4,
+  unlock: 5,
   shape: 'diamond',
   color: '#7a63a8',
   range: 5,

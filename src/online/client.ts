@@ -8,7 +8,8 @@ import { authClient } from '../auth/client';
 import { emit } from '../core/events';
 import type { RunStats } from '../core/state';
 import { history, type LocalRun, type Replay } from '../core/history';
-import { record } from '../core/storage';
+import { record, store } from '../core/storage';
+import { identify, track } from './analytics';
 import { myBest, myRanks, myRuns, postRuns, type Ranks } from './api';
 import { createDuel } from './challenge';
 import { fetchSession, type Profile, type SessionData, type SessionUser } from './session';
@@ -41,6 +42,7 @@ export const profileChanged = changed;
 function apply(s: SessionData): void {
   online.user = s.user;
   online.profile = s.profile;
+  if (s.user) identify(s.user.id);
   if (s.profile) record.submit(s.profile.best_road);
 }
 
@@ -52,11 +54,20 @@ export function seedSession(s: SessionData): void {
   apply(s);
 }
 
+/** Counts a sign-in by email (link or code) once: seen in the session, whichever way it was made. */
+function countSignIn(): void {
+  const s = online.user?.signIn;
+  if (!s || store.getItem('signInCounted') === String(s.at)) return;
+  store.setItem('signInCounted', String(s.at));
+  track(s.created ? 'account-created' : 'signed-in');
+}
+
 let started = false;
 /** Once, after the first page is up: the live tuning set, and runs played as a guest join the account. */
 export function initOnline(): void {
   if (started) return;
   started = true;
+  countSignIn(); // back from the link in the email
   void fetchTune().catch(() => {}); // offline: the last set seen stays
   // the server's cookie mirror of the device's best (start screen), for devices that played before it existed
   if (record.best) document.cookie = `roadBest=${record.best}; path=/; max-age=31536000; samesite=lax`;
@@ -87,6 +98,7 @@ function ensurePlayer(): Promise<void> {
 /** Asks the server who is playing now (after signing in or out), and posts any waiting runs. */
 export async function refreshSession(): Promise<void> {
   apply(await fetchSession());
+  countSignIn();
   changed();
   emit('changed');
   await flushRuns(); // runs played as a guest join the account now

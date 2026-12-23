@@ -45,6 +45,8 @@ export interface State {
   drawnLength: number;
 
   towers: Tower[];
+  /** Tower types bought this run (towers/unlocks.ts). */
+  unlocked: Set<TowerType>;
   towerAt: Map<string, Tower>;
   depot: Depot;
   buildSpots: BuildSpots;
@@ -176,6 +178,7 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     roadSet: new Set([key(0, 0)]),
     drawnLength: 0,
     towers: [],
+    unlocked: new Set(),
     towerAt: new Map(),
     depot: {
       kind: "depot",
