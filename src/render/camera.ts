@@ -4,7 +4,7 @@ import { FIT_ZOOM_MAX, ZOOM_MAX, ZOOM_OUT_PAD } from "../config/balance";
 import { S } from "../core/state";
 import type { Point } from "../core/types";
 import { clamp } from "../core/util";
-import { leanLens, project, screen, SWAY, unproject } from "./canvas";
+import { project, restTilt, screen, SWAY, TILT, turnLens, unproject } from "./canvas";
 
 export interface Cam {
   x: number;
@@ -107,13 +107,16 @@ export function moveCamera(to: Cam, instant = false): void {
     Math.abs(to.z - cam.z) < cam.z * 0.005;
   if (instant || there) {
     Object.assign(cam, to);
-    if (instant) lean.x = lean.y = NaN; // a jump, not a move: no sway
+    if (instant) {
+      lean.x = lean.y = NaN; // a jump, not a move: no sway
+      Object.assign(base, { from: restTilt(), to: restTilt(), t: 1 });
+    }
     anim = null;
   } else anim = { from: { ...cam }, to, t: 0 };
 }
 
-/** Whether the camera is still gliding somewhere. */
-export const cameraMoving = (): boolean => !!anim;
+/** Whether the camera is still gliding somewhere, or turning to look straight down or aslant. */
+export const cameraMoving = (): boolean => !!anim || tiltAt() !== restTilt();
 
 /** Where the camera is heading (or is, when it isn't moving). */
 export const cameraGoal = (): Cam => anim?.to ?? cam;
@@ -135,6 +138,7 @@ export function zoomAt(
 
 export function tickCamera(dt: number): void {
   glide(dt);
+  turn(dt);
   if (held) pinTo(held.sx, held.sy, held.at);
   sway(dt);
   if (held) pinTo(held.sx, held.sy, held.at); // the sway turns the view round the screen's middle, not the finger
@@ -176,13 +180,28 @@ function sway(dt: number): void {
   }
   // still enough: exactly at rest, so a still map is drawn the same every frame
   if (!vx && !vy && Math.abs(lean.tilt) + Math.abs(lean.side) < 1e-5) lean.tilt = lean.side = lean.dTilt = lean.dSide = 0;
-  leanLens(clamp(lean.tilt, -SWAY.tilt, SWAY.tilt), clamp(lean.side, -SWAY.side, SWAY.side));
+  // looking straight down there is no sway either
+  const tilted = tiltAt();
+  const some = TILT ? tilted / TILT : 0;
+  turnLens(tilted + some * clamp(lean.tilt, -SWAY.tilt, SWAY.tilt), some * clamp(lean.side, -SWAY.side, SWAY.side));
+}
+
+const GLIDE = 0.7; // seconds
+const slowing = (t: number): number => 1 - Math.pow(1 - t, 3);
+
+/** The tilt under the sway: aslant in the overview, straight down in edit mode, turning in step with the zoom. */
+const base = { from: TILT, to: TILT, t: 1 };
+const tiltAt = (): number => (base.t >= 1 ? base.to : base.from + (base.to - base.from) * slowing(base.t));
+function turn(dt: number): void {
+  const to = restTilt();
+  if (to !== base.to) Object.assign(base, { from: tiltAt(), to, t: 0 });
+  base.t = Math.min(1, base.t + dt / GLIDE);
 }
 
 function glide(dt: number): void {
   if (!anim) return;
-  anim.t = Math.min(1, anim.t + dt / 0.7);
-  const e = 1 - Math.pow(1 - anim.t, 3);
+  anim.t = Math.min(1, anim.t + dt / GLIDE);
+  const e = slowing(anim.t);
   const { from: a, to: b } = anim;
   cam.x = a.x + (b.x - a.x) * e;
   cam.y = a.y + (b.y - a.y) * e;

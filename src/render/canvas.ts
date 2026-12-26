@@ -1,3 +1,5 @@
+import { view } from '../ui/view';
+
 /**
  * The map's two canvases. `#s` holds the whole map in 3D (WebGL, scene.ts). `#c` under it takes the touches; without
  * WebGL it holds the map too, drawn flat in 2D from straight overhead (flat.ts).
@@ -21,8 +23,8 @@ export function drawInto(other: CanvasRenderingContext2D, draw: () => void): voi
 }
 export const screen = { width: 0, height: 0, dpr: 1 };
 
-/** How far the camera leans back from straight overhead. */
-const TILT = gl ? (27 * Math.PI) / 180 : 0;
+/** How far the camera leans back from straight overhead in the overview; edit mode looks straight down. */
+export const TILT = gl ? (27 * Math.PI) / 180 : 0;
 /** The most the angles sway while the map moves (camera.ts): the tilt, and the lean to a side. */
 export const SWAY = { tilt: (3 * Math.PI) / 180, side: (4 * Math.PI) / 180 };
 /**
@@ -54,13 +56,15 @@ export function project(u: number, v: number, { d, tilt, side } = lens): { dx: n
   const k = d / (d - v * s + u * p * c);
   return { dx: u * q * k, dy: (v * c + u * p * s) * k };
 }
+/** The tilt the camera rests at, or is heading for. */
+export const restTilt = (): number => (view.edit ? 0 : TILT);
 /** The lens at rest, for what is laid out before the map has stopped moving. */
-export const restLens = (): Lens => ({ d: lens.d, tilt: TILT, side: 0 });
+export const restLens = (): Lens => ({ d: lens.d, tilt: restTilt(), side: 0 });
 
-/** Turns the lens off its rest by these angles. */
-export function leanLens(tilt: number, side: number): void {
+/** Turns the lens to these angles. */
+export function turnLens(tilt: number, side: number): void {
   if (!gl) return;
-  lens.tilt = TILT + tilt;
+  lens.tilt = tilt;
   lens.side = side;
 }
 
@@ -70,7 +74,7 @@ function resize(): void {
   screen.height = innerHeight;
   const { width: W, height: H } = screen;
   lens.d = Math.max(H, W * 0.6) * 1.7;
-  // the ground the screen shows is a trapezoid, widest at the top; at any sway
+  // the ground the screen shows is a trapezoid, widest at the top; at any sway, and straight down in edit mode
   const seen = (gl ? [-1, 1] : [0]).flatMap((t) =>
     (gl ? [-1, 0, 1] : [0]).flatMap((b) =>
       [-1, 1].flatMap((x) =>
@@ -78,6 +82,7 @@ function resize(): void {
       ),
     ),
   );
+  seen.push({ u: W / 2, v: -H / 2 }, { u: W / 2, v: H / 2 });
   ground.left = Math.ceil(Math.max(...seen.map((q) => Math.abs(q.u))));
   ground.up = Math.ceil(Math.max(...seen.map((q) => -q.v)));
   ground.width = ground.left * 2;
