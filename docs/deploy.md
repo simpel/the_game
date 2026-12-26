@@ -14,12 +14,12 @@ Until `DEPLOY_HOST` is set in the `production` environment, the deploy job skips
 
 ## Local
 - `pnpm docker:build` then `pnpm docker:run` → http://localhost:8080 (same web image as production; uses `.env.local`, so `pnpm db:start` first and point `DATABASE_URL` at `host.docker.internal:55432`).
-- `pnpm coolify` opens the tunnel to the Coolify UI at http://localhost:8000. Needs `COOLIFY_HOST` in `.env` (copy `.exampleenv`; same value as bibi's `.env`).
+- `server/coolify-tunnel.sh` in `simpel/infra` opens the tunnel to the Coolify UI at http://localhost:8000.
 
 ## First-time setup
 1. **GHCR**: the repo is private, so the first pushed image is private. Set the `the_game` package to public (GitHub → Packages → the_game → Package settings), or the server cannot pull it. The game is public anyway.
-2. **DNS** (Cloudflare, zone `joelsanden.se`): A record `road` → the server's IPv4 (`COOLIFY_HOST` in `.env`), proxy status **DNS only** (grey cloud), so Coolify's proxy can get the Let's Encrypt certificate.
-3. **Coolify** (`pnpm coolify`): in a project (e.g. `road`) → New resource → Docker Compose (the compose file in git, as bibi) from the GitHub repo `simpel/the_game` (private: use the Coolify GitHub App or a deploy key), branch `main`, compose file `/docker-compose.prod.yml`.
+2. **DNS** (Cloudflare, zone `joelsanden.se`): A record `road` → the server's IPv4, proxy status **DNS only** (grey cloud), so Coolify's proxy can get the Let's Encrypt certificate.
+3. **Coolify** (through the tunnel, see Local): in a project (e.g. `road`) → New resource → Docker Compose (the compose file in git, as bibi) from the GitHub repo `simpel/the_game` (private: use the Coolify GitHub App or a deploy key), branch `main`, compose file `/docker-compose.prod.yml`.
    - Domain on `web`: `https://road.joelsanden.se:3000`.
    - Environment: `IMAGE_TAG` = the SHA of the first green `publish-image` run; `POSTGRES_PASSWORD` (long, random); `BETTER_AUTH_SECRET` (`openssl rand -base64 32`); `BETTER_AUTH_URL` = `https://road.joelsanden.se`; `RESEND_API_KEY`; `EMAIL_FROM` (e.g. `Road <road@joelsanden.se>`, on a domain verified in Resend).
    - The database lives in the `road-db` volume. Back it up (Coolify → the `db` service → Backups, or a scheduled `pg_dump`).
