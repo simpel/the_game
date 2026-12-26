@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { bridge } from '../app/bridge';
 import { S } from '../core/state';
+import { device } from '../platform/device';
 import { ChevronLeft } from 'lucide-react';
 import * as motion from './motion';
 
@@ -20,19 +21,21 @@ interface Props {
   /** The Menu button top left (every screen but the menu itself and the pause dialog). */
   back?: boolean;
   modal?: boolean;
+  /** A question over the game: in the apps a sheet (iOS) or a dialog (Android), closed by back or a tap beside it. */
+  sheet?: boolean;
 }
 
 /** When a screen last left: a screen opening right behind it replaces it, and keeps the backdrop solid. */
 let lastExit = -Infinity;
 
-export function Screen({ id, children, back, modal }: Props) {
+export function Screen({ id, children, back, modal, sheet }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (hydrated) motion.overlayIn(ref.current!, performance.now() - lastExit < 100);
     return () => void (lastExit = performance.now());
   }, []);
   return (
-    <div id={id} className="ov" data-modal={modal ? '' : undefined} ref={ref}>
+    <div id={id} className="ov" data-modal={modal ? '' : undefined} data-sheet={sheet && device.app ? '' : undefined} ref={ref}>
       <div className="ov-body">{children}</div>
       {back && <BackButton />}
     </div>

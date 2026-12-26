@@ -10,6 +10,7 @@ import { emit } from '../core/events';
 import { roadLength, S } from '../core/state';
 import { record } from '../core/storage';
 import { autoSignIn } from '../ui/devMenu';
+import { useBack } from '../ui/back';
 import { useGameTick } from '../ui/hooks';
 import { Screen } from '../ui/Screen';
 import { view } from '../ui/view';
@@ -72,8 +73,9 @@ function Leave() {
     ui.leave = false;
     emit('changed');
   };
+  useBack(true, close);
   return (
-    <Screen id="leave" modal>
+    <Screen id="leave" modal sheet>
       <span className="lbl">game paused</span>
       <button className="pill" id="leaveNo" onClick={close}>
         Resume

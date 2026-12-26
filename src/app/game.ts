@@ -16,8 +16,8 @@ import { submitRun } from "../online/client";
 import type { Challenge } from "../online/challenge";
 import { live, playable, playIn } from "../online/live";
 import { currentTune } from "../online/tune";
-import { bindHudEvents, closeMenus } from "../ui/hud";
-import { tickClock, tickCoin } from "../ui/timeMenu";
+import { bindHudEvents, closeMenus, menus } from "../ui/hud";
+import { setMode, tickClock, tickCoin } from "../ui/timeMenu";
 import { bridge, ui } from "./bridge";
 import { tutorialHolds } from "../ui/onboarding";
 import { cam, fitCamera, tickCamera, toScreen, toWorld } from "../render/camera";
@@ -129,6 +129,19 @@ function update(dt: number): void {
   }
 }
 
+/** Back while playing: closes the open menu, leaves edit, then asks about leaving (the pause dialog). */
+function stepBack(): boolean {
+  if (S.phase !== "play") return false;
+  if (menus.open) closeMenus();
+  else if (view.pick || view.spot) closePopover();
+  else if (view.edit) overview();
+  else {
+    ui.leave = true;
+    emit("changed");
+  }
+  return true;
+}
+
 let started = false;
 /** Starts the game once (the canvas is already in the page); `keys` are the keyboard's ways out to the routes. */
 export function start(keys: { play: () => void }): void {
@@ -140,6 +153,10 @@ export function start(keys: { play: () => void }): void {
   bindPointer();
   bindKeyboard({ newGame: again, play: keys.play });
   bridge.newGame = newGame;
+  bridge.back = stepBack;
+  bridge.pause = () => {
+    if (ui.path === "/play" && !ui.leave) setMode("pause");
+  };
   newGame(bridge.challenge ?? undefined);
   requestAnimationFrame(frame);
 

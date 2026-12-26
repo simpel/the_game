@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as GameRouteImport } from './routes/_game'
 import { Route as EngineRouteImport } from './routes/engine'
 import { Route as HealthRouteImport } from './routes/health'
+import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
+import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known/assetlinks[.]json'
 import { Route as GameIndexRouteImport } from './routes/_game/index'
 import { Route as GameAboutRouteImport } from './routes/_game/about'
 import { Route as GameDailyRouteImport } from './routes/_game/daily'
@@ -42,6 +44,18 @@ const HealthRoute = HealthRouteImport.update({
   path: '/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownAppleAppSiteAssociationRoute =
+  DotwellKnownAppleAppSiteAssociationRouteImport.update({
+    id: '/.well-known/apple-app-site-association',
+    path: '/.well-known/apple-app-site-association',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotwellKnownAssetlinksDotjsonRoute =
+  DotwellKnownAssetlinksDotjsonRouteImport.update({
+    id: '/.well-known/assetlinks.json',
+    path: '/.well-known/assetlinks.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const GameIndexRoute = GameIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -122,6 +136,8 @@ export interface FileRoutesByFullPath {
   '/': typeof GameIndexRoute
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
+  '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/about': typeof GameAboutRoute
   '/daily': typeof GameDailyRoute
   '/leaderboard': typeof GameLeaderboardRoute
@@ -140,6 +156,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
+  '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/about': typeof GameAboutRoute
   '/daily': typeof GameDailyRoute
   '/leaderboard': typeof GameLeaderboardRoute
@@ -161,6 +179,8 @@ export interface FileRoutesById {
   '/_game': typeof GameRouteWithChildren
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
+  '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/_game/about': typeof GameAboutRoute
   '/_game/daily': typeof GameDailyRoute
   '/_game/leaderboard': typeof GameLeaderboardRoute
@@ -183,6 +203,8 @@ export interface FileRouteTypes {
     | '/'
     | '/engine'
     | '/health'
+    | '/.well-known/apple-app-site-association'
+    | '/.well-known/assetlinks.json'
     | '/about'
     | '/daily'
     | '/leaderboard'
@@ -201,6 +223,8 @@ export interface FileRouteTypes {
   to:
     | '/engine'
     | '/health'
+    | '/.well-known/apple-app-site-association'
+    | '/.well-known/assetlinks.json'
     | '/about'
     | '/daily'
     | '/leaderboard'
@@ -221,6 +245,8 @@ export interface FileRouteTypes {
     | '/_game'
     | '/engine'
     | '/health'
+    | '/.well-known/apple-app-site-association'
+    | '/.well-known/assetlinks.json'
     | '/_game/about'
     | '/_game/daily'
     | '/_game/leaderboard'
@@ -242,6 +268,8 @@ export interface RootRouteChildren {
   GameRoute: typeof GameRouteWithChildren
   EngineRoute: typeof EngineRoute
   HealthRoute: typeof HealthRoute
+  DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
+  DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiChallengeIdRoute: typeof ApiChallengeIdRoute
   ApiShareIdRoute: typeof ApiShareIdRoute
@@ -268,6 +296,20 @@ declare module '@tanstack/react-router' {
       path: '/health'
       fullPath: '/health'
       preLoaderRoute: typeof HealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/apple-app-site-association': {
+      id: '/.well-known/apple-app-site-association'
+      path: '/.well-known/apple-app-site-association'
+      fullPath: '/.well-known/apple-app-site-association'
+      preLoaderRoute: typeof DotwellKnownAppleAppSiteAssociationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/assetlinks.json': {
+      id: '/.well-known/assetlinks.json'
+      path: '/.well-known/assetlinks.json'
+      fullPath: '/.well-known/assetlinks.json'
+      preLoaderRoute: typeof DotwellKnownAssetlinksDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_game/': {
@@ -414,6 +456,9 @@ const rootRouteChildren: RootRouteChildren = {
   GameRoute: GameRouteWithChildren,
   EngineRoute: EngineRoute,
   HealthRoute: HealthRoute,
+  DotwellKnownAppleAppSiteAssociationRoute:
+    DotwellKnownAppleAppSiteAssociationRoute,
+  DotwellKnownAssetlinksDotjsonRoute: DotwellKnownAssetlinksDotjsonRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiChallengeIdRoute: ApiChallengeIdRoute,
   ApiShareIdRoute: ApiShareIdRoute,
@@ -423,10 +468,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

@@ -27,6 +27,7 @@ export function overlayIn(el, swap = false) {
   // a swap still clears a fade cut short (strict mode remounts the same element mid-tween in dev)
   if (swap) gsap.set(el, { clearProps: 'opacity,visibility' });
   else gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.22, ease: 'power1.out', clearProps: 'opacity,visibility' });
+  if (el.dataset.sheet != null) return; // comes in whole (style.css)
   const items = el.querySelectorAll('.ov-body > :not(section):not([hidden]), .ov-body > section:not([hidden]) > h2');
   fadeIn(items, 0.045);
   gsap.fromTo(items, { y: -14, scale: 0.97 }, { y: 0, scale: 1, duration: 0.42, ease: 'back.out(1.6)', stagger: 0.045, clearProps: 'transform' });

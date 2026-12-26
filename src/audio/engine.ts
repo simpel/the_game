@@ -31,7 +31,7 @@ export function unlock(): void {
     const data = noiseBuffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (ctx.state !== 'running') void ctx.resume(); // iOS also has 'interrupted', after a call
 }
 
 /** Silence in a background tab; back on return. */

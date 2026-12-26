@@ -7,6 +7,8 @@ screenshots
 .output
 dist-verifier
 dist-app
+ios
+android
 src/generated
 # local secrets never go into an image
 .env

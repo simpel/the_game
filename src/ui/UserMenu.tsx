@@ -5,6 +5,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { S } from '../core/state';
 import { online, signOut } from '../online/client';
+import { useBack } from './back';
 import { useGameTick, useOnline } from './hooks';
 import { ChevronDown } from 'lucide-react';
 
@@ -24,6 +25,7 @@ export function UserMenu() {
     return () => removeEventListener('pointerdown', close);
   }, [open]);
   useEffect(() => setOpen(false), [path]);
+  useBack(open, () => setOpen(false));
   // the game hides it, unless the run is over
   if (path === '/play' && S?.phase !== 'over') return null;
   // no account on this device yet (it is being made): just the way in

@@ -6,6 +6,7 @@ import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react';
 import { authClient } from '../auth/client';
 import { store } from '../core/storage';
+import { isApp } from '../platform/env';
 import { toast } from '../ui/Toast';
 import { useOnline } from '../ui/hooks';
 import { PendingButton } from '../ui/Pending';
@@ -129,14 +130,14 @@ function pendingSignIn(): { email: string; at: number } | null {
 }
 
 /**
- * Running as a home-screen app. On an iPhone it keeps its own cookies, apart from Safari's, and a link in an email
+ * Running as the iOS or Android app, or as a home-screen app. On an iPhone it keeps its own cookies, apart from Safari's, and a link in an email
  * always opens Safari: the link signs Safari in, never the app, so the app asks for the code.
  */
 function useInstalledApp(): boolean {
   const [installed, setInstalled] = useState(false);
   useEffect(() => {
     setInstalled(
-      matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true,
+      isApp || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true,
     );
   }, []);
   return installed;

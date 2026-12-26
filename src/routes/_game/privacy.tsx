@@ -32,7 +32,7 @@ function Privacy() {
       <ul>
         <li>A cookie that keeps you signed in. Guests have one too: it holds your name and place on the leaderboard.</li>
         <li>A cookie with your best road.</li>
-        <li>On your device: your latest runs, sound setting and answer here, and a note that a sign-in has been counted.</li>
+        <li>On your device: your latest runs, sound and vibration settings and answer here, and a note that a sign-in has been counted.</li>
         <li>On our server: your name, your runs and, for each sign-in, the IP address and browser. Your email too, if you sign in with it; the sign-in email is sent by Resend.</li>
       </ul>
       <p>Your name and best road show on the public leaderboard.</p>
