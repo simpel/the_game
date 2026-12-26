@@ -8,6 +8,8 @@ Road runs at https://road.joelsanden.se on the same Hetzner server and Coolify a
 3. `deploy` (`.github/workflows/deploy.yml`) opens an SSH tunnel to Coolify as bibi's tunnel-only `deploy` user, sets `IMAGE_TAG` on the Coolify Docker Compose resource (`docker-compose.prod.yml`), triggers a deploy, waits for Coolify's status `finished`, then polls `${WEB_ORIGIN}/health`. On the server, `migrate` applies `prisma/migrations/` to Road's Postgres (the `db` service) and exits; `web` and `verifier` start only once it succeeded.
 4. Rollback: Actions → Rollback → Run workflow with an earlier full SHA.
 
+The web image also carries the iOS and Android apps' over-the-air update, signed with the repository secret `APP_SIGNING_KEY` (`docs/mobile.md`); without the secret it carries none.
+
 Until `DEPLOY_HOST` is set in the `production` environment, the deploy job skips with a warning; CI and the image push still run.
 
 ## Local

@@ -49,6 +49,9 @@ jobs:
           target: web
           platforms: linux/amd64
           push: true
+          # signs the apps' over-the-air update (`pnpm app:key`); unset, none is served
+          secrets: |
+            app_signing_key=${{ secrets.APP_SIGNING_KEY }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
       # the run verifier, from the same build: it replays runs with this commit's rules

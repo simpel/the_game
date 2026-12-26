@@ -1,5 +1,6 @@
 // The iOS and Android apps (Capacitor): `pnpm build:app`, then `pnpm cap sync` copies the bundle into ios/ and android/.
 import type { CapacitorConfig } from '@capacitor/cli';
+import { UPDATE_KEY } from './src/platform/updateKey.ts';
 
 const config: CapacitorConfig = {
   appId: 'se.joelsanden.road', // permanent once published
@@ -13,6 +14,9 @@ const config: CapacitorConfig = {
   plugins: {
     // the page is light whatever the phone's theme; its own CSS keeps clear of notches (env(safe-area-inset-*))
     SystemBars: { insetsHandling: 'native', initialViewportFitValueHint: 'cover', style: 'LIGHT' },
+    // over-the-air updates (src/platform/update.ts): signed bundles only, and back to the store's one if the game
+    // hasn't drawn a frame in time
+    LiveUpdate: { publicKey: UPDATE_KEY || undefined, readyTimeout: 20_000, autoBlockRolledBackBundles: true, autoDeleteBundles: true },
   },
 };
 

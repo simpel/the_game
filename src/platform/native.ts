@@ -8,6 +8,7 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { linkPath } from './links';
 import { device, type Haptic } from './device';
+import { updates } from './update';
 
 const FEEL: Record<Haptic, () => Promise<void>> = {
   placed: () => Haptics.impact({ style: ImpactStyle.Light }),
@@ -53,6 +54,7 @@ export function installNative(): void {
     }
   };
 
+  device.updates = updates;
   device.app = {
     onBack: (fn) => void App.addListener('backButton', fn),
     onActive: (fn) => void App.addListener('appStateChange', (s) => fn(s.isActive)),

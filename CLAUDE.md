@@ -8,7 +8,7 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 - `pnpm dev` — TanStack Start (Vite) on http://localhost:3000 (strict port; only one dev server per project).
 - `pnpm typecheck` — `tsc -p .` (TypeScript 7, no emit).
 - `pnpm build` — `prisma generate`, typecheck, `vite build` → `.output/` (Node server, Nitro), then the run verifier → `dist-verifier/` (`vite.verifier.config.ts`). `pnpm start` runs `.output/` (needs the env below).
-- `pnpm build:app` — the bundle for the iOS and Android apps (Capacitor) → `dist-app/client/`: the same routes as static files (`vite.app.config.ts`), calling the live server. `APP_API_ORIGIN=http://localhost:3001` points it at another one; that server then needs `APP_TEST_ORIGIN` set to the address the bundle is opened at.
+- `pnpm build:app` — the bundle for the iOS and Android apps (Capacitor) → `dist-app/client/`: the same routes as static files (`vite.app.config.ts`), calling the live server. Its last step names the bundle after its contents and stops if the native plugins changed (`src/platform/minNative.ts`). `APP_API_ORIGIN=http://localhost:3001` points it at another one; that server then needs `APP_TEST_ORIGIN` set to the address the bundle is opened at.
 - `pnpm verify-run <run.json>` — replay one run with the built verifier (after `pnpm build`).
 - `pnpm db:start` — local Postgres in Docker (`docker-compose.dev.yml`, port 55432), migrations, then `prisma/seed.sql` (24 players, six tuning sets, ~350 verified runs). `pnpm db:stop` stops it; `pnpm db:reset` drops, re-migrates and re-seeds; `pnpm db:migrate` makes a new migration from `prisma/schema.prisma` and regenerates the client (Prisma 7's `migrate dev` doesn't; restart `pnpm dev` after, it keeps the old client in memory).
 - `pnpm verifier:local` — the verifier (and tuner) against the local database (after `pnpm build`).
@@ -29,7 +29,7 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 - `src/game/` — the in-game React UI (`Stage.tsx`: HUD, tower and build menus, dev floater, pause and game-over), loaded in the browser only.
 - `src/online/` — server functions (`api.ts`, `session.ts`, `board.ts`) and the browser's account store (`client.ts`).
 - `src/` folders by concern; one folder per tower type (`towers/<type>/`) and per enemy type (`enemies/<type>/`).
-- `src/platform/` — what differs between the website and the apps: `isApp`, `apiUrl()` (`env.ts`), the apps' origins, session token and lasting storage, and what the phone does for the game (`device.ts`: vibration, sharing, copying, back; `native.ts` is the apps' side). The only place that imports Capacitor.
+- `src/platform/` — what differs between the website and the apps: `isApp`, `apiUrl()` (`env.ts`), the apps' origins, session token and lasting storage, and what the phone does for the game (`device.ts`: vibration, sharing, copying, back; `native.ts` is the apps' side), and over-the-air updates (`update.ts`). The only place that imports Capacitor.
 - `ios/`, `android/`, `capacitor.config.ts` — the native projects. `pnpm cap sync` (Node 24) copies the bundle and the plugins in; `.github/workflows/apps.yml` compiles both, unsigned. See `docs/mobile.md`.
 - `src/start.ts` — every request's first stop: the same-origin check, and CORS for the apps (token only, never cookies).
 - `src/ui/motion.ts` — GSAP helpers for overlays, cards, popovers.

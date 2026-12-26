@@ -18,6 +18,7 @@ import { live, playable, playIn } from "../online/live";
 import { currentTune } from "../online/tune";
 import { bindHudEvents, closeMenus, menus } from "../ui/hud";
 import { setMode, tickClock, tickCoin } from "../ui/timeMenu";
+import { device } from "../platform/device";
 import { bridge, ui } from "./bridge";
 import { tutorialHolds } from "../ui/onboarding";
 import { cam, fitCamera, tickCamera, toScreen, toWorld } from "../render/camera";
@@ -100,12 +101,15 @@ const frozen = (): boolean =>
   tutorialHolds();
 
 let last = performance.now();
+let drawn = false;
 function frame(now: number): void {
   const dt = clamp((now - last) / 1000, 0, 0.25);
   last = now;
   update(dt);
   draw();
   positionPopover();
+  if (!drawn) device.updates?.started();
+  drawn = true;
   requestAnimationFrame(frame);
 }
 
