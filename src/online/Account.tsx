@@ -10,6 +10,7 @@ import { store } from '../core/storage';
 import { isApp } from '../platform/env';
 import { toast } from '../ui/Toast';
 import { useOnline } from '../ui/hooks';
+import { NotifySwitches } from '../ui/Notify';
 import { PendingButton } from '../ui/Pending';
 import { Screen } from '../ui/Screen';
 import { requestSignIn, saveName } from './api';
@@ -93,6 +94,7 @@ function Profile() {
       <div id="msg" className={state.kind === 'error' ? 'err' : ''} role="alert">
         {state.kind === 'error' ? state.text : ''}
       </div>
+      <NotifySwitches />
       {user?.guest ? (
         <div className="profileMore">
           <p>Playing on this device as a guest. Sign in to play on your other devices too, with the same name and runs.</p>

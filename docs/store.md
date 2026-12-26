@@ -23,6 +23,7 @@ Privacy policy: `https://road.joelsanden.se/privacy`. Tracking across other comp
 | Name on the board | User content → Other user content | App activity → Other user-generated content | App functionality | yes |
 | Screens and games counted | Usage data → Product interaction | App activity → App interactions | Analytics | yes |
 | Place worked out from the IP address | Location → Coarse location | Location → Approximate location | Analytics | yes |
+| Phone's address for notifications, time zone, if switched on | Identifiers → Device ID | Device or other IDs | App functionality | optional |
 | IP address and device type, per sign-in | Other data | Device or other IDs | App functionality, analytics | yes |
 
 All of it counts as linked to the player.

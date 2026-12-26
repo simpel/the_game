@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import { GOOGLE_IOS, iosUrlScheme } from '../src/auth/signInIds.ts';
 import { MIN_NATIVE, PLUGINS } from '../src/platform/minNative.ts';
+import { ANDROID_PUSH } from '../src/platform/pushSetup.ts';
 import { simVersion } from './simVersion.ts';
 
 const dir = join(import.meta.dirname, '..', 'dist-app', 'client');
@@ -20,6 +21,13 @@ if (installed.join() !== [...PLUGINS].sort().join()) {
 const plist = join(import.meta.dirname, '..', 'ios', 'App', 'App', 'Info.plist');
 if (GOOGLE_IOS && existsSync(plist) && !readFileSync(plist, 'utf8').includes(iosUrlScheme(GOOGLE_IOS))) {
   console.error(`ios/App/App/Info.plist needs the URL scheme ${iosUrlScheme(GOOGLE_IOS)} (docs/sign-in.md)`);
+  process.exit(1);
+}
+
+// Google's push SDK crashes the Android app without its file
+const android = join(import.meta.dirname, '..', 'android', 'app');
+if (existsSync(android) && ANDROID_PUSH !== existsSync(join(android, 'google-services.json'))) {
+  console.error('ANDROID_PUSH (src/platform/pushSetup.ts) must say whether android/app/google-services.json is there (docs/push.md)');
   process.exit(1);
 }
 

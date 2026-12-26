@@ -256,8 +256,8 @@ number-flow{font-variant-numeric:tabular-nums}
 #privacy h1,#erase h1{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin:0 0 6px}
 #privacy h2{font-size:17px;font-weight:600;margin:18px 0 0}
 #privacy p,#privacy ul,#erase p,#erase ul{margin:0}
-#tracking{display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:16px 18px;background:var(--card);border:1px solid var(--edge);border-radius:14px}
-#tracking>div{flex:1}
+#tracking,.setting{display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:16px 18px;background:var(--card);border:1px solid var(--edge);border-radius:14px}
+#tracking>div,.setting>div{flex:1}
 #privacy #trackingT{margin:0 0 2px}
 #trackingD{color:#6b645b;font-size:14px;line-height:1.4}
 .switch{position:relative;flex:none;width:44px;height:26px;padding:0;border:none;border-radius:999px;background:#a39a8f;transition:background .2s}
@@ -268,6 +268,13 @@ number-flow{font-variant-numeric:tabular-nums}
 .switch:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 #privacy ul,#erase ul{padding-left:18px;display:flex;flex-direction:column;gap:4px}
 #erase p a,#privacy p a,.consent a{white-space:nowrap;color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+/* notifications (the apps) */
+#acct .sheet:has(#notify){padding-top:60px} /* tall now: clear of the buttons at the top */
+#notify{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:22px}
+#notify .setting{margin:0;padding:12px 16px;text-align:left}
+#notify h3{margin:0;font-size:15px;font-weight:600}
+#notify p{margin:0;color:#6b645b;font-size:13px;line-height:1.4}
+.notifyOffer{display:flex;align-items:center;justify-content:center;gap:8px}
 /* deleting the account */
 .pill.danger{background:#a63d2f;color:#fff}
 #erase .pill{align-self:center;margin-top:10px}

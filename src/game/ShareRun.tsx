@@ -9,6 +9,7 @@ import { device } from '../platform/device';
 import { duelLink, runLink } from '../online/client';
 import { shareCard } from '../render/shareCard';
 import { useBack } from '../ui/back';
+import { NotifyOffer } from '../ui/Notify';
 import { Screen } from '../ui/Screen';
 import { toast } from '../ui/Toast';
 
@@ -81,6 +82,7 @@ export function ShareRun({ duel, onClose }: { duel?: boolean; onClose: () => voi
           <Link2 size={20} />
         </button>
       </div>
+      {duel && link && link !== SITE && <NotifyOffer text="Tell me when they beat it" />}
       <button className="pill ghost" onClick={onClose}>
         <ChevronLeft />
         Back

@@ -5,11 +5,15 @@ import { Clipboard } from '@capacitor/clipboard';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { PushNotifications } from '@capacitor/push-notifications';
 import { Share } from '@capacitor/share';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { GOOGLE_IOS, GOOGLE_WEB, type Provider } from '../auth/signInIds';
+import { SITE } from '../app/site';
+import { store } from '../core/storage';
 import { linkPath } from './links';
-import { device, type Haptic } from './device';
+import { device, type Haptic, type NativeApp } from './device';
+import { ANDROID_PUSH } from './pushSetup';
 import { updates } from './update';
 
 const FEEL: Record<Haptic, () => Promise<void>> = {
@@ -48,6 +52,49 @@ async function signIn(provider: Provider): Promise<{ token: string; nonce: strin
     throw e;
   }
 }
+
+const TOKEN_MS = 15_000;
+/** Android's list of what the app may tell, in the phone's settings: one per switch (server/push.ts names them). */
+const CHANNELS = [
+  { id: 'passed', name: 'Road beaten', importance: 4 },
+  { id: 'season', name: 'New season', importance: 3 },
+] as const;
+
+const push: NonNullable<NativeApp['push']> = {
+  async permission(ask) {
+    const { receive } = await (ask ? PushNotifications.requestPermissions() : PushNotifications.checkPermissions());
+    return receive === 'granted' || receive === 'denied' ? receive : 'prompt';
+  },
+  async token() {
+    if (device.platform === 'android') for (const c of CHANNELS) await PushNotifications.createChannel(c);
+    let over = (): void => {};
+    try {
+      return await new Promise<string>((done, fail) => {
+        const got = PushNotifications.addListener('registration', (t) => done(t.value));
+        const failed = PushNotifications.addListener('registrationError', (e) => fail(new Error(e.error)));
+        const timer = setTimeout(() => fail(new Error('no token')), TOKEN_MS);
+        over = () => {
+          clearTimeout(timer);
+          for (const l of [got, failed]) void l.then((h) => h.remove(), quiet);
+        };
+        void Promise.all([got, failed]).then(() => PushNotifications.register()).catch(fail);
+      });
+    } finally {
+      over();
+    }
+  },
+  onOpen(fn) {
+    const open = (path: unknown): void => {
+      const to = typeof path === 'string' && linkPath(SITE + path);
+      if (to) fn(to);
+    };
+    void PushNotifications.addListener('pushNotificationActionPerformed', (a) => open((a.notification.data as { path?: unknown } | undefined)?.path));
+    // iOS: the tap that started the app came before anyone listened (AppDelegate.swift)
+    const first = store.getItem('openPath');
+    if (first) store.removeItem('openPath');
+    open(first);
+  },
+};
 
 /** The link that started the app is followed once, not again when the page reloads. */
 const OPENED = 'openedLink';
@@ -92,6 +139,7 @@ export function installNative(): void {
     // Apple has no sign-in of its own on Android
     signInWith: platform === 'ios' ? (GOOGLE_IOS ? ['apple', 'google'] : ['apple']) : ['google'],
     signIn,
+    push: platform === 'ios' || ANDROID_PUSH ? push : null,
     leave: () => void App.minimizeApp().catch(quiet),
   };
 }

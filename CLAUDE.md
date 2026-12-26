@@ -29,11 +29,11 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 - `src/game/` — the in-game React UI (`Stage.tsx`: HUD, tower and build menus, dev floater, pause and game-over), loaded in the browser only.
 - `src/online/` — server functions (`api.ts`, `session.ts`, `board.ts`) and the browser's account store (`client.ts`).
 - `src/` folders by concern; one folder per tower type (`towers/<type>/`) and per enemy type (`enemies/<type>/`).
-- `src/platform/` — what differs between the website and the apps: `isApp`, `apiUrl()` (`env.ts`), the apps' origins, session token and lasting storage, and what the phone does for the game (`device.ts`: vibration, sharing, copying, back; `native.ts` is the apps' side), and over-the-air updates (`update.ts`). The only place that imports Capacitor.
+- `src/platform/` — what differs between the website and the apps: `isApp`, `apiUrl()` (`env.ts`), the apps' origins, session token and lasting storage, and what the phone does for the game (`device.ts`: vibration, sharing, copying, back; `native.ts` is the apps' side), over-the-air updates (`update.ts`) and notifications (`docs/push.md`). The only place that imports Capacitor.
 - `ios/`, `android/`, `capacitor.config.ts` — the native projects. `pnpm cap sync` (Node 24) copies the bundle and the plugins in; `.github/workflows/apps.yml` compiles both, unsigned. See `docs/mobile.md`.
 - `src/start.ts` — every request's first stop: the same-origin check, and CORS for the apps (token only, never cookies).
 - `src/ui/motion.ts` — GSAP helpers for overlays, cards, popovers.
-- `src/server/` — the run verifier (Node, plain `pg`): replays posted runs; only verified runs reach the board.
+- `src/server/` — the run verifier (Node, plain `pg`): replays posted runs; only verified runs reach the board. It also starts seasons and sends the apps' notifications.
 - Files named `*.server.ts` never reach the browser (TanStack Start refuses the build); server functions (`createServerFn`) live in plain files and may import them inside handlers.
 
 See `src/CLAUDE.md` for how the game code works.
