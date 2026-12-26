@@ -12,7 +12,7 @@ import { record, store } from '../core/storage';
 import { isApp } from '../platform/env';
 import { token } from '../platform/token';
 import { identify, track } from './analytics';
-import { myBest, myRanks, myRuns, postRuns, type Ranks } from './api';
+import { deleteMyAccount, myBest, myRanks, myRuns, postRuns, type Ranks } from './api';
 import { createDuel } from './challenge';
 import { fetchSession, type Profile, type SessionData, type SessionUser } from './session';
 import { shareRun } from './share';
@@ -136,6 +136,18 @@ export async function signOut(): Promise<void> {
   apply(await fetchSession());
   await ensurePlayer();
   await refreshSession();
+}
+
+/** Deletes the account and what this device keeps of it (not the settings), then starts over as a new guest. */
+export async function deleteAccount(): Promise<void> {
+  await deleteMyAccount();
+  history.clear();
+  record.clear();
+  if (isApp) token.clear();
+  for (const key of [LAST, 'signInCounted', 'signInPending', 'hiddenNames']) store.removeItem(key);
+  // a fresh page: nothing of the old account is left in memory. A moment first, for the apps' lasting copy to clear
+  setTimeout(() => location.replace('/'), 300);
+  await new Promise(() => {}); // the button stays busy till then
 }
 
 let flushing: Promise<void> | null = null;

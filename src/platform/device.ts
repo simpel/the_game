@@ -20,8 +20,9 @@ export interface NativeApp {
   keepAwake(on: boolean): void;
   /** Who the phone itself can sign in with. */
   signInWith: Provider[];
-  /** The phone's own sign-in sheet: a token for the server to check, or null when the player closed it. */
-  signIn(provider: Provider): Promise<{ token: string; nonce: string } | null>;
+  /** The phone's own sign-in sheet: a token for the server to check (and Apple's one-time code), or null when the
+   *  player closed it. */
+  signIn(provider: Provider): Promise<{ token: string; nonce: string; code?: string } | null>;
   /** Android: to the home screen, the app staying as it is. */
   leave(): void;
 }

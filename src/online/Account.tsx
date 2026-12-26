@@ -46,11 +46,12 @@ function Profile() {
   const save = async (): Promise<void> => {
     if (!profile || !changed) return;
     try {
-      await saveName({ data: { name: trimmed } });
+      const res = await saveName({ data: { name: trimmed } });
+      if ('error' in res) return setState({ kind: 'error', text: res.error });
+      profile.display_name = res.name;
     } catch (e) {
       return setState({ kind: 'error', text: (e as Error).message });
     }
-    profile.display_name = trimmed;
     profileChanged();
     void router.invalidate(); // the leaderboard shows the new name
     toast('Name saved');
@@ -106,6 +107,9 @@ function Profile() {
           </button>
         </div>
       )}
+      <Link className="eraseLink" to="/delete-account">
+        Delete account
+      </Link>
     </div>
   );
 }

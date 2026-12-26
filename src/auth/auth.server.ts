@@ -11,6 +11,7 @@ import { tanstackStartCookies } from 'better-auth/tanstack-start';
 import { getRequestHeaders } from '@tanstack/react-start/server';
 import { prisma } from '../db/prisma.server';
 import { APP_ORIGINS } from '../platform/origins';
+import { starterName } from '../online/names.server';
 import type { SessionUser } from '../online/session';
 import { sendSignInEmail } from './email.server';
 import { socialProviders } from './socialProviders.server';
@@ -30,9 +31,6 @@ function deliver(email: string, part: { url?: string; otp?: string }): void {
   else void sendSignInEmail(email, part); // not awaited: the reply shouldn't reveal how long sending took
 }
 
-/** A name to start with, until the player picks one: "Driver 3f2a". */
-const starterName = (): string => `Driver ${Math.random().toString(16).slice(2, 6)}`;
-
 /**
  * A guest signed in by email: what it played joins that account before Better Auth deletes the guest (which would
  * take its runs with it). Runs move over (the database raises the account's best road from the verified ones);
@@ -45,6 +43,7 @@ async function mergeGuest(guestId: string, userId: string): Promise<void> {
       tx.profile.findUnique({ where: { id: guestId } }),
       tx.run.count({ where: { userId } }),
     ]);
+    await tx.nameReport.updateMany({ where: { profileId: guestId }, data: { profileId: userId } });
     await tx.run.updateMany({ where: { userId: guestId }, data: { userId } });
     await tx.challenge.updateMany({ where: { createdBy: guestId }, data: { createdBy: userId } });
     if (!guest) return;
@@ -68,8 +67,9 @@ export const auth = betterAuth({
   socialProviders,
   account: { updateAccountOnSignIn: false },
   databaseHooks: {
-    // who someone is to Apple or Google is kept, their tokens aren't: nothing here uses them after signing in
-    account: { create: { before: async (a) => ({ data: { ...a, accessToken: null, refreshToken: null, idToken: null } }) } },
+    // who someone is to Apple or Google is kept, their tokens aren't, but for the one that ends Apple's side when the
+    // account is deleted (deleteAccount.server.ts)
+    account: { create: { before: async (a) => ({ data: { ...a, accessToken: null, refreshToken: a.providerId === 'apple' ? a.refreshToken : null, idToken: null } }) } },
     user: {
       create: {
         // every account gets a profile: the name on the board, best road 0

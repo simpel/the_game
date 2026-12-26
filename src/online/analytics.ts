@@ -2,16 +2,20 @@
 // Visits and events are anonymous until the player says yes (ui/Consent.tsx; /privacy changes the answer). Then they carry
 // the account's id (`identify`), guests' too: a guest is one user per device, someone signed in by email one user on all
 // of theirs. Never names or emails.
-// Built app only, and sent only from the live address (`data-domains`).
+// Built app only, and sent only from the live address (`data-domains`). The iOS and Android apps send the same
+// themselves, tagged with the platform: they load no code from anywhere.
 import { SITE } from '../app/site';
 import { store } from '../core/storage';
-import { isApp } from '../platform/env';
+import { device } from '../platform/device';
+import { apiUrl, isApp } from '../platform/env';
 
-const tracked = import.meta.env.PROD && !isApp; // the apps' events: not yet
+const HOST = 'https://stats.heybibi.se';
+const WEBSITE = '79cd27a3-1107-4089-a77e-27382f7839d4';
+const tracked = import.meta.env.PROD && (!isApp || apiUrl('') === SITE);
 
 /** The tracker's script tag, for the document head (routes/__root.tsx). */
-export const TRACKER = tracked
-  ? [{ src: 'https://stats.heybibi.se/script.js', defer: true, 'data-website-id': '79cd27a3-1107-4089-a77e-27382f7839d4', 'data-domains': new URL(SITE).hostname }]
+export const TRACKER = tracked && !isApp
+  ? [{ src: `${HOST}/script.js`, defer: true, 'data-website-id': WEBSITE, 'data-domains': new URL(SITE).hostname }]
   : [];
 
 interface Events {
@@ -28,7 +32,38 @@ interface Events {
 }
 
 type Umami = { track: (name: string, data?: object) => void; identify: (id: string) => void };
-const umami = (): Umami | undefined => (window as { umami?: Umami }).umami;
+const umami = (): Umami | undefined => (isApp ? app : (window as { umami?: Umami }).umami);
+
+/** What Umami's script does on the website, for the apps: one request each, and gone if it doesn't arrive. */
+const visit = { cache: '', id: '' };
+async function post(type: 'event' | 'identify', extra: object): Promise<void> {
+  const payload = {
+    website: WEBSITE, hostname: new URL(SITE).hostname, url: location.pathname, title: document.title, referrer: '',
+    screen: `${screen.width}x${screen.height}`, language: navigator.language, tag: device.platform,
+    ...(visit.id && { id: visit.id }), ...extra,
+  };
+  try {
+    const res = await fetch(`${HOST}/api/send`, {
+      method: 'POST', credentials: 'omit', keepalive: true,
+      headers: { 'Content-Type': 'application/json', ...(visit.cache && { 'x-umami-cache': visit.cache }) },
+      body: JSON.stringify({ type, payload }),
+    });
+    visit.cache = ((await res.json()) as { cache?: string }).cache ?? visit.cache;
+  } catch {}
+}
+let queue = Promise.resolve(); // one at a time: the first answer says which visit the rest belong to
+const line = (type: 'event' | 'identify', extra: object): void => void (queue = queue.then(() => post(type, extra)));
+const app: Umami = {
+  track: (name, data) => line('event', { name, data }),
+  identify: (id) => {
+    visit.id = id;
+    line('identify', {});
+  },
+};
+/** A screen opened in the apps (the website's script sees them by itself). */
+export const viewed = (path: string): void => {
+  if (tracked && isApp) line('event', { url: path });
+};
 
 export function track<K extends keyof Events>(name: K, ...[data]: Events[K] extends undefined ? [] : [Events[K]]): void {
   whenReady((u) => u.track(name, data));

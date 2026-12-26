@@ -37,5 +37,8 @@ Every deploy serves its own app bundle to the installed apps, so their rules mat
 
 Until then no update is served and the apps don't look for one. An app only trusts the key it was built with: lose the private half and installed apps can only be updated through the stores.
 
+## Store pages
+Account deletion, reported names and the answers for both stores' privacy forms: `docs/store.md`.
+
 ## Icons
 The icon is `public/favicon.svg`. iOS: `AppIcon-512@2x.png` (1024 px, square, no transparency) and the `Splash` images. Android: vector drawables `ic_launcher_foreground.xml` and `ic_launcher_monochrome.xml`.

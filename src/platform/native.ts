@@ -34,15 +34,15 @@ async function save(file: File): Promise<string> {
 }
 
 /** The phone's sheet for one provider. The nonce ties the token to this one time: a copy of it is no use later. */
-async function signIn(provider: Provider): Promise<{ token: string; nonce: string } | null> {
+async function signIn(provider: Provider): Promise<{ token: string; nonce: string; code?: string } | null> {
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   try {
-    if (provider === 'apple') await SocialLogin.initialize({ apple: {} });
+    if (provider === 'apple') await SocialLogin.initialize({ apple: { useProperTokenExchange: true } });
     else await SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB, iOSClientId: GOOGLE_IOS, iOSServerClientId: GOOGLE_WEB, skipAuthOnlyAuthorizationAfterSignIn: true } });
     const { result } = await SocialLogin.login({ provider, options: { nonce } });
     const token = 'idToken' in result ? result.idToken : null;
     if (!token) throw new Error('no token');
-    return { token, nonce };
+    return { token, nonce, code: 'authorizationCode' in result ? result.authorizationCode : undefined };
   } catch (e) {
     if ((e as { code?: string }).code === 'USER_CANCELLED') return null;
     throw e;

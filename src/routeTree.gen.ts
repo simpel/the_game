@@ -17,6 +17,7 @@ import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]w
 import { Route as GameIndexRouteImport } from './routes/_game/index'
 import { Route as GameAboutRouteImport } from './routes/_game/about'
 import { Route as GameDailyRouteImport } from './routes/_game/daily'
+import { Route as GameDeleteAccountRouteImport } from './routes/_game/delete-account'
 import { Route as GameLeaderboardRouteImport } from './routes/_game/leaderboard'
 import { Route as GamePlayRouteImport } from './routes/_game/play'
 import { Route as GamePrivacyRouteImport } from './routes/_game/privacy'
@@ -69,6 +70,11 @@ const GameAboutRoute = GameAboutRouteImport.update({
 const GameDailyRoute = GameDailyRouteImport.update({
   id: '/daily',
   path: '/daily',
+  getParentRoute: () => GameRoute,
+} as any)
+const GameDeleteAccountRoute = GameDeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
   getParentRoute: () => GameRoute,
 } as any)
 const GameLeaderboardRoute = GameLeaderboardRouteImport.update({
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/about': typeof GameAboutRoute
   '/daily': typeof GameDailyRoute
+  '/delete-account': typeof GameDeleteAccountRoute
   '/leaderboard': typeof GameLeaderboardRoute
   '/play': typeof GamePlayRoute
   '/privacy': typeof GamePrivacyRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/about': typeof GameAboutRoute
   '/daily': typeof GameDailyRoute
+  '/delete-account': typeof GameDeleteAccountRoute
   '/leaderboard': typeof GameLeaderboardRoute
   '/play': typeof GamePlayRoute
   '/privacy': typeof GamePrivacyRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/_game/about': typeof GameAboutRoute
   '/_game/daily': typeof GameDailyRoute
+  '/_game/delete-account': typeof GameDeleteAccountRoute
   '/_game/leaderboard': typeof GameLeaderboardRoute
   '/_game/play': typeof GamePlayRoute
   '/_game/privacy': typeof GamePrivacyRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/.well-known/assetlinks.json'
     | '/about'
     | '/daily'
+    | '/delete-account'
     | '/leaderboard'
     | '/play'
     | '/privacy'
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/.well-known/assetlinks.json'
     | '/about'
     | '/daily'
+    | '/delete-account'
     | '/leaderboard'
     | '/play'
     | '/privacy'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/.well-known/assetlinks.json'
     | '/_game/about'
     | '/_game/daily'
+    | '/_game/delete-account'
     | '/_game/leaderboard'
     | '/_game/play'
     | '/_game/privacy'
@@ -331,6 +343,13 @@ declare module '@tanstack/react-router' {
       path: '/daily'
       fullPath: '/daily'
       preLoaderRoute: typeof GameDailyRouteImport
+      parentRoute: typeof GameRoute
+    }
+    '/_game/delete-account': {
+      id: '/_game/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof GameDeleteAccountRouteImport
       parentRoute: typeof GameRoute
     }
     '/_game/leaderboard': {
@@ -423,6 +442,7 @@ declare module '@tanstack/react-router' {
 interface GameRouteChildren {
   GameAboutRoute: typeof GameAboutRoute
   GameDailyRoute: typeof GameDailyRoute
+  GameDeleteAccountRoute: typeof GameDeleteAccountRoute
   GameLeaderboardRoute: typeof GameLeaderboardRoute
   GamePlayRoute: typeof GamePlayRoute
   GamePrivacyRoute: typeof GamePrivacyRoute
@@ -438,6 +458,7 @@ interface GameRouteChildren {
 const GameRouteChildren: GameRouteChildren = {
   GameAboutRoute: GameAboutRoute,
   GameDailyRoute: GameDailyRoute,
+  GameDeleteAccountRoute: GameDeleteAccountRoute,
   GameLeaderboardRoute: GameLeaderboardRoute,
   GamePlayRoute: GamePlayRoute,
   GamePrivacyRoute: GamePrivacyRoute,

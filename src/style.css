@@ -36,7 +36,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* body is centred when it fits and scrolls from the top when it doesn't */
 .ov-body{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
 .ov[hidden]{display:none}
-#board,#acct,#stats,#about,#privacy{background:rgb(239,233,223)}
+#board,#acct,#stats,#about,#privacy,#erase{background:rgb(239,233,223)}
 .back{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;z-index:1;border:none;background:var(--ink);color:#fff;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 20px 10px 12px;min-height:44px;cursor:pointer}
 .ov h2{margin:0 0 6px;font-weight:600;font-size:20px;letter-spacing:-.01em}
 /* gold, like every price badge: coins read as coins, the white wave clock beside it as time */
@@ -120,6 +120,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lb .r{width:20px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center}
 .lb .r svg{width:20px;height:20px;flex:none}
 .lb .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.lb button.n{padding:0;border:none;background:none;font:inherit;color:inherit;cursor:pointer}
+.lb .report{position:relative;flex:none;margin:-4px 0;padding:4px 10px;border:none;border-radius:999px;background:var(--ink);color:#fff;font-size:12px;font-weight:600;white-space:nowrap}
+.lb .report::after{content:'';position:absolute;inset:-9px 0} /* a finger-sized target */
+.lb .n.off{color:var(--muted);font-style:italic}
 .lb .v{font-weight:600;font-variant-numeric:tabular-nums}
 #msg{min-height:18px;font-size:14px;font-weight:500;color:var(--ink)}
 #msg.err{color:#c9584a}
@@ -248,10 +252,10 @@ number-flow{font-variant-numeric:tabular-nums}
 #youMore{display:flex;flex-direction:column;gap:18px}
 #youTiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* the privacy page: text to read, left-aligned in a narrow column */
-#privacy .ov-body{max-width:460px;align-items:flex-start;text-align:left;gap:8px;padding:64px 0 160px;font-size:15px;line-height:1.5}
-#privacy h1{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin:0 0 6px}
+#privacy .ov-body,#erase .ov-body{max-width:460px;align-items:flex-start;text-align:left;gap:8px;padding:64px 0 160px;font-size:15px;line-height:1.5}
+#privacy h1,#erase h1{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin:0 0 6px}
 #privacy h2{font-size:17px;font-weight:600;margin:18px 0 0}
-#privacy p,#privacy ul{margin:0}
+#privacy p,#privacy ul,#erase p,#erase ul{margin:0}
 #tracking{display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:16px 18px;background:var(--card);border:1px solid var(--edge);border-radius:14px}
 #tracking>div{flex:1}
 #privacy #trackingT{margin:0 0 2px}
@@ -262,8 +266,16 @@ number-flow{font-variant-numeric:tabular-nums}
 .switch[aria-checked=true]{background:var(--ink)}
 .switch[aria-checked=true] span{translate:18px 0}
 .switch:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-#privacy ul{padding-left:18px;display:flex;flex-direction:column;gap:4px}
-#privacy p a,.consent a{white-space:nowrap;color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+#privacy ul,#erase ul{padding-left:18px;display:flex;flex-direction:column;gap:4px}
+#erase p a,#privacy p a,.consent a{white-space:nowrap;color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+/* deleting the account */
+.pill.danger{background:#a63d2f;color:#fff}
+#erase .pill{align-self:center;margin-top:10px}
+.eraseSure{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.eraseLink{display:inline-block;margin-top:14px;padding:12px;font-size:13px;color:#6b645b;text-decoration:underline;text-underline-offset:2px}
+#reports{margin-top:24px}
+#reports li{align-items:center}
+#reports .pill{min-height:36px;margin:0;padding:0 10px;font-size:13px}
 #aboutTotals{list-style:none;margin:6px 0 20px;padding:0;display:flex;flex-direction:column;gap:14px}
 #aboutTotals li{display:flex;flex-direction:column;align-items:center;gap:2px}
 #aboutTotals li>span:first-child{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}

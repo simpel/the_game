@@ -104,7 +104,7 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
             {`${board.players} ${board.players === 1 ? 'player' : 'players'}`}
             {playing > 0 && <em>{`${playing} playing now`}</em>}
           </span>
-          <StandingsList rows={board.rows} me={me} />
+          <StandingsList rows={board.rows} me={me} report />
         </>
       )}
     </Screen>
