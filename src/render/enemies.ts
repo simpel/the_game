@@ -69,11 +69,6 @@ export function drawEnemy(e: Enemy): void {
   ctx.restore();
 
   def.decorate?.(ctx, e);
-  if (def.armor) {
-    ctx.lineWidth = 0.05;
-    ctx.strokeStyle = '#2f3d45';
-    ctx.stroke(shape);
-  }
   if (e.flash > 0) {
     ctx.globalAlpha = e.flash * 0.75;
     ctx.fillStyle = '#fff';
@@ -81,9 +76,10 @@ export function drawEnemy(e: Enemy): void {
     ctx.globalAlpha = 1;
   }
   if (e.slow > 0) {
-    ctx.lineWidth = 0.045;
-    ctx.strokeStyle = TOWERS.frost.color;
-    ctx.stroke(shape);
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = TOWERS.frost.color;
+    ctx.fill(shape);
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
   def.drawOver?.(ctx, e);

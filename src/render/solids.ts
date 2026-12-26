@@ -101,6 +101,29 @@ export function block(outline: Point[], height: number, soft: number, grow = 0, 
   return toCreasedNormals(g, 0.7);
 }
 
+/**
+ * A solid turned on a lathe, lying along x from `x0` to `x1`, its axis at height 0: `radius` along it (0..1), at a turn
+ * of `a` round it.
+ */
+export function turned(x0: number, x1: number, radius: (t: number, a: number) => number, rows = 96, sides = 72): THREE.BufferGeometry {
+  const at: number[] = [];
+  const faces: number[] = [];
+  for (let i = 0; i <= rows; i++)
+    for (let j = 0; j < sides; j++) {
+      const a = (j / sides) * Math.PI * 2;
+      const r = radius(i / rows, a);
+      at.push(x0 + ((x1 - x0) * i) / rows, Math.cos(a) * r, Math.sin(a) * r);
+      if (i === rows) continue;
+      const k = i * sides + j;
+      const next = i * sides + ((j + 1) % sides);
+      faces.push(k, next, k + sides, next, next + sides, k + sides);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  g.setIndex(faces);
+  return toCreasedNormals(g, 0.9);
+}
+
 /** Never eroded: see `health` below. */
 const WHOLE = 99;
 
@@ -115,25 +138,27 @@ export class Blocks {
 
   /**
    * One block of the shape `key` (made by `make` the first time): at map point (x, y), its foot `up` above the
-   * ground, turned by `angle`, scaled along its own length, height and width. `health`: the share of an enemy's body still
+   * ground, turned by `angle` (and round its own length by `roll`), scaled along its own length, height and width. `health`: the share of an enemy's body still
    * solid, from its nose back; the rest is drawn pale.
    */
   add(
     key: unknown,
     make: () => THREE.BufferGeometry,
-    at: { x: number; y: number; up?: number; angle?: number; sx?: number; sh?: number; sy?: number; health?: number },
+    at: { x: number; y: number; up?: number; angle?: number; sx?: number; sh?: number; sy?: number; health?: number; roll?: number },
     color: THREE.Color,
   ): void {
     let k = this.kinds.get(key);
     if (!k || k.n === k.mesh.instanceMatrix.count) this.kinds.set(key, (k = this.grown(k, make)));
-    const { x, y, up = 0, angle = 0, sx = 1, sh = 1, sy = sx } = at;
+    const { x, y, up = 0, angle = 0, sx = 1, sh = 1, sy = sx, roll = 0 } = at;
     const c = Math.cos(angle);
     const s = Math.sin(angle);
+    const q = Math.cos(roll);
+    const p = Math.sin(roll);
     // prettier-ignore
     this.m.set(
-      c * sx, 0, -s * sy, x,
-      0, sh, 0, up,
-      s * sx, 0, c * sy, y,
+      c * sx, -s * sy * p, -s * sy * q, x,
+      0, sh * q, -sh * p, up,
+      s * sx, c * sy * p, c * sy * q, y,
       0, 0, 0, 1,
     );
     k.mesh.setMatrixAt(k.n, this.m);

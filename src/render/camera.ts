@@ -4,7 +4,7 @@ import { FIT_ZOOM_MAX, ZOOM_MAX, ZOOM_OUT_PAD } from "../config/balance";
 import { S } from "../core/state";
 import type { Point } from "../core/types";
 import { clamp } from "../core/util";
-import { project, screen, unproject } from "./canvas";
+import { leanLens, project, screen, SWAY, unproject } from "./canvas";
 
 export interface Cam {
   x: number;
@@ -107,6 +107,7 @@ export function moveCamera(to: Cam, instant = false): void {
     Math.abs(to.z - cam.z) < cam.z * 0.005;
   if (instant || there) {
     Object.assign(cam, to);
+    if (instant) lean.x = lean.y = NaN; // a jump, not a move: no sway
     anim = null;
   } else anim = { from: { ...cam }, to, t: 0 };
 }
@@ -133,6 +134,41 @@ export function zoomAt(
 }
 
 export function tickCamera(dt: number): void {
+  glide(dt);
+  sway(dt);
+}
+
+/**
+ * While the map moves, the camera trails a touch behind: it leans back moving up the map and aside moving across
+ * it, more the faster it goes (up to SWAY), and settles as it stops. A spring without overshoot; looks only.
+ */
+const lean = { x: NaN, y: NaN, tilt: 0, side: 0, dTilt: 0, dSide: 0 };
+const STIFF = 9; // how fast it follows, per second
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+function sway(dt: number): void {
+  if (dt <= 0) return;
+  const vx = ((cam.x - lean.x) * cam.z) / dt || 0; // px a second
+  const vy = ((cam.y - lean.y) * cam.z) / dt || 0;
+  lean.x = cam.x;
+  lean.y = cam.y;
+  const share = (v: number) => (calm.matches ? 0 : Math.tanh(v / 1100));
+  const tilt = -share(vy) * SWAY.tilt;
+  const side = share(vx) * SWAY.side;
+  // in small steps, so it feels the same at any frame rate
+  const n = Math.ceil(dt / 0.01);
+  const t = dt / n;
+  for (let i = 0; i < n; i++) {
+    lean.dTilt += (STIFF * STIFF * (tilt - lean.tilt) - 2 * STIFF * lean.dTilt) * t;
+    lean.dSide += (STIFF * STIFF * (side - lean.side) - 2 * STIFF * lean.dSide) * t;
+    lean.tilt += lean.dTilt * t;
+    lean.side += lean.dSide * t;
+  }
+  // still enough: exactly at rest, so a still map is drawn the same every frame
+  if (!vx && !vy && Math.abs(lean.tilt) + Math.abs(lean.side) < 1e-5) lean.tilt = lean.side = lean.dTilt = lean.dSide = 0;
+  leanLens(clamp(lean.tilt, -SWAY.tilt, SWAY.tilt), clamp(lean.side, -SWAY.side, SWAY.side));
+}
+
+function glide(dt: number): void {
   if (!anim) return;
   anim.t = Math.min(1, anim.t + dt / 0.7);
   const e = 1 - Math.pow(1 - anim.t, 3);

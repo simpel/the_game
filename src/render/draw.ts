@@ -3,7 +3,6 @@
 import { CORNER_RADIUS_PX } from "../config/balance";
 import { PALETTE } from "../config/palette";
 import { S } from "../core/state";
-import { ENEMIES } from "../enemies";
 import { cam } from "./camera";
 import { ctx, gl, ground } from "./canvas";
 import { drawDepotGround, drawHitFlash } from "./depot";
@@ -48,7 +47,5 @@ function drawGround(): void {
   drawEffects(false);
   drawHitFlash();
   for (const t of S.towers) if (inView(t.x, t.y)) drawTowerFoot(t);
-  for (const e of S.enemies)
-    if (e.type === "boss" && (e.tunnel || e.dist < S.road.length - 2) && inView(e.x, e.y)) ENEMIES.boss.drawOver?.(ctx, e); // its ring lies on the road
   drawShock();
 }

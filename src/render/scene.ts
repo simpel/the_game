@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { REGION } from '../config/balance';
 import { PALETTE, TERRAIN_COLORS } from '../config/palette';
 import { S } from '../core/state';
-import type { Bullet, Enemy, Point } from '../core/types';
+import type { Bullet, Enemy, EnemyType, Point } from '../core/types';
 import { clamp } from '../core/util';
 import { ENEMIES } from '../enemies';
 import { HELI_COLOR } from '../sim/heli';
@@ -24,7 +24,7 @@ import { BODY_R, heliPose } from './heli';
 import { addFloorPath, house } from './house';
 import { SHADOW_COLOR } from './shadows';
 import { addRoundedPolygon } from './softShapes';
-import { block, Blocks, matte, traced } from './solids';
+import { block, Blocks, matte, traced, turned } from './solids';
 import { bodyRadius, FLOOR_SHRINK, floorGrowth, popIn, shapePoints, type TowerLook } from './towers';
 
 const TALL = 2;
@@ -148,7 +148,9 @@ function aim(): void {
   camera.aspect = w / h;
   camera.near = far * 0.2;
   camera.far = far * 3;
-  camera.position.set(cam.x, far * lens.cos, cam.y + far * lens.sin);
+  const [st, ct, ss, cs] = [Math.sin(lens.tilt), Math.cos(lens.tilt), Math.sin(lens.side), Math.cos(lens.side)];
+  camera.position.set(cam.x - far * ss * ct, far * cs * ct, cam.y + far * st);
+  camera.up.set(-ss * st, cs * st, -ct);
   camera.lookAt(cam.x, 0, cam.y);
   camera.updateProjectionMatrix();
 
@@ -357,9 +359,85 @@ function gate(t: TowerLook): void {
 }
 
 const easeBack = (k: number) => 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);
-const BODY = 0.17;
-const RIM = '#2f3d45';
-/** An enemy: its body, turning pale from the rear as it loses health; a rim round its foot when armoured or slowed. */
+
+/** One tier of an enemy's body, in its own coordinates (nose along +x). `trim`: a fixed colour that doesn't erode. */
+interface Part {
+  up: number;
+  trim?: string;
+  make: () => THREE.BufferGeometry;
+}
+const part = (up: number, h: number, soft: number, draw: Parameters<typeof traced>[0], trim?: string): Part => ({
+  up,
+  trim,
+  make: () => block(traced(draw), h, soft),
+});
+/** A rounded bar centred at `x`. */
+const bar = (x: number, w: number, d: number, r: number) => (c: Parameters<Parameters<typeof traced>[0]>[0]) => c.roundRect(x - w / 2, -d / 2, w, d, r);
+const round = (r: number) => (c: Parameters<Parameters<typeof traced>[0]>[0]) => c.arc(0, 0, r, 0, Math.PI * 2);
+/** A polygon with soft corners. */
+const poly = (r: number, pts: number[][]) => (c: Parameters<Parameters<typeof traced>[0]>[0]) =>
+  addRoundedPolygon(c, pts.map(([x, y]) => ({ x, y })), r);
+const hex = (r: number) => Array.from({ length: 6 }, (_, i) => [Math.cos((i * Math.PI) / 3) * r, Math.sin((i * Math.PI) / 3) * r]);
+const plus = (a: number, b: number) => [[-a, -b], [a, -b], [a, -a], [b, -a], [b, a], [a, a], [a, b], [-a, b], [-a, a], [-b, a], [-b, -a], [-a, -a]];
+/** A long hull with cut corners, narrower at the nose. */
+const hull = (l: number, w: number, cut: number) => [
+  [l - cut * 1.5, -w], [l, -w + cut * 1.5], [l, w - cut * 1.5], [l - cut * 1.5, w], [-l + cut, w], [-l, w - cut], [-l, -w + cut], [-l + cut, -w],
+];
+
+/** The digger lies on its side: a round motor behind, a cone cut by two spiral grooves in front. */
+const DRILL_R = 0.13;
+const motor = () =>
+  turned(-0.25, 0.0, (t) => {
+    const end = Math.min(1, t / 0.16, (1 - t) / 0.1); // rounded at both ends
+    const groove = Math.abs(t - 0.62) < 0.05 ? 0.012 : 0;
+    return Math.max(0.0005, 0.118 * Math.sqrt(1 - (1 - end) ** 2) - groove);
+  });
+const drill = () =>
+  turned(-0.02, 0.31, (t, a) => {
+    const cone = DRILL_R * Math.min(1, t / 0.04) * (1 - Math.max(0, t - 0.12) / 0.88) ** 0.85;
+    const w = Math.sin(2 * a - t * Math.PI * 6); // two threads, winding to the tip
+    const cut = Math.min(1, Math.max(0, (w + 0.35) / 0.8));
+    return Math.max(0.0005, cone * (1 - 0.3 * cut));
+  });
+
+const GLASS = '#fbfaf7';
+/** Every type in the towers' language: a low body in its own outline and size, a smaller tier on it, one small detail. */
+const BODIES: Record<EnemyType, Part[]> = {
+  grunt: [part(0, 0.11, 0.03, bar(0, 0.4, 0.25, 0.09)), part(0.11, 0.07, 0.025, bar(-0.035, 0.22, 0.18, 0.07))],
+  fast: [part(0, 0.09, 0.035, bar(0, 0.5, 0.18, 0.09)), part(0.09, 0.05, 0.025, bar(-0.05, 0.24, 0.11, 0.055))],
+  tank: [
+    part(0, 0.11, 0.03, bar(0, 0.4, 0.28, 0.07)),
+    part(0.11, 0.075, 0.025, round(0.095)),
+    part(0.13, 0.04, 0.015, bar(0.13, 0.17, 0.045, 0.02)),
+  ],
+  armor: [
+    part(0, 0.07, 0.02, poly(0.05, hull(0.225, 0.165, 0.05))),
+    part(0.07, 0.07, 0.025, poly(0.05, hull(0.195, 0.135, 0.045))),
+    part(0.14, 0.045, 0.02, poly(0.04, hull(0.125, 0.085, 0.03))),
+  ],
+  swarm: [part(0, 0.13, 0.055, round(0.13))],
+  mini: [part(0, 0.13, 0.055, round(0.13))],
+  split: [
+    // two halves, ready to come apart
+    part(0, 0.13, 0.03, poly(0.035, [[0.18, -0.012], [0.09, -0.156], [-0.09, -0.156], [-0.18, -0.012]])),
+    part(0, 0.13, 0.03, poly(0.035, [[0.18, 0.012], [-0.18, 0.012], [-0.09, 0.156], [0.09, 0.156]])),
+    part(0, 0.06, 0.01, poly(0.03, hex(0.15))),
+  ],
+  mend: [part(0, 0.12, 0.03, poly(0.035, plus(0.075, 0.19))), part(0.12, 0.025, 0.01, poly(0.015, plus(0.024, 0.085)), GLASS)],
+  digger: [{ up: 0.13, make: motor }], // and the drill on its nose, which turns
+  gunner: [part(0, 0.11, 0.035, round(0.15)), part(0.11, 0.08, 0.025, round(0.095))],
+  // the largest: a long hull slung between two side pods, two decks stepping up to a light
+  boss: [
+    part(0, 0.085, 0.03, (c) => c.roundRect(-0.2, -0.178, 0.35, 0.07, 0.034)),
+    part(0, 0.085, 0.03, (c) => c.roundRect(-0.2, 0.108, 0.35, 0.07, 0.034)),
+    part(0, 0.045, 0.01, bar(-0.025, 0.24, 0.26, 0.03)),
+    part(0, 0.125, 0.032, bar(0, 0.46, 0.19, 0.08)),
+    part(0.125, 0.045, 0.02, bar(-0.02, 0.27, 0.13, 0.06)),
+    part(0.17, 0.035, 0.015, round(0.05)),
+  ],
+};
+
+/** An enemy: its tiers, turning pale from the rear as it loses health and tinted with frost when slowed. No outlines. */
 function enemy(e: Enemy): void {
   const def = ENEMIES[e.type];
   const health = clamp(e.hp / e.maxHp, 0, 1);
@@ -384,22 +462,28 @@ function enemy(e: Enemy): void {
     sy: scale * (1 - wobble * 0.6),
     sh: scale,
   };
-  const outline = () => traced((c) => def.shape(c));
-  const body = e.flash > 0 ? over(color(def.color), '#ffffff', e.flash * 0.75) : color(def.color);
-  into.add(def, () => block(outline(), BODY, 0.028), { ...pose, health }, body);
-  if (def.armor || e.slow > 0)
-    into.add(`${e.type} rim`, () => block(outline(), 0.07, 0.015, 0.04), pose, color(e.slow > 0 ? TOWERS.frost.color : RIM));
+  const flash = e.flash * 0.75;
+  // slowed: tinted with frost; hit: a white blink
+  const tone = (hex: string): THREE.Color => {
+    const c = e.slow > 0 ? over(color(hex), TOWERS.frost.color, 0.45) : color(hex);
+    return flash > 0 ? over(c, '#ffffff', flash) : c;
+  };
+  for (const p of BODIES[e.type])
+    into.add(p, p.make, { ...pose, up: p.up * scale, health: p.trim ? undefined : health }, tone(p.trim ?? def.color));
   if (e.hp <= 0) return;
   const ca = Math.cos(pose.angle);
   const sa = Math.sin(pose.angle);
   if (e.type === 'digger') {
-    // drill stripes, running fast while it digs or pounds a gate
-    const o = (e.age * (e.digging || e.atGate ? 3 : 0.8)) % 0.1;
-    for (let x = -0.02 + o; x < 0.17; x += 0.1)
-      into.add('slab', slab, { x: e.x + ca * x * scale, y: e.y + sa * x * scale, up: (BODY - 0.005) * scale, angle: pose.angle, sx: 0.03 * scale, sy: (0.2 - x * 0.8) * scale, sh: 0.015 }, color(PALETTE.road));
+    // the drill turns, fast while it digs or pounds a gate
+    into.add('drill', drill, { ...pose, up: DRILL_R * scale, roll: e.age * (e.digging || e.atGate ? 14 : 3), health }, tone(def.color));
   } else if (e.type === 'gunner') {
     const a = e.aim ?? e.angle;
-    into.add('slab', slab, { x: e.x + Math.cos(a) * 0.15, y: e.y + Math.sin(a) * 0.15, up: 0.07, angle: a, sx: 0.3, sy: 0.08, sh: 0.08 }, body);
+    const gun = tone(def.color);
+    into.add('slab', slab, { x: e.x + Math.cos(a) * 0.15, y: e.y + Math.sin(a) * 0.15, up: 0.13 * scale, angle: a, sx: 0.24, sy: 0.06, sh: 0.06 }, gun);
+  } else if (e.type === 'boss') {
+    // its light breathes
+    const r = (0.026 + 0.004 * Math.sin(e.age * 4)) * scale;
+    into.add('puck', puck, { x: e.x, y: e.y, up: 0.2 * scale, sx: r, sh: 0.02 * scale }, color(PALETTE.road));
   }
 }
 
