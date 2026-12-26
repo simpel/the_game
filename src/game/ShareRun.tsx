@@ -5,8 +5,10 @@ import { useEffect, useState } from 'react';
 import { SITE } from '../app/site';
 import { roadLength, S } from '../core/state';
 import { record } from '../core/storage';
+import { device } from '../platform/device';
 import { duelLink, runLink } from '../online/client';
 import { shareCard } from '../render/shareCard';
+import { useBack } from '../ui/back';
 import { Screen } from '../ui/Screen';
 import { toast } from '../ui/Toast';
 
@@ -17,6 +19,7 @@ interface Picture {
 
 /** `duel`: the link is the map itself, for friends to play (online/challenge.ts), not just the picture. */
 export function ShareRun({ duel, onClose }: { duel?: boolean; onClose: () => void }) {
+  useBack(true, onClose);
   const [pic, setPic] = useState<Picture | null>(null);
   const road = roadLength();
   const best = road >= record.best;
@@ -50,7 +53,7 @@ export function ShareRun({ duel, onClose }: { duel?: boolean; onClose: () => voi
   const message = `${text} ${link}`;
   const copy = async (): Promise<void> => {
     try {
-      await navigator.clipboard.writeText(message);
+      await device.copy(message);
       toast('Link copied');
     } catch {
       toast('Could not copy');
@@ -61,13 +64,9 @@ export function ShareRun({ duel, onClose }: { duel?: boolean; onClose: () => voi
    * the picture itself goes along only when the run has no link of its own (or a chat shows it twice).
    */
   const share = async (): Promise<void> => {
-    if (!navigator.share) return copy();
-    const files = pic && link === SITE ? [pic.file] : [];
-    try {
-      await navigator.share(files.length && navigator.canShare?.({ files }) ? { files, text: message } : { text: message });
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') toast('Could not share'); // closing the sheet is no error
-    }
+    const done = await device.share(message, pic && link === SITE ? pic.file : undefined);
+    if (done === 'none') return copy();
+    if (done === 'failed') toast('Could not share');
   };
 
   return (

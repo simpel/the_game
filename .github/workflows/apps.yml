@@ -1,0 +1,60 @@
+name: Apps
+# Compiles the iOS and Android apps, unsigned, when a pull request touches what they are made of beyond the game itself
+# (the game's own bundle is built in CI for every pull request).
+on:
+  pull_request:
+    paths:
+      - ios/**
+      - android/**
+      - capacitor.config.ts
+      - pnpm-lock.yaml
+      - .github/workflows/apps.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:app
+      - run: pnpm cap sync android
+      - run: ./gradlew assembleDebug assembleRelease --no-daemon
+        working-directory: android
+        env:
+          JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: road-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+
+  ios:
+    runs-on: xcode-27 # Capacitor 9 needs Xcode 27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:app
+      - run: pnpm cap sync ios
+      - run: >
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Release
+          -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO

@@ -2,6 +2,8 @@
 // map grows, a buzz when the house loses health (its health is a HUD dial). The HUD itself is React (game/Hud.tsx), redrawn on 'changed'.
 import { emit, on } from '../core/events';
 import { S } from '../core/state';
+import { device, type Haptic } from '../platform/device';
+import { store } from '../core/storage';
 import * as motion from './motion';
 import { news } from './Toast';
 import { fitCamera, toScreen } from '../render/camera';
@@ -19,8 +21,22 @@ export function toggleMenu(which: 'time' | 'cog' | 'place'): void {
   emit('changed');
 }
 
+// game moments felt in the hand (platform/device.ts), unless turned off in the cog menu
+let haptics = store.getItem('haptics') !== '0';
+export const hapticsOn = (): boolean => haptics;
+export function toggleHaptics(): void {
+  haptics = !haptics;
+  store.setItem('haptics', haptics ? '1' : '0');
+  feel('placed'); // on: this is what it feels like
+  emit('changed');
+}
+const feel = (kind: Haptic): void => {
+  if (haptics) device.haptic(kind);
+};
+
 export function bindHudEvents(): void {
   on('banner', news);
+  for (const kind of ['placed', 'unlocked', 'upgradeDone', 'gameOver'] as const) on(kind, () => feel(kind));
   // the map grew: zoom out to show all of it, unless the player is busy building
   on('roadGrew', () => {
     if (!view.edit) fitCamera();
@@ -35,7 +51,7 @@ export function bindHudEvents(): void {
   on('hurt', (x, y, r, amount, who) => {
     if (who === S.depot) {
       if (!lostLives()) return;
-      navigator.vibrate?.(30); // its health shows on the HUD's dial (game/Hud), no badge
+      feel('hurt'); // its health shows on the HUD's dial (game/Hud), no badge
       return;
     }
     const p = toScreen(x, y + r); // bottom edge of what was hit

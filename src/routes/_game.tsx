@@ -10,7 +10,9 @@ import { lazy, Suspense, useLayoutEffect } from "react";
 import css from "../style.css?url";
 import { bridge, ui } from "../app/bridge";
 import { S } from "../core/state";
+import { isApp } from "../platform/env";
 import { Consent } from "../ui/Consent";
+import { NativeApp } from "../ui/NativeApp";
 import { Toaster } from "../ui/Toast";
 import { UserMenu } from "../ui/UserMenu";
 
@@ -62,6 +64,7 @@ function GameLayout() {
       <Outlet />
       <Toaster />
       <Consent path={path} />
+      {isApp && <NativeApp path={path} />}
     </>
   );
 }
