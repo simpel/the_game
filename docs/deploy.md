@@ -2,6 +2,8 @@
 
 Road runs at https://road.joelsanden.se on the same Hetzner server and Coolify as bibi (bibi: `docs/runbooks/deploy.md`, ADR 0013). Same model: GitHub Actions builds the image, the server only pulls it.
 
+The server, its firewall and the Coolify settings live as code in the private repo [`simpel/infra`](https://github.com/simpel/infra). Its `apply` undoes changes made by hand in Coolify to anything in `coolify/apps/the_game.mjs`. Secret values, domains and deploys are not in it. A variable added to `docker-compose.prod.yml` also needs its name in that file.
+
 ## Flow
 1. Every PR and push runs `check` in `.github/workflows/ci.yml` (`pnpm build`: typecheck + Vite build).
 2. On `main`, `publish-image` builds `Dockerfile` into three images and pushes them: `ghcr.io/simpel/the_game:<full sha>` (the TanStack Start Node server, port 3000), `…/the_game/verifier:<sha>` and `…/the_game/migrate:<sha>`.
