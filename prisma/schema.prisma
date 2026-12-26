@@ -76,7 +76,8 @@ model Share {
   @@map("shares")
 }
 
-/// One map many players try (online/challenge.ts): the day's ('daily', one per UTC day and rules version) or a
+/// One map many players try (online/challenge.ts): a season's ('weekly', one per season and rules version;
+/// 'daily' ones are from before) or a
 /// player's finished run sent to friends ('duel', /c/<id>).
 model Challenge {
   id        String    @id

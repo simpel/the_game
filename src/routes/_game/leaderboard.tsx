@@ -1,5 +1,4 @@
-// The leaderboard: fetched on the server, so it arrives filled in. This season by default (everyone on the same
-// tuning), all time with ?all=true.
+// The leaderboard: fetched on the server, so it arrives filled in. This season by default (its map's board), all time with ?all=true.
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { Trophy as TrophyIcon } from 'lucide-react';
 import { fetchBoard } from '../../online/board';
@@ -38,7 +37,7 @@ function Board() {
           All time
         </Link>
       </div>
-      {!all && board?.season && <p className="msg" id="lbNote">{`Everyone plays the same numbers until ${day(board.season.ends)}, then a new season starts.`}</p>}
+      {!all && board?.season && <p className="msg" id="lbNote">{`Best roads on this week’s map. A new one starts ${day(board.season.ends)}.`}</p>}
       <ol className="lb">
         {rows?.map((r) => (
           <li key={r.id} className={r.id === me ? 'me' : ''}>
@@ -49,6 +48,11 @@ function Board() {
         ))}
       </ol>
       {rows && !rows.length && <p className="msg">{all ? 'No verified runs yet.' : 'No verified runs this season yet. Be the first.'}</p>}
+      {!all && board?.season && (
+        <Link className="pill" to="/season">
+          Play this week’s map
+        </Link>
+      )}
       {!board && <p className="msg">The leaderboard can't be reached just now.</p>}
     </Screen>
   );

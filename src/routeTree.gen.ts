@@ -19,6 +19,7 @@ import { Route as GameLeaderboardRouteImport } from './routes/_game/leaderboard'
 import { Route as GamePlayRouteImport } from './routes/_game/play'
 import { Route as GamePrivacyRouteImport } from './routes/_game/privacy'
 import { Route as GameProfileRouteImport } from './routes/_game/profile'
+import { Route as GameSeasonRouteImport } from './routes/_game/season'
 import { Route as GameSignInRouteImport } from './routes/_game/sign-in'
 import { Route as GameStatsRouteImport } from './routes/_game/stats'
 import { Route as GameCIdRouteImport } from './routes/_game/c.$id'
@@ -76,6 +77,11 @@ const GameProfileRoute = GameProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => GameRoute,
 } as any)
+const GameSeasonRoute = GameSeasonRouteImport.update({
+  id: '/season',
+  path: '/season',
+  getParentRoute: () => GameRoute,
+} as any)
 const GameSignInRoute = GameSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/play': typeof GamePlayRoute
   '/privacy': typeof GamePrivacyRoute
   '/profile': typeof GameProfileRoute
+  '/season': typeof GameSeasonRoute
   '/sign-in': typeof GameSignInRoute
   '/stats': typeof GameStatsRoute
   '/c/$id': typeof GameCIdRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/play': typeof GamePlayRoute
   '/privacy': typeof GamePrivacyRoute
   '/profile': typeof GameProfileRoute
+  '/season': typeof GameSeasonRoute
   '/sign-in': typeof GameSignInRoute
   '/stats': typeof GameStatsRoute
   '/': typeof GameIndexRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/_game/play': typeof GamePlayRoute
   '/_game/privacy': typeof GamePrivacyRoute
   '/_game/profile': typeof GameProfileRoute
+  '/_game/season': typeof GameSeasonRoute
   '/_game/sign-in': typeof GameSignInRoute
   '/_game/stats': typeof GameStatsRoute
   '/_game/': typeof GameIndexRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/play'
     | '/privacy'
     | '/profile'
+    | '/season'
     | '/sign-in'
     | '/stats'
     | '/c/$id'
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/play'
     | '/privacy'
     | '/profile'
+    | '/season'
     | '/sign-in'
     | '/stats'
     | '/'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/_game/play'
     | '/_game/privacy'
     | '/_game/profile'
+    | '/_game/season'
     | '/_game/sign-in'
     | '/_game/stats'
     | '/_game/'
@@ -307,6 +319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GameProfileRouteImport
       parentRoute: typeof GameRoute
     }
+    '/_game/season': {
+      id: '/_game/season'
+      path: '/season'
+      fullPath: '/season'
+      preLoaderRoute: typeof GameSeasonRouteImport
+      parentRoute: typeof GameRoute
+    }
     '/_game/sign-in': {
       id: '/_game/sign-in'
       path: '/sign-in'
@@ -366,6 +385,7 @@ interface GameRouteChildren {
   GamePlayRoute: typeof GamePlayRoute
   GamePrivacyRoute: typeof GamePrivacyRoute
   GameProfileRoute: typeof GameProfileRoute
+  GameSeasonRoute: typeof GameSeasonRoute
   GameSignInRoute: typeof GameSignInRoute
   GameStatsRoute: typeof GameStatsRoute
   GameIndexRoute: typeof GameIndexRoute
@@ -380,6 +400,7 @@ const GameRouteChildren: GameRouteChildren = {
   GamePlayRoute: GamePlayRoute,
   GamePrivacyRoute: GamePrivacyRoute,
   GameProfileRoute: GameProfileRoute,
+  GameSeasonRoute: GameSeasonRoute,
   GameSignInRoute: GameSignInRoute,
   GameStatsRoute: GameStatsRoute,
   GameIndexRoute: GameIndexRoute,

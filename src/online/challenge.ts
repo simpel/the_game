@@ -1,11 +1,13 @@
-// Challenges: a map many players try, each as often as they like until it ends, ranked by their best road. The daily
-// map is everyone's; a duel is one player's finished run, sent to friends as /c/<id>. The live board is hub.server.ts.
+// Challenges: a map many players try, each as often as they like until it ends, ranked by their best road. The
+// season's map (weekly) is everyone's; a duel is one player's finished run, sent to friends as /c/<id>. The live board is hub.server.ts.
 import { createServerFn } from '@tanstack/react-start';
 import { currentUser } from '../auth/auth.server';
 import { toTune, type Tune } from '../core/tune';
 import { prisma } from '../db/prisma.server';
+import { seasonEnd } from '../server/tuner';
 import { SIM_VERSION } from '../sim/version';
 import { report, standings } from './hub.server';
+import { seasonMap } from './season';
 
 /** One player on a challenge's board. */
 export interface Standing {
@@ -25,7 +27,10 @@ export interface Standings {
 
 export interface Challenge {
   id: string;
-  kind: 'daily' | 'duel';
+  /** 'weekly': the season's map. */
+  kind: 'weekly' | 'duel';
+  /** The season whose numbers it is played with (the tuning set's id). */
+  season: number;
   seed: number;
   tune: Tune;
   /** The rules it is played under: other rules make another game, so it closes when they change. */
@@ -44,6 +49,8 @@ const DUEL_MS = 7 * DAY_MS;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789'; // 32, none that look alike
 const newId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => LETTERS[b % 32]).join('');
+// 'daily' maps are from before seasons had their own
+const kindOf = (kind: string): Challenge['kind'] => (kind === 'duel' ? 'duel' : 'weekly');
 const idOf = (d: unknown): string => String((d as { id?: unknown })?.id ?? '').slice(0, 32);
 
 async function load(id: string): Promise<Challenge | null> {
@@ -60,7 +67,7 @@ async function load(id: string): Promise<Challenge | null> {
   if (!c || !tune) return null;
   const run = c.kind === 'duel' && c.runs[0]?.userId === c.createdBy ? c.runs[0] : undefined;
   return {
-    id: c.id, kind: c.kind as Challenge['kind'], seed: c.seed, tune, sim: c.sim, ends: c.endsAt.toISOString(),
+    id: c.id, kind: kindOf(c.kind), season: c.tuneId, seed: c.seed, tune, sim: c.sim, ends: c.endsAt.toISOString(),
     by: c.creator?.displayName ?? null, score: run ? { road: run.road, wave: run.wave } : null, picture: run?.share?.id ?? null,
     standings: await standings(c.id),
   };
@@ -70,23 +77,26 @@ export const fetchChallenge = createServerFn({ method: 'GET' })
   .validator((d: unknown) => ({ id: idOf(d) }))
   .handler(({ data: { id } }) => load(id));
 
-/** Today's map (UTC), made by the first player to ask for it. Null when the database can't be reached. */
-export const fetchDaily = createServerFn({ method: 'GET' }).handler(async (): Promise<Challenge | null> => {
+/**
+ * The live season's map, made by the first player to ask for it: one per season and rules version (its id says which),
+ * so a release that changes the rules mid-week starts a fresh one. Null when the database can't be reached, or in the
+ * moment between a season's end and the next one's start (server/worker.ts).
+ */
+export const fetchSeason = createServerFn({ method: 'GET' }).handler(async (): Promise<Challenge | null> => {
   try {
-    const day = new Date(Math.floor(Date.now() / DAY_MS) * DAY_MS);
-    const find = () => prisma.challenge.findUnique({ where: { day_sim: { day, sim: SIM_VERSION } }, select: { id: true } });
-    let c = await find();
-    if (!c) {
-      const live = await prisma.tune.findFirst({ where: { retiredAt: null }, select: { id: true } });
-      if (!live) return null;
-      const seed = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999_999);
-      // two first players at once: one row
-      await prisma.challenge.createMany({ data: [{ id: newId(), kind: 'daily', day, seed, tuneId: live.id, sim: SIM_VERSION, endsAt: new Date(day.getTime() + DAY_MS) }], skipDuplicates: true });
-      c = await find();
-    }
-    return c && (await load(c.id));
+    const live = await prisma.tune.findFirst({ where: { retiredAt: null }, select: { id: true, createdAt: true } });
+    if (!live) return null;
+    const endsAt = seasonEnd(live.createdAt);
+    if (endsAt.getTime() <= Date.now()) return null;
+    const id = seasonMap(live.id);
+    const c = await load(id);
+    if (c) return c;
+    const seed = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999_999);
+    // two first players at once: one row
+    await prisma.challenge.createMany({ data: [{ id, kind: 'weekly', seed, tuneId: live.id, sim: SIM_VERSION, endsAt }], skipDuplicates: true });
+    return await load(id);
   } catch (e) {
-    console.error('[daily]', e);
+    console.error('[season]', e);
     return null;
   }
 });
@@ -109,7 +119,7 @@ export const createDuel = createServerFn({ method: 'POST' })
       await tx.$queryRaw`select id from runs where client_id = ${client_id}::uuid for update`;
       const run = await tx.run.findUnique({ where: { clientId: client_id }, include: { challenge: true } });
       if (!run || run.userId !== user.id || !['ok', 'pending'].includes(run.verify)) return null;
-      if (run.challenge) return { id: run.challenge.id, kind: run.challenge.kind as Challenge['kind'] };
+      if (run.challenge) return { id: run.challenge.id, kind: kindOf(run.challenge.kind) };
       if (run.seed == null || run.tuneId == null || run.sim !== SIM_VERSION) return null;
       const id = newId();
       await tx.challenge.create({ data: { id, kind: 'duel', seed: run.seed, tuneId: run.tuneId, sim: run.sim, createdBy: user.id, endsAt: new Date(Date.now() + DUEL_MS) } });

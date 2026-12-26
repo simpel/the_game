@@ -23,9 +23,10 @@ export interface Target {
   top: Band;
 }
 
-/** When the season that started at `start` ends: the first moment of the next calendar month, UTC. */
+/** When the season that started at `start` ends: the first moment of the next Monday, UTC. */
 export function seasonEnd(start: Date): Date {
-  return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+  const days = (8 - start.getUTCDay()) % 7 || 7;
+  return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + days));
 }
 
 /** The target for players with this much practice: the median number of verified runs, all time, of a season's players. */
