@@ -25,6 +25,7 @@
     "src",
     "tools",
     "vite.config.ts",
-    "vite.verifier.config.ts"
+    "vite.verifier.config.ts",
+    "vite.app.config.ts"
   ]
 }

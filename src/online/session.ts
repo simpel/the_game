@@ -28,7 +28,11 @@ export interface SessionData {
   profile: Profile | null;
   /** This device's best road, from the `roadBest` cookie. */
   best: number;
+  /** The database couldn't be asked: who is playing isn't known, not nobody. */
+  down?: true;
 }
+
+export const NOBODY: SessionData = { user: null, profile: null, best: 0 };
 
 export const fetchSession = createServerFn({ method: 'GET' }).handler(async (): Promise<SessionData> => {
   const best = Number(getCookie('roadBest')) || 0;
@@ -38,6 +42,6 @@ export const fetchSession = createServerFn({ method: 'GET' }).handler(async (): 
     return { user, profile: await profileOf(user.id), best };
   } catch (e) {
     console.error('[session]', e);
-    return { user: null, profile: null, best }; // database unreachable: render as a guest
+    return { user: null, profile: null, best, down: true }; // database unreachable: render as a guest
   }
 });

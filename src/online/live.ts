@@ -1,6 +1,7 @@
 // The challenge being played, and any challenge's live board, in the browser. The server pushes the board
 // (/api/challenge/<id>, server-sent events); the run being played reports back as it goes.
 import { emit, on } from '../core/events';
+import { apiUrl } from '../platform/env';
 import { roadLength, S } from '../core/state';
 import { SIM_VERSION } from '../sim/version';
 import { reportRun, type Challenge, type Standing, type Standings } from './challenge';
@@ -16,7 +17,7 @@ export const playable = (c: Challenge): boolean => Date.now() < Date.parse(c.end
 
 /** Follows a challenge's board; returns the way to stop. */
 export function follow(id: string, heard: (s: Standings) => void): () => void {
-  const source = new EventSource(`/api/challenge/${id}`);
+  const source = new EventSource(apiUrl(`/api/challenge/${id}`));
   source.onmessage = (e) => {
     try {
       heard(JSON.parse(e.data) as Standings);

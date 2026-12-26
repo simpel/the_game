@@ -5,8 +5,9 @@
 // Built app only, and sent only from the live address (`data-domains`).
 import { SITE } from '../app/site';
 import { store } from '../core/storage';
+import { isApp } from '../platform/env';
 
-const tracked = import.meta.env.PROD;
+const tracked = import.meta.env.PROD && !isApp; // the apps' events: not yet
 
 /** The tracker's script tag, for the document head (routes/__root.tsx). */
 export const TRACKER = tracked

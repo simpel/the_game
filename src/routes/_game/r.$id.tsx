@@ -2,6 +2,7 @@
 // score in the link's preview.
 import { Link, createFileRoute, notFound } from '@tanstack/react-router';
 import { SITE } from '../../app/site';
+import { apiUrl } from '../../platform/env';
 import { fetchShare, PREVIEW, type SharedRun } from '../../online/share';
 import { Screen } from '../../ui/Screen';
 
@@ -44,7 +45,7 @@ function Shared() {
   const r = Route.useLoaderData();
   return (
     <Screen id="shared" back>
-      <img src={picture(r.id)} width={PREVIEW.width} height={PREVIEW.height} alt={`${headline(r)}: the map as it stood`} />
+      <img src={apiUrl(picture(r.id))} width={PREVIEW.width} height={PREVIEW.height} alt={`${headline(r)}: the map as it stood`} />
       <h2>Can you keep a longer road?</h2>
       <Link className="pill" to="/play">
         Play

@@ -15,7 +15,22 @@ function openStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
   }
 }
 
-export const store = openStorage();
+const device = openStorage();
+
+/** Set by the iOS and Android apps (platform/deviceStore.ts): told of every change, to keep it somewhere safer. */
+export const mirror = { set: null as null | ((k: string, v: string) => void), remove: null as null | ((k: string) => void) };
+
+export const store: typeof device = {
+  getItem: (k) => device.getItem(k),
+  setItem: (k, v) => {
+    device.setItem(k, v);
+    mirror.set?.(k, v);
+  },
+  removeItem: (k) => {
+    device.removeItem(k);
+    mirror.remove?.(k);
+  },
+};
 
 /** Best road length, kept across runs (and synced with the online profile). */
 export const record = {

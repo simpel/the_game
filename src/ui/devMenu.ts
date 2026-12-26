@@ -7,6 +7,7 @@ import type { EnemyType } from '../core/types';
 import { spawnAtEntry } from '../enemies/spawn';
 import { startWave } from '../sim/waves';
 import { store } from '../core/storage';
+import { isApp } from '../platform/env';
 import { devPlayers, devSignIn } from '../online/api';
 import { online, onUserChange, refreshSession, signOut as accountSignOut } from '../online/client';
 
@@ -28,7 +29,7 @@ export const dev = {
 };
 const changed = (): void => emit('changed');
 
-export const devAllowed = (): boolean => online.profile?.role === 'dev' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+export const devAllowed = (): boolean => online.profile?.role === 'dev' || (!isApp && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); // the apps' own pages are at localhost too
 
 export function cheat(fn: () => void): void {
   if (S.phase !== 'play') return;

@@ -6,10 +6,11 @@
 // `currentUser()`.
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import { anonymous, emailOTP, magicLink } from 'better-auth/plugins';
+import { anonymous, bearer, emailOTP, magicLink } from 'better-auth/plugins';
 import { tanstackStartCookies } from 'better-auth/tanstack-start';
 import { getRequestHeaders } from '@tanstack/react-start/server';
 import { prisma } from '../db/prisma.server';
+import { APP_ORIGINS } from '../platform/origins';
 import type { SessionUser } from '../online/session';
 import { sendSignInEmail } from './email.server';
 
@@ -73,7 +74,9 @@ export const auth = betterAuth({
       },
     },
   },
+  trustedOrigins: [...APP_ORIGINS],
   plugins: [
+    bearer({ requireSignature: true }), // the iOS and Android apps: a token instead of the cookie (platform/token.ts)
     // a guest: no email of their own (Better Auth fills in a placeholder), a profile like everyone's
     anonymous({ onLinkAccount: ({ anonymousUser, newUser }) => mergeGuest(anonymousUser.user.id, newUser.user.id) }),
     magicLink({ expiresIn: TEN_MINUTES, sendMagicLink: async ({ email, url }) => deliver(email, { url }) }),

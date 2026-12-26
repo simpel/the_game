@@ -9,6 +9,8 @@ import { emit } from '../core/events';
 import type { RunStats } from '../core/state';
 import { history, type LocalRun, type Replay } from '../core/history';
 import { record, store } from '../core/storage';
+import { isApp } from '../platform/env';
+import { token } from '../platform/token';
 import { identify, track } from './analytics';
 import { myBest, myRanks, myRuns, postRuns, type Ranks } from './api';
 import { createDuel } from './challenge';
@@ -39,7 +41,18 @@ export const onlineVersion = (): number => version;
 /** After the profile changed here (a new name): listeners redraw. */
 export const profileChanged = changed;
 
+/** The apps keep who was playing on the device: they start with it, online or not (the website's page brings it). */
+const LAST = 'session';
+function lastSession(): SessionData | null {
+  try {
+    return JSON.parse(store.getItem(LAST) ?? 'null') as SessionData | null;
+  } catch {
+    return null;
+  }
+}
+
 function apply(s: SessionData): void {
+  if (isApp) store.setItem(LAST, JSON.stringify(s));
   online.user = s.user;
   online.profile = s.profile;
   if (s.user) identify(s.user.id);
@@ -51,7 +64,7 @@ function apply(s: SessionData): void {
  * hydrates as it was served.
  */
 export function seedSession(s: SessionData): void {
-  apply(s);
+  apply((isApp && lastSession()) || s);
 }
 
 /** Counts a sign-in by email (link or code) once: seen in the session, whichever way it was made. */
@@ -71,8 +84,20 @@ export function initOnline(): void {
   void fetchTune().catch(() => {}); // offline: the last set seen stays
   // the server's cookie mirror of the device's best (start screen), for devices that played before it existed
   if (record.best) document.cookie = `roadBest=${record.best}; path=/; max-age=31536000; samesite=lax`;
-  void flushRuns(); // makes the guest account first, if there is none
-  addEventListener('online', () => void flushRuns()); // runs finished offline go up as soon as the connection is back
+  // makes the guest account first, if there is none; the apps first ask who is playing, and wait if there is no answer
+  void (isApp ? askWho() : flushRuns());
+  addEventListener('online', () => void (isApp ? askWho() : flushRuns())); // runs finished offline go up as soon as the connection is back
+}
+
+/** The apps, starting or back online: is it still the player they remember? */
+async function askWho(): Promise<void> {
+  const s = await fetchSession().catch(() => null);
+  if (!s || s.down) return; // no answer: play on as whoever it was
+  apply(s);
+  countSignIn();
+  changed();
+  emit('changed');
+  await flushRuns();
 }
 
 let making: Promise<void> | null = null;
@@ -107,6 +132,7 @@ export async function refreshSession(): Promise<void> {
 /** Signs out of the email account: the device plays on as a new guest. */
 export async function signOut(): Promise<void> {
   await authClient.signOut();
+  if (isApp) token.clear();
   apply(await fetchSession());
   await ensurePlayer();
   await refreshSession();
