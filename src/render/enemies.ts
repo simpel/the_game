@@ -30,7 +30,7 @@ const easeBack = (k: number) => 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k 
 /** A low shadow under the body (none underground or before it has come out from under the road). */
 export function enemyShadow(e: Enemy): void {
   if (e.tunnel) return;
-  // near the road's end it slides out from under the border: so does its shadow
+  // near the road's end it slides out from under it: so does its shadow
   const atEntry = e.dist > S.road.length - 2;
   const def = ENEMIES[e.type];
   const scale = def.size * (0.82 + 0.18 * clamp(e.hp / e.maxHp, 0, 1));

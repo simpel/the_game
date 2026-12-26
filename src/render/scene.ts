@@ -384,20 +384,19 @@ const hull = (l: number, w: number, cut: number) => [
   [l - cut * 1.5, -w], [l, -w + cut * 1.5], [l, w - cut * 1.5], [l - cut * 1.5, w], [-l + cut, w], [-l, w - cut], [-l, -w + cut], [-l + cut, -w],
 ];
 
-/** The digger lies on its side: a round motor behind, a cone cut by two spiral grooves in front. */
-const DRILL_R = 0.13;
+/** The digger lies on its side: a round motor behind, a plain cone with two thin spiral grooves in front. */
+const DRILL_R = 0.13; // its axis's height
 const motor = () =>
   turned(-0.25, 0.0, (t) => {
     const end = Math.min(1, t / 0.16, (1 - t) / 0.1); // rounded at both ends
-    const groove = Math.abs(t - 0.62) < 0.05 ? 0.012 : 0;
-    return Math.max(0.0005, 0.118 * Math.sqrt(1 - (1 - end) ** 2) - groove);
+    return Math.max(0.0005, 0.118 * Math.sqrt(1 - (1 - end) ** 2));
   });
 const drill = () =>
-  turned(-0.02, 0.31, (t, a) => {
-    const cone = DRILL_R * Math.min(1, t / 0.04) * (1 - Math.max(0, t - 0.12) / 0.88) ** 0.85;
-    const w = Math.sin(2 * a - t * Math.PI * 6); // two threads, winding to the tip
-    const cut = Math.min(1, Math.max(0, (w + 0.35) / 0.8));
-    return Math.max(0.0005, cone * (1 - 0.3 * cut));
+  turned(-0.01, 0.27, (t, a) => {
+    const cone = 0.118 * (1 - t) ** 0.8;
+    const thread = Math.sin(2 * a - t * Math.PI * 5);
+    const cut = THREE.MathUtils.smoothstep(thread, 0.55, 0.8);
+    return Math.max(0.0005, cone * (1 - 0.2 * cut));
   });
 
 const GLASS = '#fbfaf7';
@@ -426,14 +425,10 @@ const BODIES: Record<EnemyType, Part[]> = {
   mend: [part(0, 0.12, 0.03, poly(0.035, plus(0.075, 0.19))), part(0.12, 0.025, 0.01, poly(0.015, plus(0.024, 0.085)), GLASS)],
   digger: [{ up: 0.13, make: motor }], // and the drill on its nose, which turns
   gunner: [part(0, 0.11, 0.035, round(0.15)), part(0.11, 0.08, 0.025, round(0.095))],
-  // the largest: a long hull slung between two side pods, two decks stepping up to a light
+  // the largest: a long hull, one deck, a light
   boss: [
-    part(0, 0.085, 0.03, (c) => c.roundRect(-0.2, -0.178, 0.35, 0.07, 0.034)),
-    part(0, 0.085, 0.03, (c) => c.roundRect(-0.2, 0.108, 0.35, 0.07, 0.034)),
-    part(0, 0.045, 0.01, bar(-0.025, 0.24, 0.26, 0.03)),
-    part(0, 0.125, 0.032, bar(0, 0.46, 0.19, 0.08)),
-    part(0.125, 0.045, 0.02, bar(-0.02, 0.27, 0.13, 0.06)),
-    part(0.17, 0.035, 0.015, round(0.05)),
+    part(0, 0.11, 0.035, bar(0, 0.44, 0.33, 0.12)),
+    part(0.11, 0.07, 0.03, bar(-0.03, 0.24, 0.18, 0.085)),
   ],
 };
 
@@ -482,8 +477,8 @@ function enemy(e: Enemy): void {
     into.add('slab', slab, { x: e.x + Math.cos(a) * 0.15, y: e.y + Math.sin(a) * 0.15, up: 0.13 * scale, angle: a, sx: 0.24, sy: 0.06, sh: 0.06 }, gun);
   } else if (e.type === 'boss') {
     // its light breathes
-    const r = (0.026 + 0.004 * Math.sin(e.age * 4)) * scale;
-    into.add('puck', puck, { x: e.x, y: e.y, up: 0.2 * scale, sx: r, sh: 0.02 * scale }, color(PALETTE.road));
+    const r = (0.036 + 0.004 * Math.sin(e.age * 4)) * scale;
+    into.add('puck', puck, { x: e.x, y: e.y, up: 0.175 * scale, sx: r, sh: 0.02 * scale }, color(PALETTE.road));
   }
 }
 
