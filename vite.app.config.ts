@@ -24,6 +24,9 @@ export default defineConfig({
     __API_ORIGIN__: JSON.stringify(process.env.APP_API_ORIGIN || SITE),
   },
   build: { outDir: 'dist-app' },
+  // the shell is fetched from a preview server: by address, since `localhost` can be IPv6 to one end and IPv4 to the
+  // other (it is in the image build)
+  preview: { host: '127.0.0.1' },
   plugins: [
     tanstackStart({
       client: { entry: 'client-app' },
