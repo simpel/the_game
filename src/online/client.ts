@@ -13,6 +13,7 @@ import { isApp } from '../platform/env';
 import { token } from '../platform/token';
 import { identify, track } from './analytics';
 import { deleteMyAccount, myBest, myRanks, myRuns, postRuns, type Ranks } from './api';
+import { reportGames } from './games';
 import { createDuel } from './challenge';
 import { forgetPhone } from './push';
 import { fetchSession, type Profile, type SessionData, type SessionUser } from './session';
@@ -98,6 +99,7 @@ async function askWho(): Promise<void> {
   countSignIn();
   changed();
   emit('changed');
+  tellGames();
   await flushRuns();
 }
 
@@ -183,9 +185,15 @@ function flushRuns(): Promise<void> {
     }
     history.markPosted([...runs.map((r) => r.id), ...claim], user?.id);
     // the board's best moves once the verifier has replayed them: ask again in a while
-    if (user) setTimeout(() => void refreshBest(), 20_000);
+    if (user) setTimeout(() => {
+        void refreshBest();
+        tellGames();
+      }, 20_000);
   })().finally(() => (flushing = null)));
 }
+
+/** Game Center and Play Games hear of what is verified by now; missed, it comes next time. */
+const tellGames = (): void => void reportGames().catch((e) => console.warn('[games]', e));
 
 /** The profile's best road (written by the database once runs are verified). */
 async function refreshBest(): Promise<void> {

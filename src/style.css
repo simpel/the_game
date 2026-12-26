@@ -274,7 +274,7 @@ number-flow{font-variant-numeric:tabular-nums}
 #notify .setting{margin:0;padding:12px 16px;text-align:left}
 #notify h3{margin:0;font-size:15px;font-weight:600}
 #notify p{margin:0;color:#6b645b;font-size:13px;line-height:1.4}
-.notifyOffer{display:flex;align-items:center;justify-content:center;gap:8px}
+.notifyOffer,.gamesBtn{display:flex;align-items:center;justify-content:center;gap:8px}
 /* deleting the account */
 .pill.danger{background:#a63d2f;color:#fff}
 #erase .pill{align-self:center;margin-top:10px}

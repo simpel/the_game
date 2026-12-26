@@ -40,6 +40,9 @@ Until then no update is served and the apps don't look for one. An app only trus
 ## Notifications
 What is sent, and the Apple and Firebase setup: `docs/push.md`.
 
+## Game Center and Play Games
+The leaderboard, the achievements and how to set both up: `docs/games.md`.
+
 ## Store pages
 Account deletion, reported names and the answers for both stores' privacy forms: `docs/store.md`.
 
