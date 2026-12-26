@@ -45,6 +45,10 @@ services:
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-Road <road@joelsanden.se>}
+      # signing in with Apple and Google (docs/sign-in.md); unset: by email only. Apple also needs APPLE_TEAM_ID
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_SIGN_IN_KEY: ${APPLE_SIGN_IN_KEY:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # links that open the apps (src/platform/links.ts); unset: they open in the browser
       APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
       ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}

@@ -12,12 +12,12 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 - `pnpm verify-run <run.json>` — replay one run with the built verifier (after `pnpm build`).
 - `pnpm db:start` — local Postgres in Docker (`docker-compose.dev.yml`, port 55432), migrations, then `prisma/seed.sql` (24 players, six tuning sets, ~350 verified runs). `pnpm db:stop` stops it; `pnpm db:reset` drops, re-migrates and re-seeds; `pnpm db:migrate` makes a new migration from `prisma/schema.prisma` and regenerates the client (Prisma 7's `migrate dev` doesn't; restart `pnpm dev` after, it keeps the old client in memory).
 - `pnpm verifier:local` — the verifier (and tuner) against the local database (after `pnpm build`).
-- Env: `.env.local` (gitignored, loaded before `.env`; see `.env.example`): `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, optional `RESEND_API_KEY` and `EMAIL_FROM`. Without a Resend key, sign-in emails (link + code) print to the dev server's console.
+- Env: `.env.local` (gitignored, loaded before `.env`; see `.env.example`): `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, optional `RESEND_API_KEY` and `EMAIL_FROM`, and the Apple and Google sign-in keys (`docs/sign-in.md`; without them those buttons don't show). Without a Resend key, sign-in emails (link + code) print to the dev server's console.
 
 ## Stack
 
 - TanStack Start (React 19, file routes in `src/routes/`, server-rendered), Vite 8, TypeScript, Nitro for the Node server.
-- Postgres via Prisma 7 (`prisma/schema.prisma`, `prisma/migrations/`; game rules in SQL in `…_game_rules`), Better Auth (email link + 6-digit code, cookie sessions; `src/auth/`), Resend for email.
+- Postgres via Prisma 7 (`prisma/schema.prisma`, `prisma/migrations/`; game rules in SQL in `…_game_rules`), Better Auth (email link + 6-digit code, Apple, Google, cookie sessions; `src/auth/`), Resend for email.
 - GSAP for DOM/UI motion only, `number-flow` (web component) for every count in the DOM (`ui/Count.tsx`).
 - three.js for the map (`src/render/scene.ts`, `ground.ts`); a flat 2D drawing of it (`flat.ts`) for the shared picture and browsers without WebGL.
 - The canvas never uses GSAP: it animates on the game clock (`S.time`), so pause and overlays freeze it.

@@ -48,6 +48,7 @@
     "@capacitor/preferences": "^9.0.3",
     "@capacitor/share": "^9.0.3",
     "@capawesome/capacitor-live-update": "^9.1.0",
+    "@capgo/capacitor-social-login": "^9.0.3",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tanstack/react-router": "^1.171.0",

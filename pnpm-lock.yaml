@@ -41,6 +41,9 @@ importers:
       '@capawesome/capacitor-live-update':
         specifier: ^9.1.0
         version: 9.1.0(@capacitor/core@9.2.1)
+      '@capgo/capacitor-social-login':
+        specifier: ^9.0.3
+        version: 9.0.3(@capacitor/core@9.2.1)
       '@prisma/adapter-pg':
         specifier: ^7.10.1
         version: 7.10.1
@@ -346,6 +349,11 @@ packages:
     peerDependenciesMeta:
       electron:
         optional: true
+
+  '@capgo/capacitor-social-login@9.0.3':
+    resolution: {integrity: sha512-FrFaY0YS+QmmxGyDY/guaL8oUaPd238vIhBlAOOkPYY340bdd0oLE3xdUXYE1oWyDPlYjGW1rpWr821Ej35cqw==}
+    peerDependencies:
+      '@capacitor/core': ^9.0.0
 
   '@dimforge/rapier3d-compat@0.21.0':
     resolution: {integrity: sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA==}
@@ -2678,6 +2686,11 @@ snapshots:
   '@capawesome/electron-live-update@0.4.1':
     dependencies:
       yauzl: 3.4.0
+
+  '@capgo/capacitor-social-login@9.0.3(@capacitor/core@9.2.1)':
+    dependencies:
+      '@capacitor/core': 9.2.1
+      tslib: 2.9.1
 
   '@dimforge/rapier3d-compat@0.21.0': {}
 
