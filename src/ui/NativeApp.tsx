@@ -5,9 +5,12 @@ import { useEffect } from 'react';
 import { bridge } from '../app/bridge';
 import { S } from '../core/state';
 import { device } from '../platform/device';
-import { goBack, walked } from './back';
+import { allClosed, goBack, walked } from './back';
 import { useGameTick } from './hooks';
 import { bindTouch } from './touch';
+import { useUpdate } from './useUpdate';
+
+const IDLE_MS = 3000;
 
 let bound = false;
 
@@ -20,11 +23,31 @@ export function NativeApp({ path }: { path: string }) {
     const go = (to: string): void => void navigate({ to, replace: true });
     const back = (): void => goBack(go);
     device.app.onBack(back);
-    device.app.onActive((active) => active || bridge.pause?.());
+    device.app.onActive((active) => (active ? device.updates?.check() : bridge.pause?.()));
     device.app.onLink((to) => void navigate({ to }));
     bindTouch(back);
+    const at = device.updates?.openAt();
+    if (at && at !== '/') void navigate({ to: at });
+    device.updates?.check();
   }, [navigate]);
   useEffect(() => walked(path), [path]);
+  // an update takes over on the menu, once nobody has touched it for a moment
+  const update = useUpdate();
+  const waiting = path === '/' && update?.state === 'ready';
+  useEffect(() => {
+    if (!waiting) return;
+    let timer = 0;
+    const wait = (): void => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (allClosed() && !document.hidden ? device.updates?.apply('/') : wait()), IDLE_MS);
+    };
+    wait();
+    addEventListener('pointerdown', wait, true);
+    return () => {
+      clearTimeout(timer);
+      removeEventListener('pointerdown', wait, true);
+    };
+  }, [waiting]);
   const playing = path === '/play' && S?.phase === 'play' && !S.paused;
   useEffect(() => {
     if (!playing) return;

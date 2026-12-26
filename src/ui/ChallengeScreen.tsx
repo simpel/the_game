@@ -10,10 +10,12 @@ import { follow, live, playable } from '../online/live';
 import { PREVIEW } from '../online/share';
 import { apiUrl } from '../platform/env';
 import { SIM_VERSION } from '../sim/version';
+import { device } from '../platform/device';
 import { useOnline } from './hooks';
 import { Screen } from './Screen';
 import { sendLink } from './sendLink';
 import { StandingsList } from './Standings';
+import { useUpdate } from './useUpdate';
 
 export const challengeLink = (c: Pick<Challenge, 'id' | 'kind'>): string => (c.kind === 'weekly' ? `${SITE}/season` : `${SITE}/c/${c.id}`);
 
@@ -42,6 +44,13 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
   }, [c.id]);
   const weekly = c.kind === 'weekly';
   const open = playable(c);
+  // in the apps: a map with newer rules than this bundle's opens once the update is in
+  const update = useUpdate();
+  const behind = c.sim !== SIM_VERSION && Date.now() < Date.parse(c.ends);
+  useEffect(() => {
+    if (behind) device.updates?.check(true);
+  }, [behind, c.id]);
+  const updatable = behind && update && update.sim === c.sim ? update.state : 'none';
   const mine = board.rows.find((r) => r.id === me);
   const playing = board.rows.filter((r) => r.playing).length;
 
@@ -72,6 +81,15 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
             Invite friends
           </button>
         </>
+      ) : updatable === 'ready' ? (
+        <>
+          <p className="msg">This map needs the latest version of Road. It is ready.</p>
+          <button className="pill" id="challengeUpdate" onClick={() => update?.apply(location.pathname)}>
+            Update
+          </button>
+        </>
+      ) : updatable === 'store' ? (
+        <p className="msg">This map needs a newer version of Road. Update it in {device.platform === 'ios' ? 'the App Store' : 'Google Play'} to play.</p>
       ) : (
         <>
           <p className="msg">{Date.now() >= Date.parse(c.ends) ? 'This one is over.' : c.sim !== SIM_VERSION ? 'The game’s rules changed since, so this one is closed.' : ''}</p>
