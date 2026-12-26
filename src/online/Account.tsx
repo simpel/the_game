@@ -1,10 +1,11 @@
 // The account sheet. Every player has a profile, guests too: their name on the board (/profile). Signing in by
 // email (/sign-in: one email with a link and a 6-digit code; the link signs you in where you tap it, the code
-// works anywhere) only adds playing on several devices; the guest's runs and name join the account.
+// works anywhere) or with Apple or Google (SignInWith.tsx) only adds playing on several devices; the guest's runs and name join the account.
 import { Mail } from 'lucide-react';
 import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { authClient } from '../auth/client';
+import type { Provider } from '../auth/signInIds';
 import { store } from '../core/storage';
 import { isApp } from '../platform/env';
 import { toast } from '../ui/Toast';
@@ -13,11 +14,12 @@ import { PendingButton } from '../ui/Pending';
 import { Screen } from '../ui/Screen';
 import { requestSignIn, saveName } from './api';
 import { profileChanged, refreshSession, signOut } from './client';
+import { SignInWith } from './SignInWith';
 
-export function AccountScreen({ want }: { want: 'profile' | 'sign-in' }) {
+export function AccountScreen({ want, ways = [] }: { want: 'profile' | 'sign-in'; ways?: Provider[] }) {
   const acct = useOnline();
   const navigate = useNavigate();
-  const signedIn = !!acct.user && !acct.user.guest; // by email
+  const signedIn = !!acct.user && !acct.user.guest;
   // a guest has a profile and may sign in; signed in, /sign-in turns into the profile; with no account at all
   // (still being made, or offline) the profile has nothing to show yet
   const show = want === 'sign-in' ? (signedIn ? 'profile' : 'sign-in') : acct.user ? 'profile' : 'sign-in';
@@ -27,7 +29,7 @@ export function AccountScreen({ want }: { want: 'profile' | 'sign-in' }) {
   }, [signedIn, show, want, navigate]);
   return (
     <Screen id="acct" back>
-      <div className="sheet">{show === 'profile' ? <Profile /> : <SignIn />}</div>
+      <div className="sheet">{show === 'profile' ? <Profile /> : <SignIn ways={ways} />}</div>
     </Screen>
   );
 }
@@ -92,7 +94,7 @@ function Profile() {
       </div>
       {user?.guest ? (
         <div className="profileMore">
-          <p>Playing on this device as a guest. Sign in by email to play on your other devices too, with the same name and runs.</p>
+          <p>Playing on this device as a guest. Sign in to play on your other devices too, with the same name and runs.</p>
           <Link className="pill ghost" to="/sign-in">
             Sign in
           </Link>
@@ -143,11 +145,19 @@ function useInstalledApp(): boolean {
   return installed;
 }
 
-function SignIn() {
-  const expired = useSearch({ strict: false, select: (s: Record<string, unknown>) => !!s.expired });
+/** Back from an email link, Apple or Google without being signed in: what to say about it. */
+function comeback(s: Record<string, unknown>): string {
+  if (s.expired) return 'That link has expired or was used already. Send a new one.';
+  // Google's and Apple's words for closing their page
+  if (s.failed && s.error !== 'access_denied' && s.error !== 'user_cancelled_authorize') return 'That didn’t work. Try again, or use your email.';
+  return '';
+}
+
+function SignIn({ ways }: { ways: Provider[] }) {
+  const back = useSearch({ strict: false, select: comeback });
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [error, setError] = useState(expired ? 'That link has expired or was used already. Send a new one.' : '');
+  const [error, setError] = useState(back);
   const [sentAt, setSentAt] = useState(0);
   // back from the mail app after a reload: the code screen again (after hydration: the server can't know)
   useEffect(() => {
@@ -187,7 +197,8 @@ function SignIn() {
   return (
     <>
       <h2>Sign in</h2>
-      <p style={{ marginBottom: 14 }}>Your runs and name are on the leaderboard already. Sign in by email to play on several devices with the same name and runs.</p>
+      <p style={{ marginBottom: 14 }}>Your runs and name are on the leaderboard already. Sign in to play on several devices with the same name and runs.</p>
+      <SignInWith ways={ways} onError={setError} />
       <form
         className="sheet"
         style={{ width: '100%' }}

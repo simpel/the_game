@@ -18,5 +18,6 @@ export const PLUGINS = [
   '@capacitor/ios@^9.2.1',
   '@capacitor/preferences@^9.0.3',
   '@capacitor/share@^9.0.3',
+  '@capgo/capacitor-social-login@^9.0.3',
   '@capawesome/capacitor-live-update@^9.1.0',
 ];

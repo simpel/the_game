@@ -1,6 +1,6 @@
 // Better Auth (server only): every player has an account, a guest one made silently on the device's first visit
-// (anonymous plugin), so guests have a name and a place on the board too. Email sign-in (link or code) only adds
-// playing on several devices: it folds the guest into that account (`mergeGuest`). Sessions in cookies, stored
+// (anonymous plugin), so guests have a name and a place on the board too. Signing in (by email, link or code, or with
+// Apple or Google, which join the account with the same email) only adds playing on several devices: it folds the guest into that account (`mergeGuest`). Sessions in cookies, stored
 // in Postgres via Prisma.
 // The routes live at /api/auth/* (routes/api/auth/$.ts); the game's own server functions read the session with
 // `currentUser()`.
@@ -13,6 +13,7 @@ import { prisma } from '../db/prisma.server';
 import { APP_ORIGINS } from '../platform/origins';
 import type { SessionUser } from '../online/session';
 import { sendSignInEmail } from './email.server';
+import { socialProviders } from './socialProviders.server';
 
 const TEN_MINUTES = 600;
 
@@ -64,7 +65,11 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
   // stay signed in: a year, renewed daily while you play; the cookie cache spares the database on most requests
   session: { expiresIn: 60 * 60 * 24 * 365, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 5 * 60 } },
+  socialProviders,
+  account: { updateAccountOnSignIn: false },
   databaseHooks: {
+    // who someone is to Apple or Google is kept, their tokens aren't: nothing here uses them after signing in
+    account: { create: { before: async (a) => ({ data: { ...a, accessToken: null, refreshToken: null, idToken: null } }) } },
     user: {
       create: {
         // every account gets a profile: the name on the board, best road 0
@@ -74,7 +79,7 @@ export const auth = betterAuth({
       },
     },
   },
-  trustedOrigins: [...APP_ORIGINS],
+  trustedOrigins: [...APP_ORIGINS, 'https://appleid.apple.com'], // Apple posts its answer from there
   plugins: [
     bearer({ requireSignature: true }), // the iOS and Android apps: a token instead of the cookie (platform/token.ts)
     // a guest: no email of their own (Better Auth fills in a placeholder), a profile like everyone's

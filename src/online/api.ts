@@ -4,6 +4,8 @@ import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeaders } from '@tanstack/react-start/server';
 import { auth, collecting, currentUser } from '../auth/auth.server';
 import { sendSignInEmail } from '../auth/email.server';
+import type { Provider } from '../auth/signInIds';
+import { signInWith } from '../auth/socialProviders.server';
 import type { RunStats } from '../core/state';
 import { prisma } from '../db/prisma.server';
 import type { Prisma } from '../generated/prisma/client';
@@ -16,6 +18,9 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 
 /** Last sign-in email per address: one a minute, so the form can't be used to flood an inbox. */
 const lastSent = new Map<string, number>();
+
+/** The ways to sign in besides email that this server is set up for. */
+export const signInWays = createServerFn({ method: 'GET' }).handler(async (): Promise<Provider[]> => signInWith);
 
 /** Asks Better Auth for a sign-in link and a code, and sends both in one email. */
 export const requestSignIn = createServerFn({ method: 'POST' })

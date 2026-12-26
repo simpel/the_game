@@ -6,6 +6,8 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
+import { SocialLogin } from '@capgo/capacitor-social-login';
+import { GOOGLE_IOS, GOOGLE_WEB, type Provider } from '../auth/signInIds';
 import { linkPath } from './links';
 import { device, type Haptic } from './device';
 import { updates } from './update';
@@ -29,6 +31,22 @@ async function save(file: File): Promise<string> {
     r.readAsDataURL(file);
   });
   return (await Filesystem.writeFile({ path: file.name, data, directory: Directory.Cache })).uri;
+}
+
+/** The phone's sheet for one provider. The nonce ties the token to this one time: a copy of it is no use later. */
+async function signIn(provider: Provider): Promise<{ token: string; nonce: string } | null> {
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    if (provider === 'apple') await SocialLogin.initialize({ apple: {} });
+    else await SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB, iOSClientId: GOOGLE_IOS, iOSServerClientId: GOOGLE_WEB, skipAuthOnlyAuthorizationAfterSignIn: true } });
+    const { result } = await SocialLogin.login({ provider, options: { nonce } });
+    const token = 'idToken' in result ? result.idToken : null;
+    if (!token) throw new Error('no token');
+    return { token, nonce };
+  } catch (e) {
+    if ((e as { code?: string }).code === 'USER_CANCELLED') return null;
+    throw e;
+  }
 }
 
 /** The link that started the app is followed once, not again when the page reloads. */
@@ -71,6 +89,9 @@ export function installNative(): void {
       }, quiet);
     },
     keepAwake: (on) => void (on ? KeepAwake.keepAwake() : KeepAwake.allowSleep()).catch(quiet),
+    // Apple has no sign-in of its own on Android
+    signInWith: platform === 'ios' ? (GOOGLE_IOS ? ['apple', 'google'] : ['apple']) : ['google'],
+    signIn,
     leave: () => void App.minimizeApp().catch(quiet),
   };
 }
