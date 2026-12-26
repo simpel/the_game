@@ -87,7 +87,7 @@ function Tuning() {
         </a>
         <h1>How Road tunes itself</h1>
         <p className="lede">
-          The game runs in seasons of one calendar month. During a season the
+          The game runs in seasons of one week, Monday to Monday. During a season the
           numbers are frozen, so everyone on its leaderboard plays the same
           game. When a season ends, the game looks at how far its verified runs
           got and nudges a few numbers for the next one, by at most 5%. It also

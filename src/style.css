@@ -4,7 +4,7 @@ html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:var(--
   font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-/* everything standing, in 3D over the ground (render/scene.ts) */
+/* the map in 3D (render/scene.ts); #c under it takes the touches */
 #s{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 button{font:inherit;color:inherit;cursor:pointer}
 /* hidden always wins, even over a class that sets display (e.g. .sheet's flex) */
@@ -325,7 +325,7 @@ a.pill{text-decoration:none;display:inline-flex;align-items:center;justify-conte
 @keyframes coachIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.coach{animation:none}}
 
-/* a challenge's screen (/daily, /c/<id>): what it is, Play, the live board */
+/* a challenge's screen (/season, /c/<id>): what it is, Play, the live board */
 #challenge{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;--muted:#6b645b;padding-top:72px}
 #challenge img{width:min(420px,100%);height:auto;border-radius:18px;box-shadow:0 8px 28px rgba(60,50,40,.16);margin:4px 0 8px}
 #challenge h2{margin:0;text-align:center;font-size:24px;letter-spacing:-.02em;max-width:340px;text-wrap:balance}

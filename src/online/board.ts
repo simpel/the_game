@@ -1,10 +1,11 @@
 // The leaderboard, fetched on the server so /leaderboard arrives filled in. Two boards: this season's (the best
-// verified road each player has made under the live tuning set, so everyone on it played the same numbers) and
+// verified road each player has made on the season's map, the same as on /season) and
 // all time (profiles.best_road, raised by the road_on_run trigger).
 import { createServerFn } from '@tanstack/react-start';
 import { currentUser } from '../auth/auth.server';
 import { prisma } from '../db/prisma.server';
 import { seasonEnd } from '../server/tuner';
+import { seasonMap } from './season';
 
 export interface BoardRow {
   id: string;
@@ -30,7 +31,7 @@ export const fetchBoard = createServerFn({ method: 'GET' })
       const live = await prisma.tune.findFirst({ where: { retiredAt: null }, select: { id: true, createdAt: true } });
       const season = live ? { id: live.id, ends: seasonEnd(live.createdAt).toISOString() } : null;
       if (all) return { rows: await allTime(user?.id), season };
-      return { rows: live ? await seasonRows(live.id, user?.id) : [], season };
+      return { rows: live ? await seasonRows(seasonMap(live.id), user?.id) : [], season };
     } catch (e) {
       console.error('[board]', e);
       return null;
@@ -50,11 +51,11 @@ async function allTime(me: string | undefined): Promise<BoardRow[]> {
   return rows;
 }
 
-async function seasonRows(tune: number, me: string | undefined): Promise<BoardRow[]> {
+async function seasonRows(map: string, me: string | undefined): Promise<BoardRow[]> {
   const rows = await prisma.$queryRaw<{ id: string; display_name: string; best_road: number; rank: bigint }[]>`
     with best as (
       select user_id, max(road) road from runs
-      where tune_id = ${tune}::integer and verify = 'ok' and user_id is not null and road > 0
+      where challenge_id = ${map} and verify = 'ok' and user_id is not null and road > 0
       group by user_id),
     ranked as (
       select b.user_id id, p.display_name, b.road best_road, rank() over (order by b.road desc) rank

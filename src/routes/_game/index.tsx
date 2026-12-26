@@ -26,7 +26,7 @@ function Start() {
         Play
       </button>
       <div className="menu">
-        <Link className="pill sec" to="/daily">Daily challenge</Link>
+        <Link className="pill sec" to="/season">This week’s season</Link>
         <Link className="pill sec" to="/leaderboard">Leaderboard</Link>
         <Link className="pill sec" to="/about">About</Link>
         {(!acct.user || acct.user.guest) && (

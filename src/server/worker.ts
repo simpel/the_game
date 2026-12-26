@@ -1,7 +1,7 @@
 // The run verifier: a small Node service beside the web container (docker-compose.prod.yml). It takes runs
 // the clients posted (verify = 'pending'), replays each with the game's own simulation, and writes the
 // verdict straight to Postgres (DATABASE_URL). Only runs it marks 'ok' reach the leaderboard (the road_on_run
-// trigger). It also runs the tuner (tuner.ts) every hour: when a season ends, the next one starts with numbers moved by
+// trigger). It also runs the tuner (tuner.ts), checked every minute: when a season ends, the next one starts with numbers moved by
 // the runs it has verified.
 import pg from 'pg';
 import { SIM_VERSION } from '../sim/version';
@@ -13,7 +13,8 @@ const DATABASE_URL = process.env.DATABASE_URL;
 type Db = pg.Pool;
 const BATCH = 10;
 const IDLE_MS = 5000;
-const TUNE_EVERY_MS = 60 * 60 * 1000;
+/** How often it asks if the season is over: often, since there is no season's map until the next one starts. */
+const TUNE_EVERY_MS = 60 * 1000;
 /** A run on a retired set still counts this long after it was retired (runs finished offline, posted later). */
 const GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 

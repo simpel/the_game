@@ -1,4 +1,4 @@
-// A challenge's own screen: the day's map (/daily) or a friend's (/c/<id>). What it is, Play, and its live board.
+// A challenge's own screen: the season's map (/season) or a friend's (/c/<id>). What it is, Play, and its live board.
 import { useNavigate } from '@tanstack/react-router';
 import { Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -14,7 +14,7 @@ import { Screen } from './Screen';
 import { sendLink } from './sendLink';
 import { StandingsList } from './Standings';
 
-export const challengeLink = (c: Pick<Challenge, 'id' | 'kind'>): string => (c.kind === 'daily' ? `${SITE}/daily` : `${SITE}/c/${c.id}`);
+export const challengeLink = (c: Pick<Challenge, 'id' | 'kind'>): string => (c.kind === 'weekly' ? `${SITE}/season` : `${SITE}/c/${c.id}`);
 
 const left = (ends: string): string => {
   const min = Math.max(0, Math.ceil((Date.parse(ends) - Date.now()) / 60_000));
@@ -39,7 +39,7 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
       stop();
     };
   }, [c.id]);
-  const daily = c.kind === 'daily';
+  const weekly = c.kind === 'weekly';
   const open = playable(c);
   const mine = board.rows.find((r) => r.id === me);
   const playing = board.rows.filter((r) => r.playing).length;
@@ -55,18 +55,18 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
   return (
     <Screen id="challenge" back>
       <span className="lbl">
-        {daily ? 'Daily challenge' : 'Challenge'}
+        {weekly ? `Season ${c.season}` : 'Challenge'}
         {ready && open && ` · ${left(c.ends)}`}
       </span>
       {c.picture && <img src={`/api/share/${c.picture}.png`} width={PREVIEW.width} height={PREVIEW.height} alt={`The map as ${c.by ?? 'they'} left it`} />}
-      <h2>{daily ? 'Everyone gets the same map today' : c.score ? `Beat ${c.by ?? 'a'}${c.by ? '’s' : ''} road of ${c.score.road}` : `${c.by ?? 'A friend'}’s map`}</h2>
+      <h2>{weekly ? 'One map all week, the same for everyone' : c.score ? `Beat ${c.by ?? 'a'}${c.by ? '’s' : ''} road of ${c.score.road}` : `${c.by ?? 'A friend'}’s map`}</h2>
       {open || !ready ? (
         <>
           <p className="msg">Try as often as you like. Your best road counts.</p>
           <button className="pill" id="challengePlay" onClick={play}>
             {mine ? 'Try again' : 'Play'}
           </button>
-          <button className="pill ghost" onClick={() => void sendLink(daily ? 'Today’s challenge in Road. Can you keep a longer road than me?' : 'Can you keep a longer road on this map?', challengeLink(c))}>
+          <button className="pill ghost" onClick={() => void sendLink(weekly ? 'This week’s map in Road. Can you keep a longer road than me?' : 'Can you keep a longer road on this map?', challengeLink(c))}>
             <Share2 />
             Invite friends
           </button>
@@ -74,8 +74,8 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
       ) : (
         <>
           <p className="msg">{Date.now() >= Date.parse(c.ends) ? 'This one is over.' : c.sim !== SIM_VERSION ? 'The game’s rules changed since, so this one is closed.' : ''}</p>
-          <button className="pill" onClick={() => (daily ? location.reload() : void navigate({ to: '/daily' }))}>
-            Today’s challenge
+          <button className="pill" onClick={() => (weekly ? location.reload() : void navigate({ to: '/season' }))}>
+            This week’s map
           </button>
         </>
       )}

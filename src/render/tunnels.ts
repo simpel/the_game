@@ -5,12 +5,15 @@ import { cellOpen, tunnelCurve } from '../enemies/digger/tunnels';
 import { curveAt } from '../geometry/polyline';
 import { ctx } from './canvas';
 
-const FILL = 0.52;
-const EDGE = 0.18; // edge band, both sides together
+export const TUNNEL_FILL = 0.52;
+export const TUNNEL_EDGE = 0.18; // edge band, both sides together
+export const DIRT = '#b09a76';
+const FILL = TUNNEL_FILL;
+const EDGE = TUNNEL_EDGE;
 const SUB = 6; // curve points per cell
 
 /** Stable pseudo-random 0..1 per (a, b), so the dirt and the rubble don't flicker. */
-const hash = (a: number, b: number): number => {
+export const hash = (a: number, b: number): number => {
   const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
   return v - Math.floor(v);
 };
