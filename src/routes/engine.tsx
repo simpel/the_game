@@ -10,7 +10,7 @@ const C = {
   gold: "#d9a531",
   red: "#e05a47",
   blue: "#4a90b8",
-  ink: "#17231f",
+  ink: "#3a3a40",
   green: "#5aa469",
 };
 // fixed locale and zone: the server and the browser must print the same date

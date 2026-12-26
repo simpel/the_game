@@ -1,7 +1,7 @@
 import type { Point } from '../core/types';
 
-/** Adds a closed polygon to `path` with every corner rounded to radius `R` (smaller on short sides). */
-export function addRoundedPolygon(path: Path2D, points: Point[], R: number): void {
+/** Adds a closed polygon to `path` with every corner rounded to radius `R` (smaller on short sides, unless `clamp` is off and the caller has sized them). `R` may be a function of the corner's index. */
+export function addRoundedPolygon(path: Path2D, points: Point[], R: number | ((i: number) => number), clamp = true): void {
   const n = points.length;
   if (n < 3) return;
   const d = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -12,7 +12,7 @@ export function addRoundedPolygon(path: Path2D, points: Point[], R: number): voi
     const a = points[i];
     const b = points[(i + 1) % n];
     const prev = points[(i - 1 + n) % n];
-    path.arcTo(a.x, a.y, b.x, b.y, Math.min(R, 0.45 * Math.min(d(prev, a), d(a, b))));
+    path.arcTo(a.x, a.y, b.x, b.y, (r => (clamp ? Math.min(r, 0.45 * Math.min(d(prev, a), d(a, b))) : r))(typeof R === 'number' ? R : R(i)));
   }
   path.closePath();
 }

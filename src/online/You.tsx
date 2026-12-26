@@ -91,7 +91,7 @@ function Progress({ runs, signedIn }: { runs: MyRun[]; signedIn: boolean }) {
           const md = medal.get(r);
           return (
             <g key={i}>
-              <circle cx={x(i)} cy={y(r.road)} r={md == null ? 3.5 : 6.5 - md * 0.5} fill={md == null ? '#7b927d' : MEDALS[md]} stroke="var(--bg)" strokeWidth={1.5} />
+              <circle cx={x(i)} cy={y(r.road)} r={md == null ? 3.5 : 6.5 - md * 0.5} fill={md == null ? '#cdc3b2' : MEDALS[md]} stroke="var(--bg)" strokeWidth={1.5} />
               <circle className="hit" cx={x(i)} cy={y(r.road)} r={12} onPointerOver={(e) => e.pointerType === 'mouse' && setTip(i)} onClick={() => setTip(i)} />
             </g>
           );

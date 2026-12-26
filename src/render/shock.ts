@@ -1,5 +1,5 @@
 import { SONIC_TIME } from "../config/balance";
-import { PALETTE } from "./look";
+import { PALETTE } from "../config/palette";
 import { S } from "../core/state";
 import { shockRadius } from "../sim/sonic";
 import { ctx } from "./canvas";

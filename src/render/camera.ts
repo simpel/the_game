@@ -1,9 +1,10 @@
-// Camera: world (cells) ↔ screen (CSS px). cam.z = pixels per cell.
+// Camera: world (cells) ↔ screen (CSS px), through the tilted lens (canvas.ts). cam.z = pixels per cell at the
+// screen's middle.
 import { FIT_ZOOM_MAX, ZOOM_MAX, ZOOM_OUT_PAD } from "../config/balance";
 import { S } from "../core/state";
 import type { Point } from "../core/types";
 import { clamp } from "../core/util";
-import { screen } from "./canvas";
+import { project, screen, unproject } from "./canvas";
 
 export interface Cam {
   x: number;
@@ -15,14 +16,21 @@ let anim: { from: Cam; to: Cam; t: number } | null = null;
 
 const HUD_SPACE = 200; // vertical px kept for HUD and tray
 
-export const toWorld = (sx: number, sy: number): Point => ({
-  x: (sx - screen.width / 2) / cam.z + cam.x,
-  y: (sy - screen.height / 2) / cam.z + cam.y,
-});
-export const toScreen = (x: number, y: number): Point => ({
-  x: (x - cam.x) * cam.z + screen.width / 2,
-  y: (y - cam.y) * cam.z + screen.height / 2,
-});
+export const toWorld = (sx: number, sy: number): Point => {
+  const { u, v } = unproject(sx - screen.width / 2, sy - screen.height / 2);
+  return { x: u / cam.z + cam.x, y: v / cam.z + cam.y };
+};
+export const toScreen = (x: number, y: number): Point => {
+  const { dx, dy } = project((x - cam.x) * cam.z, (y - cam.y) * cam.z);
+  return { x: dx + screen.width / 2, y: dy + screen.height / 2 };
+};
+
+/** Moves the camera so that world point `anchor` lies under screen point (sx, sy). */
+export function pinTo(sx: number, sy: number, anchor: Point): void {
+  const { u, v } = unproject(sx - screen.width / 2, sy - screen.height / 2);
+  cam.x = anchor.x - u / cam.z;
+  cam.y = anchor.y - v / cam.z;
+}
 
 /** Bounding box of road, towers and tunnels. */
 export function mapBounds() {
@@ -121,8 +129,7 @@ export function zoomAt(
   anchor: Point = toWorld(sx, sy),
 ): void {
   cam.z = clamp(z, minZoom(), ZOOM_MAX);
-  cam.x = anchor.x - (sx - screen.width / 2) / cam.z;
-  cam.y = anchor.y - (sy - screen.height / 2) / cam.z;
+  pinTo(sx, sy, anchor);
 }
 
 export function tickCamera(dt: number): void {

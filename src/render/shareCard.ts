@@ -1,18 +1,18 @@
 // The pictures of a finished run that players share: the whole map as it stood, drawn by the game's own code, with
 // the score beside it. `tall` is the image itself, `wide` the preview of the run's link (/r/<id>).
 import { SITE } from '../app/site';
-import { PALETTE } from './look';
+import { PALETTE } from '../config/palette';
 import { roadLength, S } from '../core/state';
 import { view } from '../ui/view';
 import { cam, mapBounds } from './camera';
 import { ctx, drawInto, screen } from './canvas';
-import { draw } from './draw';
+import { drawFlat } from './flat';
 
 const SCALE = 2;
 const PAD = 2; // cells round the map…
 const MAX_ZOOM = 48; // …and a short road isn't blown up past this many px per cell
 const FONT = 'ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif';
-const QUIET = '#4c5f55';
+const QUIET = '#7d746a';
 
 /** Sizes at half the picture's; the map fills its part from the top left, the score's panel the rest. */
 const SHAPES = {
@@ -31,7 +31,7 @@ export function shareCard(shape: Shape, best: boolean): HTMLCanvasElement {
   drawMap(c, shape);
   c.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   c.globalAlpha = 1;
-  c.fillStyle = PALETTE.light;
+  c.fillStyle = PALETTE.road;
   if (shape === 'tall') tallScore(c, best);
   else wideScore(c, best);
   return card;
@@ -51,7 +51,7 @@ function drawMap(c: CanvasRenderingContext2D, shape: Shape): void {
     S.effects = []; // nor shot lines and sparks: the map, not the moment
     drawInto(c, () => {
       ctx.save();
-      draw();
+      drawFlat();
       ctx.restore();
     });
   } finally {

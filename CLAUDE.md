@@ -18,6 +18,7 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 - TanStack Start (React 19, file routes in `src/routes/`, server-rendered), Vite 8, TypeScript, Nitro for the Node server.
 - Postgres via Prisma 7 (`prisma/schema.prisma`, `prisma/migrations/`; game rules in SQL in `…_game_rules`), Better Auth (email link + 6-digit code, cookie sessions; `src/auth/`), Resend for email.
 - GSAP for DOM/UI motion only, `number-flow` (web component) for every count in the DOM (`ui/Count.tsx`).
+- three.js for everything standing on the map (`src/render/scene.ts`), over a flat 2D canvas.
 - The canvas never uses GSAP: it animates on the game clock (`S.time`), so pause and overlays freeze it.
 - No CDN. Styles in `src/style.css` (game) and `src/balance/balance.css` (/engine).
 

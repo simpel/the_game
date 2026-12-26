@@ -5,7 +5,7 @@
 // up the screen, bobbing, while its shadow lies apart from it on the ground, down-right along the light — the gap
 // is what makes it read as high up.
 import { HELI_BUILD_TIME, HELI_HEIGHT } from "../config/balance";
-import { CORNER, PALETTE } from "./look";
+import { PALETTE } from "../config/palette";
 import type { Point } from "../core/types";
 import { S } from "../core/state";
 import { shown } from "../towers/branches";
@@ -15,13 +15,15 @@ import { backOut, building, easeOut, stage, yardCorners } from "./depot";
 import { addFloorPath, house } from "./house";
 import { castPathShadow, DIR } from "./shadows";
 
+const ASPHALT = "#e2dbcf"; // a little lighter than the road's edges
+const ASPHALT_SIDE = PALETTE.roadEdge;
 const APRON_RISE = 0.04; // a low kerb: the paving stands this far up
 const APRON_MARGIN = 0.55; // paving out past the house's foot: a wide yard round it
 const YARD_MARGIN = 0.25; // and past the parking square
-export const APRON_CORNER = CORNER;
+export const APRON_CORNER = 0.12;
 const PLATE_HALF = 0.44; // the pad's plate: half its side, its height and corner rounding
 const PLATE_RISE = 0.035;
-const PLATE_CORNER = CORNER;
+const PLATE_CORNER = 0.1;
 
 /** How the yard stands right now: how far round its landing ring is drawn (first build) and the flyer's pop-in. */
 function yardLook() {
@@ -66,17 +68,17 @@ export function apronOutline(extra = 0): Point[] {
   ];
 }
 
-/** The house's paving (always) and the landing disc on it (with a Helipad), flat on the ground under the house. */
+/** The house's paving (always) and the landing disc on it (with a Helipad), flat on the ground under the house (its shadow falls across them). */
 export function drawApron(): void {
   // the house always stands on its paving; a Helipad stretches it out to the parking square
   const p = yardLook();
   const pts = apronOutline();
   // its kerb, swept up, then the top
-  ctx.fillStyle = PALETTE.ink;
+  ctx.fillStyle = ASPHALT_SIDE;
   ctx.beginPath();
   for (let t = 0; t <= APRON_RISE; t += 0.01) addFloorPath(ctx, pts, APRON_CORNER, 0, -t);
   ctx.fill();
-  ctx.fillStyle = PALETTE.paving;
+  ctx.fillStyle = ASPHALT;
   ctx.beginPath();
   addFloorPath(ctx, pts, APRON_CORNER, 0, -APRON_RISE);
   ctx.fill();
@@ -104,7 +106,7 @@ export function drawApron(): void {
   if (p.spread <= 0.005) return;
   // the landing spot: a light ring painted on (drawn round the first time)
   ctx.lineCap = "round";
-  ctx.strokeStyle = PALETTE.light;
+  ctx.strokeStyle = PALETTE.road;
   ctx.lineWidth = 0.06;
   ctx.beginPath();
   ctx.arc(c.x, c.y, 0.32, -Math.PI / 2, -Math.PI / 2 + p.spread * Math.PI * 2);
@@ -122,7 +124,7 @@ export function drawApron(): void {
 }
 
 /** The flyer's body radius: a round puck like a tower's floor (its outline, for the shadow too). */
-const BODY_R = 0.2;
+export const BODY_R = 0.2;
 let shape: Path2D | null = null;
 function heliShape(): Path2D {
   if (shape) return shape;
@@ -132,7 +134,7 @@ function heliShape(): Path2D {
 }
 
 /** Where and how the helicopter is drawn: ground point, height above it (bobbing in the air), scale. */
-function heliPose() {
+export function heliPose() {
   const h = S.heli;
   const p = yardLook();
   if (!h || !p || h.state === "down") return null;
@@ -155,6 +157,13 @@ export function helipadShadow(): void {
   const off = q.height * 1.15;
   castPathShadow(q.x + DIR.x * off, q.y + DIR.y * off, q.h.angle, q.scale, heliShape(), 0.03);
 }
+
+/** Darker shade of a #rrggbb colour, for a floor's side. */
+const shade = (hex: string, f: number): string => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (k: number) => Math.round(((n >> k) & 255) * f);
+  return `rgb(${c(16)},${c(8)},${c(0)})`;
+};
 
 /**
  * The flyer, abstract and in the towers' language: a stack of round floors (one more per Helipad level, up to
@@ -182,9 +191,10 @@ export function drawHeli(): void {
     ctx.globalAlpha = 1;
   }
   let r = BODY_R * scale;
+  const side = shade(HELI_COLOR, 0.78);
   for (let f = 0; f < floors; f++) {
     const rf = BODY_R * scale * (1 - 0.13 * f);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = side;
     ctx.beginPath();
     for (let t = 0; t <= FLOOR * scale; t += 0.015) {
       ctx.moveTo(x + rf, y - t);
@@ -201,7 +211,7 @@ export function drawHeli(): void {
   // the eye, toward where it faces; a flash when it fires
   const ca = Math.cos(h.angle);
   const sa = Math.sin(h.angle);
-  ctx.fillStyle = PALETTE.light;
+  ctx.fillStyle = PALETTE.road;
   ctx.beginPath();
   ctx.arc(x + ca * r * 0.42, y + sa * r * 0.42, r * 0.28, 0, Math.PI * 2);
   ctx.fill();

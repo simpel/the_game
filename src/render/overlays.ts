@@ -1,5 +1,5 @@
 // Map overlays for building: build spots and range rings.
-import { PALETTE } from './look';
+import { PALETTE } from '../config/palette';
 import { S } from '../core/state';
 import type { Point, Tower } from '../core/types';
 import { key } from '../core/util';

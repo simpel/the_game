@@ -1,5 +1,5 @@
 /* The public tuning page (tuning.html): the game's colours and type, a single column of cards. */
-:root{--bg:#b9cdb8;--ink:#17231f;--muted:#4c5f55;--card:#f4f0e2;--edge:#93ab94;--gold:#d9a531;--red:#e05a47;--blue:#4a90b8;--green:#5aa469}
+:root{--bg:#efe9df;--ink:#3a3a40;--muted:#a39a8f;--card:#fbfaf7;--edge:#d9d0c1;--gold:#d9a531;--red:#e05a47;--blue:#4a90b8;--green:#5aa469}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);
   font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}

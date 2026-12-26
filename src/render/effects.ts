@@ -81,9 +81,10 @@ export function drawShots(): void {
   }
 }
 
-export function drawEffects(): void {
+/** Short-lived effects; `all` off: only the ones lying on the ground (beams and shards fly in scene.ts). */
+export function drawEffects(all = true): void {
   for (const f of S.effects) {
-    if (f.t < 0) continue;
+    if (f.t < 0 || (!all && (f.kind === 'line' || f.kind === 'shard'))) continue;
     const k = f.t / f.life;
     ctx.globalAlpha = 1 - k;
     switch (f.kind) {

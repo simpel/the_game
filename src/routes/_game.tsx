@@ -52,6 +52,7 @@ function GameLayout() {
         </main>
       </noscript>
       <canvas id="c" role="img" aria-label="Road game board" />
+      <canvas id="s" aria-hidden="true" />
       <ClientOnly>
         <Suspense fallback={null}>
           <Stage />

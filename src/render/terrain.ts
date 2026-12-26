@@ -1,23 +1,30 @@
+import { TERRAIN_COLORS } from "../config/palette";
 import { REGION } from "../config/balance";
 import type { Point } from "../core/types";
 import { objectOutlines, regionObject } from "../world/terrain";
 import { ctx } from "./canvas";
-import { TERRAIN_COLORS } from "./look";
 import { addRoundedPolygon } from "./softShapes";
 
-/** Each object's outline at the corner radius they were built for (it follows the zoom). */
-const paths = new WeakMap<object, { radius: number; path: Path2D }>();
-function outlinePath(o: object, loops: Point[][], radius: number): Path2D {
+/** Each object's level paths at the corner radius they were built for (it follows the zoom). */
+const paths = new WeakMap<object, { radius: number; levels: Path2D[] }>();
+function levelPaths(
+  o: object,
+  outlines: Point[][][],
+  radius: number,
+): Path2D[] {
   const hit = paths.get(o);
-  if (hit?.radius === radius) return hit.path;
-  const path = new Path2D();
-  for (const loop of loops) addRoundedPolygon(path, loop, radius);
-  paths.set(o, { radius, path });
-  return path;
+  if (hit?.radius === radius) return hit.levels;
+  const levels = outlines.map((loops) => {
+    const path = new Path2D();
+    for (const loop of loops) addRoundedPolygon(path, loop, radius);
+    return path;
+  });
+  paths.set(o, { radius, levels });
+  return levels;
 }
 
-/** Lakes, mountains and grass in view: one flat shape each. */
-export function drawTerrain(v0: Point, v1: Point, radius: number): void {
+/** Lakes, mountains (unless they stand in 3D) and grass in view: one soft-cornered fill per level, levels nested inside each other. */
+export function drawTerrain(v0: Point, v1: Point, radius: number, mountains = true): void {
   for (
     let rx = Math.floor(v0.x / REGION) - 1;
     rx <= Math.floor(v1.x / REGION) + 1;
@@ -29,8 +36,10 @@ export function drawTerrain(v0: Point, v1: Point, radius: number): void {
       ry++
     ) {
       const o = regionObject(rx, ry);
-      if (!o) continue;
-      ctx.fillStyle = TERRAIN_COLORS[o.kind];
-      ctx.fill(outlinePath(o, objectOutlines(o)[0], radius)); // the outermost level holds the others
+      if (!o || (o.kind === "mtn" && !mountains)) continue;
+      levelPaths(o, objectOutlines(o), radius).forEach((path, level) => {
+        ctx.fillStyle = TERRAIN_COLORS[o.kind][level];
+        ctx.fill(path);
+      });
     }
 }

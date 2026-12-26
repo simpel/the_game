@@ -237,7 +237,7 @@ function Menu({ t }: { t: Upgradable }) {
           onClick={removePicked}
         >
           <Parts
-            icon={<X size={16} color="#17231f" />}
+            icon={<X size={16} color="#3a3a40" />}
             price={{ n: refund(t), prefix: "+", cls: "refund" }}
             name="Sell"
           />
