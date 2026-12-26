@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { bridge } from '../app/bridge';
 import { S } from '../core/state';
 import { viewed } from '../online/analytics';
+import { startPush } from '../online/push';
 import { device } from '../platform/device';
 import { allClosed, goBack, walked } from './back';
 import { useGameTick } from './hooks';
@@ -26,6 +27,8 @@ export function NativeApp({ path }: { path: string }) {
     device.app.onBack(back);
     device.app.onActive((active) => (active ? device.updates?.check() : bridge.pause?.()));
     device.app.onLink((to) => void navigate({ to }));
+    device.app.push?.onOpen((to) => void navigate({ to }));
+    startPush();
     bindTouch(back);
     const at = device.updates?.openAt();
     if (at && at !== '/') void navigate({ to: at });

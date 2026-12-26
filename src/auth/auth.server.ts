@@ -43,6 +43,7 @@ async function mergeGuest(guestId: string, userId: string): Promise<void> {
       tx.profile.findUnique({ where: { id: guestId } }),
       tx.run.count({ where: { userId } }),
     ]);
+    await tx.device.updateMany({ where: { userId: guestId }, data: { userId } });
     await tx.nameReport.updateMany({ where: { profileId: guestId }, data: { profileId: userId } });
     await tx.run.updateMany({ where: { userId: guestId }, data: { userId } });
     await tx.challenge.updateMany({ where: { createdBy: guestId }, data: { createdBy: userId } });

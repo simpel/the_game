@@ -2,10 +2,11 @@
 // the clients posted (verify = 'pending'), replays each with the game's own simulation, and writes the
 // verdict straight to Postgres (DATABASE_URL). Only runs it marks 'ok' reach the leaderboard (the road_on_run
 // trigger). It also runs the tuner (tuner.ts), checked every minute: when a season ends, the next one starts with numbers moved by
-// the runs it has verified.
+// the runs it has verified. And it tells phones about both (notify.ts).
 import pg from 'pg';
 import { SIM_VERSION } from '../sim/version';
 import { toTune, type Tune } from '../core/tune';
+import { tellPassed, tellSeason } from './notify';
 import { replay, type Submitted } from './replay';
 import { propose, seasonEnd } from './tuner';
 
@@ -63,6 +64,13 @@ async function tuneTick(db: Db): Promise<void> {
   log(id == null ? `tuner: set ${cur.id} was no longer live` : `tuner: season ${id} — ${next.reason}`);
 }
 
+/** Notifications going out: beside the replays, which don't wait for them. */
+const telling = new Set<Promise<void>>();
+function tell(work: Promise<void>): void {
+  const p: Promise<void> = work.catch((e) => log('notifying threw:', (e as Error).message)).finally(() => telling.delete(p));
+  telling.add(p);
+}
+
 async function main(): Promise<void> {
   if (!DATABASE_URL) {
     // don't crash-loop the deploy: say what's missing and wait to be configured
@@ -77,6 +85,7 @@ async function main(): Promise<void> {
     if (Date.now() - tunedAt > TUNE_EVERY_MS) {
       tunedAt = Date.now();
       await tuneTick(db).catch((e) => log('tuner threw:', (e as Error).message));
+      tell(tellSeason(db));
     }
     let data: (Submitted & { id: string; tune_id: number | null; challenge_ends: Date | null })[];
     try {
@@ -116,9 +125,11 @@ async function main(): Promise<void> {
         werr = (e as Error).message;
       }
       log(`run ${row.id}: ${verdict.verify} in ${ms} ms${reason ? ` (${reason})` : ''}${werr ? ` — write failed: ${werr}` : ''}`);
+      if (verdict.verify === 'ok' && !werr) tell(tellPassed(db, row.id));
       if (stopping) break;
     }
   }
+  await Promise.all(telling);
   await db.end();
   log('verifier stopped');
 }

@@ -23,6 +23,15 @@ export interface NativeApp {
   /** The phone's own sign-in sheet: a token for the server to check (and Apple's one-time code), or null when the
    *  player closed it. */
   signIn(provider: Provider): Promise<{ token: string; nonce: string; code?: string } | null>;
+  /** Notifications; null when this build can't. */
+  push: null | {
+    /** `ask`: puts the phone's own question to the player, if it hasn't been answered. */
+    permission(ask: boolean): Promise<'granted' | 'denied' | 'prompt'>;
+    /** What Apple or Google know this phone by. */
+    token(): Promise<string>;
+    /** A notification was tapped: the screen it is about. */
+    onOpen(fn: (path: string) => void): void;
+  };
   /** Android: to the home screen, the app staying as it is. */
   leave(): void;
 }

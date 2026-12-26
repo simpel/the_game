@@ -12,6 +12,7 @@ import { apiUrl } from '../platform/env';
 import { SIM_VERSION } from '../sim/version';
 import { device } from '../platform/device';
 import { useOnline } from './hooks';
+import { NotifyOffer } from './Notify';
 import { Screen } from './Screen';
 import { sendLink } from './sendLink';
 import { StandingsList } from './Standings';
@@ -80,6 +81,7 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
             <Share2 />
             Invite friends
           </button>
+          {mine && <NotifyOffer text="Tell me when I’m beaten" />}
         </>
       ) : updatable === 'ready' ? (
         <>

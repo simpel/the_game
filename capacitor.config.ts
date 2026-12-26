@@ -16,6 +16,8 @@ const config: CapacitorConfig = {
     SystemBars: { insetsHandling: 'native', initialViewportFitValueHint: 'cover', style: 'LIGHT' },
     // Apple and Google only: the others' SDKs stay out of the apps
     SocialLogin: { providers: { apple: true, google: true, facebook: false, twitter: false } },
+    // the app is open: it shows its own news, so no banner over the game
+    PushNotifications: { presentationOptions: [] },
     // over-the-air updates (src/platform/update.ts): signed bundles only, and back to the store's one if the game
     // hasn't drawn a frame in time
     LiveUpdate: { publicKey: UPDATE_KEY || undefined, readyTimeout: 20_000, autoBlockRolledBackBundles: true, autoDeleteBundles: true },

@@ -26,9 +26,44 @@ model Profile {
   challenges  Challenge[]
   reports     NameReport[] @relation("reported")
   reported    NameReport[] @relation("reporter")
+  devices     Device[]
+  passedTold  PassedTold[]
 
   @@index([bestRoad(sort: Desc)])
   @@map("profiles")
+}
+
+/// A phone that asked to be told things (online/devices.ts, server/notify.ts), by its token from Apple or Google.
+model Device {
+  token      String   @id
+  userId     String   @map("user_id")
+  /// 'ios' or 'android'
+  platform   String
+  /// a new season has started
+  season     Boolean
+  /// someone beat their road in a challenge
+  passed     Boolean
+  /// where it is, to tell it in the daytime
+  tz         String
+  /// the last season it was told of
+  seasonTold Int      @default(0) @map("season_told")
+  seenAt     DateTime @default(now()) @map("seen_at") @db.Timestamptz
+  profile    Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("devices")
+}
+
+/// When a player was last told they were beaten in a challenge: once, until they play there again.
+model PassedTold {
+  userId      String    @map("user_id")
+  challengeId String    @map("challenge_id")
+  at          DateTime  @default(now()) @db.Timestamptz
+  profile     Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, challengeId])
+  @@map("passed_told")
 }
 
 /// A name a player reported (online/reports.ts). `name` is what it was then.
@@ -100,18 +135,19 @@ model Share {
 /// 'daily' ones are from before) or a
 /// player's finished run sent to friends ('duel', /c/<id>).
 model Challenge {
-  id        String    @id
+  id        String       @id
   kind      String
-  day       DateTime? @db.Date
+  day       DateTime?    @db.Date
   seed      Int
-  tuneId    Int       @map("tune_id")
+  tuneId    Int          @map("tune_id")
   sim       String
-  createdBy String?   @map("created_by")
-  endsAt    DateTime  @map("ends_at") @db.Timestamptz
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  tune      Tune      @relation(fields: [tuneId], references: [id])
-  creator   Profile?  @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  createdBy String?      @map("created_by")
+  endsAt    DateTime     @map("ends_at") @db.Timestamptz
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  tune      Tune         @relation(fields: [tuneId], references: [id])
+  creator   Profile?     @relation(fields: [createdBy], references: [id], onDelete: SetNull)
   runs      Run[]
+  told      PassedTold[]
 
   @@unique([day, sim])
   @@map("challenges")

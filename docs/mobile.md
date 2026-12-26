@@ -37,6 +37,9 @@ Every deploy serves its own app bundle to the installed apps, so their rules mat
 
 Until then no update is served and the apps don't look for one. An app only trusts the key it was built with: lose the private half and installed apps can only be updated through the stores.
 
+## Notifications
+What is sent, and the Apple and Firebase setup: `docs/push.md`.
+
 ## Store pages
 Account deletion, reported names and the answers for both stores' privacy forms: `docs/store.md`.
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- public/favicon.svg in white, for the status bar -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="60" android:viewportHeight="60">
+    <group android:translateX="0.5" android:translateY="-4.5">
+        <path android:fillColor="#FFFFFF" android:pathData="M10.00 50.00L10.00 50.93A4.07 4.07 0 0 0 14.07 55.00L34.93 55.00A14.07 14.07 0 0 0 49.00 40.93L49.00 18.07A4.07 4.07 0 0 0 44.93 14.00L43.07 14.00A4.07 4.07 0 0 0 39.00 18.07L39.00 40.93A4.07 4.07 0 0 1 34.93 45.00L14.07 45.00A4.07 4.07 0 0 0 10.00 49.07Z" />
+    </group>
+</vector>
