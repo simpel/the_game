@@ -4,6 +4,7 @@ import { clamp } from '../core/util';
 import { ENEMIES } from '../enemies';
 import { TOWERS } from '../towers';
 import { ctx } from './canvas';
+import { drawn } from './recolor';
 import { clipToRoadEnd } from './road';
 import { castPathShadow } from './shadows';
 
@@ -56,7 +57,7 @@ export function drawEnemy(e: Enemy): void {
   ctx.scale(scale * (1 + wobble), scale * (1 - wobble * 0.6));
 
   ctx.globalAlpha = 0.22;
-  ctx.fillStyle = def.color;
+  ctx.fillStyle = drawn(def.color);
   ctx.fill(shape);
   ctx.globalAlpha = 1;
 
@@ -64,7 +65,7 @@ export function drawEnemy(e: Enemy): void {
   ctx.beginPath();
   ctx.rect(0.3 - 0.6 * health, -0.4, 0.6 * health + 0.01, 0.8);
   ctx.clip();
-  ctx.fillStyle = def.color;
+  ctx.fillStyle = drawn(def.color);
   ctx.fill(shape);
   ctx.restore();
 
@@ -82,6 +83,6 @@ export function drawEnemy(e: Enemy): void {
     ctx.globalAlpha = 1;
   }
   ctx.restore();
-  def.drawOver?.(ctx, e);
+  if (e.type !== 'boss') def.drawOver?.(ctx, e); // no ring round a boss
 }
 

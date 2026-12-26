@@ -1,6 +1,7 @@
 import { S } from '../core/state';
 import type { Bullet } from '../core/types';
 import { ctx } from './canvas';
+import { drawn } from './recolor';
 import { castShadow, circlePoints, DIR } from './shadows';
 
 /** A missile's height over the ground: an arc, highest halfway, landing on its target. */
@@ -93,7 +94,7 @@ export function drawEffects(all = true): void {
         ctx.moveTo(f.x1, f.y1);
         ctx.lineTo(f.x2, f.y2);
         ctx.lineWidth = f.width;
-        ctx.strokeStyle = f.color;
+        ctx.strokeStyle = drawn(f.color);
         ctx.stroke();
         break;
       case 'ring':
@@ -101,14 +102,14 @@ export function drawEffects(all = true): void {
         ctx.beginPath();
         ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
         ctx.lineWidth = 0.05;
-        ctx.strokeStyle = f.color;
+        ctx.strokeStyle = drawn(f.color);
         ctx.stroke();
         break;
       case 'shard':
         ctx.save();
         ctx.translate(f.x, f.y);
         ctx.rotate(f.rot);
-        ctx.fillStyle = f.color;
+        ctx.fillStyle = drawn(f.color);
         ctx.fillRect(-f.size, -f.size * 0.6, f.size * 2, f.size * 1.2);
         ctx.restore();
         break;
@@ -116,7 +117,7 @@ export function drawEffects(all = true): void {
         ctx.beginPath();
         ctx.arc(f.x, f.y, 0.12 + k * 0.35, 0, Math.PI * 2);
         ctx.lineWidth = 0.06 * (1 - k);
-        ctx.strokeStyle = f.color;
+        ctx.strokeStyle = drawn(f.color);
         ctx.stroke();
         break;
     }

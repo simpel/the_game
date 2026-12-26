@@ -23,6 +23,7 @@ import * as gates from './gate';
 import { BODY_R, heliPose } from './heli';
 import { addFloorPath, house } from './house';
 import { SHADOW_COLOR } from './shadows';
+import { drawn } from './recolor';
 import { addRoundedPolygon } from './softShapes';
 import { block, Blocks, matte, traced, turned } from './solids';
 import { bodyRadius, FLOOR_SHRINK, floorGrowth, popIn, shapePoints, type TowerLook } from './towers';
@@ -83,7 +84,8 @@ function build(): World {
 }
 
 const colors = new Map<string, THREE.Color>();
-const color = (hex: string): THREE.Color => {
+const color = (rules: string): THREE.Color => {
+  const hex = drawn(rules);
   let c = colors.get(hex);
   if (!c) colors.set(hex, (c = new THREE.Color(hex)));
   return c;
@@ -388,11 +390,12 @@ const hull = (l: number, w: number, cut: number) => [
 const DRILL_R = 0.13; // its axis's height
 const motor = () =>
   turned(-0.25, 0.0, (t) => {
-    const end = Math.min(1, t / 0.16, (1 - t) / 0.1); // rounded at both ends
+    const end = Math.min(1, t / 0.16); // rounded behind; in front a flat face, which the grooves run straight into
+    if (t === 1) return 0.0005;
     return Math.max(0.0005, 0.118 * Math.sqrt(1 - (1 - end) ** 2));
   });
 const drill = () =>
-  turned(-0.01, 0.27, (t, a) => {
+  turned(0, 0.27, (t, a) => {
     const cone = 0.118 * (1 - t) ** 0.8;
     const thread = Math.sin(2 * a - t * Math.PI * 5);
     const cut = THREE.MathUtils.smoothstep(thread, 0.55, 0.8);
