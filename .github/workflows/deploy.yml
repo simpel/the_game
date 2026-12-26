@@ -44,7 +44,7 @@ jobs:
           docker manifest inspect "ghcr.io/${GITHUB_REPOSITORY}/migrate:${SHA}" > /dev/null
       - name: Open SSH tunnel to Coolify (its port is not public)
         if: steps.cfg.outputs.configured == 'true'
-        # The `deploy` user's key may only forward to localhost:8000 (bibi's tools/server/bootstrap.sh).
+        # The `deploy` user's key may only forward to localhost:8000 (server/bootstrap.sh in simpel/infra).
         run: |
           install -m 700 -d ~/.ssh
           echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
