@@ -6,7 +6,7 @@ import { toTune, type Tune } from '../core/tune';
 import { prisma } from '../db/prisma.server';
 import { seasonEnd } from '../server/tuner';
 import { SIM_VERSION } from '../sim/version';
-import { report, standings } from './hub.server';
+import { names, report, standings } from './hub.server';
 import { seasonMap } from './season';
 
 /** One player on a challenge's board. */
@@ -128,8 +128,7 @@ export const createDuel = createServerFn({ method: 'POST' })
     });
   });
 
-/** Players' names and challenges' ends, so a report needs no database: refreshed every few minutes. */
-const names = new Map<string, { name: string; at: number }>();
+/** Challenges' ends, so a report needs no database. */
 const ends = new Map<string, number>();
 const NAME_MS = 5 * 60_000;
 

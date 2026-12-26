@@ -140,6 +140,18 @@ export function posted(id: string, userId: string): void {
   push(id, true);
 }
 
+/** Players' names, so a report needs no database: refreshed every few minutes (challenge.ts). */
+export const names = new Map<string, { name: string; at: number }>();
+
+/** An account is gone, or its name was reset: off the live boards now (still playing, they are back at their next report). */
+export function forgetPlayer(userId: string): void {
+  names.delete(userId);
+  for (const [id, c] of channels) {
+    c.live.delete(userId);
+    push(id, true);
+  }
+}
+
 /** Forgets players long gone in challenges nobody watches. */
 setInterval(() => {
   const now = Date.now();

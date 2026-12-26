@@ -8,6 +8,20 @@ let resend: Resend | null = null;
 
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Tells whoever looks after the board (REPORTS_EMAIL) that a name was reported; without it the console says so. */
+export async function sendReportEmail(name: string): Promise<void> {
+  const to = process.env.REPORTS_EMAIL;
+  const text = `A player reported the name “${name}”. Keep or reset it at the bottom of the leaderboard, signed in as a dev.`;
+  if (!to || !process.env.RESEND_API_KEY) return console.log(`[report] ${text}`);
+  try {
+    resend ??= new Resend(process.env.RESEND_API_KEY);
+    const { error } = await resend.emails.send({ from: FROM, to, subject: 'Road: a name was reported', text });
+    if (error) throw new Error(error.message);
+  } catch (e) {
+    console.error('[email] report not sent:', (e as Error).message);
+  }
+}
+
 export async function sendSignInEmail(to: string, parts: { url?: string; otp?: string }): Promise<void> {
   const { url, otp } = parts;
   const text = [

@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { bridge } from '../app/bridge';
 import { S } from '../core/state';
+import { viewed } from '../online/analytics';
 import { device } from '../platform/device';
 import { allClosed, goBack, walked } from './back';
 import { useGameTick } from './hooks';
@@ -30,7 +31,10 @@ export function NativeApp({ path }: { path: string }) {
     if (at && at !== '/') void navigate({ to: at });
     device.updates?.check();
   }, [navigate]);
-  useEffect(() => walked(path), [path]);
+  useEffect(() => {
+    walked(path);
+    viewed(path);
+  }, [path]);
   // an update takes over on the menu, once nobody has touched it for a moment
   const update = useUpdate();
   const waiting = path === '/' && update?.state === 'ready';

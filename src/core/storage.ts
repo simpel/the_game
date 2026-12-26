@@ -42,4 +42,9 @@ export const record = {
     // mirrored in a cookie, so the server renders the start screen with it
     if (typeof document !== 'undefined') document.cookie = `roadBest=${length}; path=/; max-age=31536000; samesite=lax`;
   },
+  clear(): void {
+    record.best = 0;
+    store.removeItem('roadBest');
+    document.cookie = 'roadBest=; path=/; max-age=0; samesite=lax';
+  },
 };

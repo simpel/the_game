@@ -3,14 +3,16 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeaders } from '@tanstack/react-start/server';
 import { auth, collecting, currentUser } from '../auth/auth.server';
+import { deleteAccount } from '../auth/deleteAccount.server';
 import { sendSignInEmail } from '../auth/email.server';
 import type { Provider } from '../auth/signInIds';
-import { signInWith } from '../auth/socialProviders.server';
+import { appleToken, signInWith } from '../auth/socialProviders.server';
 import type { RunStats } from '../core/state';
 import { prisma } from '../db/prisma.server';
 import type { Prisma } from '../generated/prisma/client';
 import { LATE_MS } from './challenge';
-import { posted as postedRun } from './hub.server';
+import { names, posted as postedRun } from './hub.server';
+import { cleanName, nameAllowed } from './names.server';
 
 const EMAIL = /^\S+@\S+\.\S+$/;
 
@@ -51,15 +53,36 @@ export const requestSignIn = createServerFn({ method: 'POST' })
 
 export const saveName = createServerFn({ method: 'POST' })
   .validator((d: unknown) => {
-    const name = String((d as { name?: unknown })?.name ?? '').trim().slice(0, 24);
+    const name = cleanName((d as { name?: unknown })?.name);
     if (!name) throw new Error('Pick a name');
     return { name };
   })
-  .handler(async ({ data: { name } }) => {
+  .handler(async ({ data: { name } }): Promise<{ name: string } | { error: string }> => {
     const user = await currentUser();
     if (!user) throw new Error('Not signed in');
+    if (!(await nameAllowed(name))) return { error: 'That name can’t be used. Pick another.' };
     await prisma.profile.update({ where: { id: user.id }, data: { displayName: name } });
+    names.delete(user.id);
     return { name };
+  });
+
+/** Deletes the player's account and everything on it, and ends this session. */
+export const deleteMyAccount = createServerFn({ method: 'POST' }).handler(async () => {
+  const user = await currentUser();
+  if (!user) throw new Error('Not signed in');
+  await deleteAccount(user.id);
+  await auth.api.signOut({ headers: getRequestHeaders() }).catch(() => {}); // the cookies; the session is gone already
+  return { ok: true };
+});
+
+/** After signing in with Apple on an iPhone: keeps what ends that sign-in when the account is deleted. */
+export const keepAppleCode = createServerFn({ method: 'POST' })
+  .validator((d: unknown) => ({ code: String((d as { code?: unknown })?.code ?? '').slice(0, 2000) }))
+  .handler(async ({ data: { code } }) => {
+    const user = await currentUser();
+    const got = user && code ? await appleToken(code) : null;
+    if (user && got) await prisma.account.updateMany({ where: { userId: user.id, providerId: 'apple', accountId: got.sub }, data: { refreshToken: got.token } });
+    return { ok: !!got };
   });
 
 /** The player has finished or skipped the tutorial: not again, on any device. */

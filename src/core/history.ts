@@ -91,6 +91,8 @@ export const history = {
     save(runs);
     return id;
   },
+  /** The account was deleted: its runs here go too. */
+  clear: (): void => [KEY, LEGACY, OLDEST].forEach((k) => store.removeItem(k)),
   /** These are on the server: on the account `userId`, or (none) on no account yet. */
   markPosted(ids: string[], userId?: string): void {
     const done = new Set(ids);

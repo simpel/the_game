@@ -3,7 +3,7 @@
 # All images come from the same SHA, so the verifier always has the rules the served game plays by.
 # In Coolify, put the domain on `web` with the container port: https://<domain>:3000
 # Set in Coolify: POSTGRES_PASSWORD, BETTER_AUTH_SECRET (openssl rand -base64 32), BETTER_AUTH_URL
-# (https://<domain>), RESEND_API_KEY, EMAIL_FROM (an address on a domain verified in Resend).
+# (https://<domain>), RESEND_API_KEY, EMAIL_FROM (an address on a domain verified in Resend), REPORTS_EMAIL (optional).
 x-database-url: &database-url postgresql://road:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/road
 
 services:
@@ -45,6 +45,8 @@ services:
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-Road <road@joelsanden.se>}
+      # told when a player reports a name (docs/store.md); unset: only logged
+      REPORTS_EMAIL: ${REPORTS_EMAIL:-}
       # signing in with Apple and Google (docs/sign-in.md); unset: by email only. Apple also needs APPLE_TEAM_ID
       APPLE_KEY_ID: ${APPLE_KEY_ID:-}
       APPLE_SIGN_IN_KEY: ${APPLE_SIGN_IN_KEY:-}

@@ -5,6 +5,7 @@ import { authClient } from '../auth/client';
 import type { Provider } from '../auth/signInIds';
 import { device } from '../platform/device';
 import { PendingButton } from '../ui/Pending';
+import { keepAppleCode } from './api';
 import { refreshSession } from './client';
 
 const NAME: Record<Provider, string> = { apple: 'Apple', google: 'Google' };
@@ -26,10 +27,12 @@ const LOGO: Record<Provider, ReactNode> = {
 
 async function signInWith(provider: Provider): Promise<void> {
   if (device.app) {
-    const idToken = await device.app.signIn(provider);
-    if (!idToken) return; // closed the sheet
+    const got = await device.app.signIn(provider);
+    if (!got) return; // closed the sheet
+    const { code, ...idToken } = got;
     const { error } = await authClient.signIn.social({ provider, idToken });
     if (error) throw error;
+    if (code) void keepAppleCode({ data: { code } }).catch(() => {});
     await refreshSession(); // the sheet turns into the profile
     return;
   }

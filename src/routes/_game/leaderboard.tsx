@@ -3,6 +3,8 @@ import { Link, createFileRoute } from '@tanstack/react-router';
 import { Trophy as TrophyIcon } from 'lucide-react';
 import { fetchBoard } from '../../online/board';
 import { useOnline } from '../../ui/hooks';
+import { PlayerName } from '../../ui/PlayerName';
+import { Reports } from '../../ui/Reports';
 import { Screen } from '../../ui/Screen';
 
 const TROPHY = ['#d9a531', '#a9b1ba', '#b87333']; // gold, silver, bronze
@@ -42,7 +44,7 @@ function Board() {
         {rows?.map((r) => (
           <li key={r.id} className={r.id === me ? 'me' : ''}>
             <span className="r">{r.rank <= 3 ? <Trophy color={TROPHY[r.rank - 1]} /> : r.rank}</span>
-            <span className="n">{r.display_name}</span>
+            <PlayerName id={r.id} name={r.display_name} me={r.id === me} report />
             <span className="v">{r.best_road}</span>
           </li>
         ))}
@@ -54,6 +56,7 @@ function Board() {
         </Link>
       )}
       {!board && <p className="msg">The leaderboard can't be reached just now.</p>}
+      <Reports />
     </Screen>
   );
 }

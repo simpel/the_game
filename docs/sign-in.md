@@ -8,7 +8,7 @@ Next to the email way (link or code). An account is found by its email, so Apple
 | Google | yes | yes | yes |
 
 - Code: `src/auth/socialProviders.server.ts` (server), `src/online/SignInWith.tsx` (buttons), `src/platform/native.ts` (the phones' sheets).
-- Only the email and the provider's ID for the player are kept. No name, picture or tokens.
+- Only the email and the provider's ID for the player are kept: no name or picture, and no tokens but Apple's refresh token, which ends the sign-in at Apple when the account is deleted (Apple requires it; `src/auth/deleteAccount.server.ts`).
 - The App Store requires Apple (or something like it) next to Google, so set up Apple first.
 - Someone who hides their email from Apple gets an address of Apple's own, and so an account of its own. On Android they sign in with that address by email. For our email to reach it, register the sending domain with Apple (below).
 

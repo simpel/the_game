@@ -13,20 +13,40 @@ datasource db {
 
 /// The player's name on the board and their best verified road (written by the road_on_run trigger only).
 model Profile {
-  id          String      @id
-  displayName String      @map("display_name")
-  bestRoad    Int         @default(0) @map("best_road")
+  id          String       @id
+  displayName String       @map("display_name")
+  bestRoad    Int          @default(0) @map("best_road")
   /// 'player' or 'dev' (the dev floater). Set by hand: update profiles set role = 'dev' where id = '…';
-  role        String      @default("player")
+  role        String       @default("player")
   /// When the player finished or skipped the first-run tutorial (null: show it on their next run, on any device).
-  onboardedAt DateTime?   @map("onboarded_at") @db.Timestamptz
-  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
-  user        User        @relation(fields: [id], references: [id], onDelete: Cascade)
+  onboardedAt DateTime?    @map("onboarded_at") @db.Timestamptz
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  user        User         @relation(fields: [id], references: [id], onDelete: Cascade)
   runs        Run[]
   challenges  Challenge[]
+  reports     NameReport[] @relation("reported")
+  reported    NameReport[] @relation("reporter")
 
   @@index([bestRoad(sort: Desc)])
   @@map("profiles")
+}
+
+/// A name a player reported (online/reports.ts). `name` is what it was then.
+model NameReport {
+  id         BigInt   @id @default(autoincrement())
+  profileId  String   @map("profile_id")
+  name       String
+  /// null once the one who reported it has deleted their account (or signed in: a guest's goes)
+  reportedBy String?  @map("reported_by")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  /// null: waiting · kept · reset (nobody can take the name again)
+  verdict    String?
+  profile    Profile  @relation("reported", fields: [profileId], references: [id], onDelete: Cascade)
+  reporter   Profile? @relation("reporter", fields: [reportedBy], references: [id], onDelete: SetNull)
+
+  @@index([profileId])
+  @@index([reportedBy])
+  @@map("name_reports")
 }
 
 /// A finished run with its replay. The verifier (src/server/worker.ts) replays it and sets `verify`;
