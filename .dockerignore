@@ -6,6 +6,7 @@ screenshots
 *.png
 .output
 dist-verifier
+dist-app
 src/generated
 # local secrets never go into an image
 .env

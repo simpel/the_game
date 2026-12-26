@@ -301,7 +301,7 @@ export function positionPopover(opening = false): void {
   const goal = opening || menuSettling ? cameraGoal() : cam;
   if (opening) layoutZ = goal.z;
   const k = goal.z / layoutZ;
-  const onScreen = project((stand.x - goal.x) * goal.z, (stand.y - goal.y) * goal.z, goal === cam ? lens : restLens());
+  const onScreen = project((stand.x - goal.x) * goal.z, (stand.y - goal.y) * goal.z, opening || menuSettling ? restLens() : lens);
   const p = { x: onScreen.dx + screen.width / 2, y: onScreen.dy + screen.height / 2 };
   const buttons = menuButtons();
   const tags = buttons.map(

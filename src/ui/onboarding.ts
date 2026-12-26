@@ -73,6 +73,7 @@ on('healed', () => tutorial.step === 'houseUpgrade' && go('waves')); // more hea
 // the menus open and close, and upgrades start, through 'changed'
 on('changed', () => {
   const s = tutorial.step;
+  if (!s) return; // before the first map there are no towers to look at either
   const t = placedTower();
   if (s === 'tower' && t && view.pick === t) go('upgrade');
   else if (s === 'upgrade' && t?.job) go('watchTower');

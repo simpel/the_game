@@ -8,6 +8,7 @@ import { S } from '../core/state';
 import type { Challenge } from '../online/challenge';
 import { follow, live, playable } from '../online/live';
 import { PREVIEW } from '../online/share';
+import { apiUrl } from '../platform/env';
 import { SIM_VERSION } from '../sim/version';
 import { useOnline } from './hooks';
 import { Screen } from './Screen';
@@ -58,7 +59,7 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
         {weekly ? `Season ${c.season}` : 'Challenge'}
         {ready && open && ` · ${left(c.ends)}`}
       </span>
-      {c.picture && <img src={`/api/share/${c.picture}.png`} width={PREVIEW.width} height={PREVIEW.height} alt={`The map as ${c.by ?? 'they'} left it`} />}
+      {c.picture && <img src={apiUrl(`/api/share/${c.picture}.png`)} width={PREVIEW.width} height={PREVIEW.height} alt={`The map as ${c.by ?? 'they'} left it`} />}
       <h2>{weekly ? 'One map all week, the same for everyone' : c.score ? `Beat ${c.by ?? 'a'}${c.by ? '’s' : ''} road of ${c.score.road}` : `${c.by ?? 'A friend'}’s map`}</h2>
       {open || !ready ? (
         <>

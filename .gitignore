@@ -2,6 +2,7 @@ node_modules
 dist
 .env
 dist-verifier
+dist-app
 *.local
 .output
 src/generated

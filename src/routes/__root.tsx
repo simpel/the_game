@@ -6,7 +6,8 @@ import css from '../style.css?url';
 import { useEffect, useState, type ReactNode } from 'react';
 import { TRACKER } from '../online/analytics';
 import { initOnline, seedSession } from '../online/client';
-import { fetchSession } from '../online/session';
+import { fetchSession, NOBODY } from '../online/session';
+import { isApp } from '../platform/env';
 import { SessionContext } from '../ui/hooks';
 import { markHydrated } from '../ui/Screen';
 
@@ -22,7 +23,8 @@ const LD = {
 export const Route = createRootRoute({
   // the session is per user: never cached by a shared cache
   headers: () => ({ 'Cache-Control': 'private, no-store' }),
-  loader: () => fetchSession(),
+  // the apps' one page is made at build time, for nobody: they ask as they start (online/client.ts initOnline)
+  loader: () => (isApp ? NOBODY : fetchSession()),
   // fetched with the first page only; the browser's Supabase client keeps it current after that
   staleTime: Infinity,
   shouldReload: false,

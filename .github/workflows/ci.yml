@@ -19,6 +19,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # the same screens and game as files, for the iOS and Android apps
+      - run: pnpm build:app
 
   publish-image:
     needs: check
