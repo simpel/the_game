@@ -16,7 +16,6 @@
     "typecheck": "tsc -p .",
     "docker:build": "docker build -t road .",
     "docker:run": "docker run --rm -p 8080:3000 --env-file .env.local road",
-    "coolify": "tools/server/coolify-tunnel.sh",
     "start": "node .output/server/index.mjs",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev && prisma generate"
