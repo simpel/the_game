@@ -1,9 +1,8 @@
-// Long cast shadows: every standing thing throws a flat shadow down-right, longer the taller it is.
+// Shadows of what flies (the helicopter, missiles), down-right of it on the ground: the gap shows its height.
 // Shadows are drawn opaque onto their own layer and laid over the ground in one go, so where two
 // overlap they don't darken twice.
 import type { Point } from '../core/types';
 import { ctx, screen } from './canvas';
-import { fillSweep } from './house';
 
 /** Shadow colour and strength over the ground. */
 export const SHADOW_COLOR = '#4a3f33';
@@ -83,26 +82,6 @@ export function castPathShadow(
   sctx.save();
   clip(sctx);
   sctx.fill(swept);
-  sctx.restore();
-}
-
-/** Shadow of a footprint of any shape (concave too), with rounded corners: swept along the light. */
-export function castOutlineShadow(outline: Point[], corner: number, height: number): void {
-  fillSweep(sctx, outline, corner, DIR.x * height, DIR.y * height, 0.04);
-}
-
-/**
- * Shadow of a ring wall (a stroked outline `width` wide) standing `height` tall: the ring swept along
- * the light as one path, so it fills once. `addPath` adds the outline at an offset.
- */
-export function castRingShadow(addPath: (c: CanvasRenderingContext2D, dx: number, dy: number) => void, width: number, height: number): void {
-  sctx.save();
-  sctx.strokeStyle = SHADOW_COLOR;
-  sctx.lineWidth = width;
-  sctx.lineJoin = 'round';
-  sctx.beginPath();
-  for (let d = 0; d <= height; d += 0.02) addPath(sctx, DIR.x * d, DIR.y * d);
-  sctx.stroke();
   sctx.restore();
 }
 

@@ -1,23 +1,21 @@
-// One frame, back to front: ground → terrain → build spots → tunnels → the house's paving → road → depot ground → long shadows
+// One frame, back to front: ground → terrain → build spots → tunnels → the house's paving → road → depot ground → flyers' shadows
 // → ranges → shots and effects → enemies → depot and helipad → towers → the helicopter. Shots start under their tower and land under their target.
-import { CORNER_RADIUS_PX } from "../config/balance";
-import { PALETTE } from "../config/palette";
+import { CORNER_PX, PALETTE } from "./look";
 import { S } from "../core/state";
 import { cam, toWorld } from "./camera";
 import { ctx, screen } from "./canvas";
 import {
-  depotShadow,
   drawDepot,
   drawDepotGround,
   drawDepotWalls,
 } from "./depot";
 import { drawEffects, drawShots, missileShadows } from "./effects";
-import { drawEnemy, enemyShadow } from "./enemies";
+import { drawEnemy } from "./enemies";
 import { drawBuildSpots, drawRanges } from "./overlays";
 import { clipToRoadEnd, drawRoad } from "./road";
 import { beginShadows, endShadows } from "./shadows";
 import { drawTerrain } from "./terrain";
-import { drawTower, towerShadow } from "./towers";
+import { drawTower } from "./towers";
 import { drawShock } from "./shock";
 import { drawApron, drawHeli, helipadShadow } from "./heli";
 import { drawTunnels } from "./tunnels";
@@ -41,7 +39,7 @@ export function draw(): void {
   const v1 = toWorld(W, H);
   const inView = (x: number, y: number, m = 1) =>
     x > v0.x - m && x < v1.x + m && y > v0.y - m && y < v1.y + m;
-  const radius = CORNER_RADIUS_PX / z;
+  const radius = CORNER_PX / z;
 
   drawTerrain(v0, v1, radius);
   drawTunnels();
@@ -49,15 +47,12 @@ export function draw(): void {
   drawApron(); // the house's paving, under the road that runs onto it
   drawRoad(radius);
   drawDepotGround();
-  drawDepotWalls(); // low enough to sit under the shadow layer: the house's shadow falls across it
+  drawDepotWalls();
 
-  // long shadows, over the ground and road, under everything standing
+  // only what flies casts a shadow: the gap to it shows the height
   beginShadows();
-  depotShadow();
   helipadShadow();
   missileShadows();
-  for (const t of S.towers) if (inView(t.x, t.y, 2)) towerShadow(t);
-  for (const e of S.enemies) if (inView(e.x, e.y)) enemyShadow(e);
   endShadows();
 
   drawRanges();

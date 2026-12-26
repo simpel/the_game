@@ -1,4 +1,4 @@
-import { PALETTE } from '../config/palette';
+import { PALETTE } from './look';
 import { S } from '../core/state';
 import type { Point } from '../core/types';
 import { cellOpen, tunnelCurve } from '../enemies/digger/tunnels';

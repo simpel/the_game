@@ -1,12 +1,11 @@
-import { PALETTE } from '../config/palette';
+import { PALETTE } from './look';
 import { S } from '../core/state';
-import type { Point, Tower } from '../core/types';
+import type { Tower } from '../core/types';
 import { TOWERS } from '../towers';
 import type { TowerShape } from '../towers/types';
 import { SHOWN_MAX, shown } from '../towers/branches';
 import { ctx } from './canvas';
-import { drawGate, gatePose, gateShadow } from './gate';
-import { castShadow, circlePoints } from './shadows';
+import { drawGate, gatePose } from './gate';
 
 /** Adds the outline to the path (a new path unless `begin` is off, so sweeps can be unioned into one fill). */
 function shapePath(shape: TowerShape, x: number, y: number, r: number, begin = true): void {
@@ -59,33 +58,6 @@ const popIn = (t: TowerLook): number => {
 const bodyRadius = (t: TowerLook): number =>
   0.3 * popIn(t) * (1 + 0.04 * (Math.min(t.level, 3 * SHOWN_MAX + 1) - 1)) * (TOWERS[t.type].turret ? 1 : 1 + 0.18 * t.kick);
 
-/** A tower's long shadow: taller with each level. */
-export function towerShadow(t: TowerLook): void {
-  if (t.type === 'gate') return gateShadow(t, popIn(t));
-  const r = bodyRadius(t);
-  const floors = 1 + shown(t.upgrades && 'power' in t.upgrades ? t.upgrades.power : 0);
-  castShadow(shapePoints(TOWERS[t.type].shape, t.x, t.y, r), (0.45 + 0.07 * (Math.min(t.level, 3 * SHOWN_MAX + 1) - 1) + 0.1 * (floors - 1)) * popIn(t));
-}
-
-/** The same outlines as shapePath, as points (for shadows). */
-function shapePoints(shape: TowerShape, x: number, y: number, r: number): Point[] {
-  const P = (px: number, py: number): Point => ({ x: x + px * r, y: y + py * r });
-  switch (shape) {
-    case 'circle':
-      return circlePoints(x, y, r);
-    case 'tri':
-      return [P(0, -1.1), P(1.05, 0.75), P(-1.05, 0.75)];
-    case 'diamond':
-      return [P(0, -1.15), P(1.15, 0), P(0, 1.15), P(-1.15, 0)];
-    case 'octa':
-      return Array.from({ length: 8 }, (_, i) => P(Math.cos((i + 0.5) * (Math.PI / 4)) * 1.05, Math.sin((i + 0.5) * (Math.PI / 4)) * 1.05));
-    case 'hex':
-      return Array.from({ length: 6 }, (_, i) => P(Math.cos(i * (Math.PI / 3)) * 1.08, Math.sin(i * (Math.PI / 3)) * 1.08));
-    default:
-      return circlePoints(x, y, r);
-  }
-}
-
 /** Height of one floor on screen, and how much smaller each floor up is. */
 const FLOOR = 0.08;
 const FLOOR_SHRINK = 0.13;
@@ -106,16 +78,9 @@ function floorGrowth(t: TowerLook, floors: number): number {
   return 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); // back-out: rises, overshoots a touch, settles
 }
 
-/** Darker shade of a #rrggbb colour, for a floor's sides. */
-const shade = (hex: string, f: number): string => {
-  const n = parseInt(hex.slice(1), 16);
-  const c = (s: number) => Math.round(((n >> s) & 255) * f);
-  return `rgb(${c(16)},${c(8)},${c(0)})`;
-};
-
 /**
  * A tower is a stack of floors like the house: the ground floor, plus one per Power level, each a
- * little smaller. Each floor is its darker side, then its top raised by FLOOR. A new floor grows in.
+ * little smaller. Each floor is its ink side, then its top raised by FLOOR. A new floor grows in.
  */
 export function drawTower(t: TowerLook): void {
   const def = TOWERS[t.type];
@@ -137,14 +102,13 @@ export function drawTower(t: TowerLook): void {
   const x = t.x - (def.turret ? ca * k * 0.06 : 0);
   let y = t.y - (def.turret ? sa * k * 0.06 : 0);
   let r = r0;
-  const side = shade(def.color, 0.78);
   for (let f = 0; f < floors; f++) {
     const newest = f === floors - 1 && f > 0;
     const h = FLOOR * (newest ? grow : 1);
     const rf = r0 * (1 - FLOOR_SHRINK * f) * (newest ? 0.7 + 0.3 * grow : 1);
-    ctx.fillStyle = side;
+    ctx.fillStyle = PALETTE.ink;
     ctx.beginPath();
-    for (let d = 0; d < h; d += 0.02) shapePath(def.shape, x, y - d, rf, false); // the side: the floor's outline swept up to its top
+    for (let d = 0; d < h; d += 0.01) shapePath(def.shape, x, y - d, rf, false); // the side: the floor's outline swept up to its top
     ctx.fill();
     y -= h;
     ctx.fillStyle = def.color;
@@ -153,7 +117,7 @@ export function drawTower(t: TowerLook): void {
     r = rf;
   }
 
-  ctx.fillStyle = PALETTE.road;
+  ctx.fillStyle = PALETTE.light;
   ctx.beginPath();
   if (def.turret) ctx.arc(x + ca * r * 0.42 * (1 - 0.35 * k), y + sa * r * 0.42 * (1 - 0.35 * k), r * 0.26, 0, Math.PI * 2);
   else ctx.arc(x, y + (def.shape === 'tri' ? r * 0.15 : 0), r * 0.22, 0, Math.PI * 2);

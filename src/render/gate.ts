@@ -4,7 +4,6 @@ import { GATE_SPAN, gateCell, gatePosts, gunMount } from '../towers/gate';
 import { tunnelSpot } from '../enemies/digger/tunnels';
 import { shown } from '../towers/branches';
 import { ctx } from './canvas';
-import { castShadow, circlePoints } from './shadows';
 import type { TowerLook } from './towers';
 
 const METAL = '#7b8592';
@@ -73,17 +72,6 @@ function raisedDisc(x: number, y: number, r: number, h: number, side: string, to
   ctx.beginPath();
   ctx.arc(x, y - h, r, 0, Math.PI * 2);
   ctx.fill();
-}
-
-export function gateShadow(t: TowerLook, grow: number): void {
-  const p = gatePose(t);
-  const h = heightOf(t) * Math.max(0.15, standing(t));
-  castShadow(box(p.x, p.y, p.angle, (depthOf(t) / 2) * grow, GATE_SPAN * grow), h * 3 * grow);
-  for (const q of gatePosts(t)) castShadow(circlePoints(q.x, q.y, pillarR(t) * grow), (h + 0.08) * 3 * grow);
-  if (gunsOf(t)) {
-    const m = gunMount(t);
-    castShadow(circlePoints(m.x, m.y, deckR(t) * grow), (postH(t) + DECK) * 3 * grow);
-  }
 }
 
 /**

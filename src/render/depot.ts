@@ -1,4 +1,4 @@
-import { PALETTE } from "../config/palette";
+import { CORNER, PALETTE } from "./look";
 import { DEPOT_RADIUS, WALL_GAP } from "../config/balance";
 import type { Point } from "../core/types";
 import { on } from "../core/events";
@@ -17,16 +17,7 @@ import {
 import { floorsStanding, GUN_FLOOR } from "../world/house";
 import { yard, YARD_HALF } from "../sim/heli";
 import { APRON_CORNER, apronOutline } from "./heli";
-import {
-  castOutlineShadow,
-  castRingShadow,
-  DIR,
-  SHADOW_COLOR,
-} from "./shadows";
-
-/** Shadow length of the whole house on the ground, and of the upper floor on the roof below. */
-const HEIGHT = 1.9;
-const UPPER_SHADOW = 0.4;
+import { DIR, SHADOW_COLOR } from "./shadows";
 
 /**
  * The house tears down as lives drop: four floors, each breaking down in three steps (twelve in all),
@@ -44,10 +35,6 @@ function standing(): number[] {
     intact.k[i] += (target[i] - intact.k[i]) * ease;
   return intact.k;
 }
-
-/** Wall height of the whole house as it stands. */
-const standingHeight = (look: HouseLook, k: number[]): number =>
-  look.floors.reduce((a, f, i) => a + f.rise * k[i], 0);
 
 /** A floor at `k` of its height. */
 const sunk = (f: Floor, k: number): Floor => ({
@@ -70,19 +57,7 @@ export const backOut = (t: number): number =>
 export const stage = (f: number, n: number, i: number, ease = easeOut): number =>
   ease(clamp(f * n - i, 0, 1));
 
-export function depotShadow(): void {
-  const h = house();
-  const k = standing();
-  const full = h.floors.reduce((a, f) => a + f.rise, 0);
-  castOutlineShadow(
-    h.ground.outline,
-    h.corner,
-    HEIGHT * (standingHeight(h, k) / full),
-  );
-  wallShadow(h);
-}
-
-/** The slow field round the house, on the ground under its shadow. */
+/** The slow field round the house, on the ground. */
 export function drawDepotGround(): void {
   let field = depotStats().fieldRange;
   const f = building("field");
@@ -132,12 +107,12 @@ function drawAlarm(): void {
 
 /** One floor: its walls (the base swept up to the roof), then the roof. Leaves the context translated to the roof. */
 function drawFloor(f: Floor, look: HouseLook, roof: string): void {
-  ctx.fillStyle = look.side;
-  fillSweep(ctx, f.outline, look.corner, 0, -f.rise);
+  ctx.fillStyle = PALETTE.ink;
+  fillSweep(ctx, f.outline, CORNER, 0, -f.rise);
   ctx.translate(0, -f.rise);
   ctx.fillStyle = roof;
   ctx.beginPath();
-  addFloorPath(ctx, f.outline, look.corner);
+  addFloorPath(ctx, f.outline, CORNER);
   ctx.fill();
 }
 
@@ -181,7 +156,7 @@ function drawGun(look: HouseLook): void {
   if (pad > 0.01) {
     const h = (gunRadius(3) + 0.05) * (0.6 + 0.4 * pad);
     ctx.globalAlpha = pad;
-    ctx.fillStyle = PALETTE.road;
+    ctx.fillStyle = PALETTE.light;
     ctx.beginPath();
     ctx.roundRect(x0 - h, spot.y - h, h * 2, h * 2, 0.07);
     ctx.fill();
@@ -233,7 +208,7 @@ function drawGun(look: HouseLook): void {
     ctx.beginPath();
     ctx.roundRect(-L / 2, -W / 2 + 0.025, L, W, W * 0.3);
     ctx.fill();
-    ctx.fillStyle = PALETTE.road;
+    ctx.fillStyle = PALETTE.light;
     ctx.beginPath();
     ctx.roundRect(-L / 2, -W / 2, L, W, W * 0.3);
     ctx.fill();
@@ -291,18 +266,6 @@ export function drawDepot(): void {
   const k = standing();
   look.floors.forEach((f, i) => {
     if (k[i] < 0.02) return;
-    if (i > 0) {
-      // this floor's shadow on the roof below (the context sits on that roof)
-      ctx.save();
-      ctx.beginPath();
-      addFloorPath(ctx, look.floors[i - 1].outline, look.corner);
-      ctx.clip();
-      ctx.globalAlpha = 0.2;
-      ctx.fillStyle = SHADOW_COLOR;
-      const len = UPPER_SHADOW * k[i] * (f.rise / look.ground.rise);
-      fillSweep(ctx, f.outline, look.corner, DIR.x * len, DIR.y * len);
-      ctx.restore();
-    }
     drawFloor(sunk(f, k[i]), look, look.roofs[i]);
   });
   ctx.restore();
@@ -411,22 +374,8 @@ function wallShape(look: HouseLook) {
   };
 }
 
-/** The wall's shadow, on the shared shadow layer: as long per unit of height as the house's, kept off the house. */
-function wallShadow(look: HouseLook): void {
-  const w = wallShape(look);
-  if (!w) return;
-  const full = look.floors.reduce((t, fl) => t + fl.rise, 0);
-  const len = Math.min(w.rise * (HEIGHT / full), WALL_GAP - 0.15);
-  castRingShadow(
-    (c, dx, dy) => addFloorPath(c, w.ring, RING_CORNER, dx, dy),
-    w.width,
-    len,
-  );
-}
-
 /**
- * The wall, drawn with the ground (before the shadow layer goes down), so the house's shadow falls
- * across it.
+ * The wall, drawn with the ground.
  */
 export function drawDepotWalls(): void {
   const look = house();
@@ -438,7 +387,7 @@ export function drawDepotWalls(): void {
   ctx.lineCap = "butt"; // round caps would close the gaps between battlements
   ctx.lineWidth = w.width;
   // the side, swept up, then the top
-  ctx.strokeStyle = look.side;
+  ctx.strokeStyle = PALETTE.ink;
   ctx.beginPath();
   for (let h = 0; h < rise; h += 0.015)
     addFloorPath(ctx, ring, RING_CORNER, 0, -h); // one stroke: the side is opaque
@@ -450,7 +399,7 @@ export function drawDepotWalls(): void {
   if (crenel > 0.01) {
     const up = 0.05 * crenel;
     ctx.setLineDash([0.09, 0.07]);
-    ctx.strokeStyle = look.side;
+    ctx.strokeStyle = PALETTE.ink;
     ctx.beginPath();
     for (let h = 0; h < up; h += 0.012)
       addFloorPath(ctx, ring, RING_CORNER, 0, -rise - h);
