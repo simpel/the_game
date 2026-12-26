@@ -12,7 +12,7 @@ import { roadPos } from "../world/road";
 import type { Point, TowerType, Upgradable } from "../core/types";
 import { cam, cameraGoal, cameraMoving, fitCamera } from "../render/camera";
 import { house } from "../render/house";
-import { screen } from "../render/canvas";
+import { lens, project, restLens, screen } from "../render/canvas";
 import * as act from "../sim/log";
 import * as motion from "./motion";
 import gsap from "gsap";
@@ -301,10 +301,8 @@ export function positionPopover(opening = false): void {
   const goal = opening || menuSettling ? cameraGoal() : cam;
   if (opening) layoutZ = goal.z;
   const k = goal.z / layoutZ;
-  const p = {
-    x: (stand.x - goal.x) * goal.z + screen.width / 2,
-    y: (stand.y - goal.y) * goal.z + screen.height / 2,
-  };
+  const onScreen = project((stand.x - goal.x) * goal.z, (stand.y - goal.y) * goal.z, goal === cam ? lens : restLens());
+  const p = { x: onScreen.dx + screen.width / 2, y: onScreen.dy + screen.height / 2 };
   const buttons = menuButtons();
   const tags = buttons.map(
     (b) => (b.querySelector(".tag") as HTMLElement | null)?.offsetWidth ?? 0,

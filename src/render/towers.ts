@@ -50,13 +50,13 @@ function shapePath(shape: TowerShape, x: number, y: number, r: number, begin = t
 export type TowerLook = Pick<Tower, 'type' | 'x' | 'y' | 'level' | 'kick' | 'angle' | 'born'> & Partial<Pick<Tower, 'jam' | 'job' | 'upgrades' | 'hp' | 'maxHp' | 'hitAt'>>;
 
 /** Pop-in on placing (on the always-running clock, so it plays while paused). */
-const popIn = (t: TowerLook): number => {
+export const popIn = (t: TowerLook): number => {
   const age = (S ? S.clock : Infinity) - t.born; // no game yet (an icon on a screen opened first): fully in
   return age < 0.3 ? 1 - Math.pow(1 - age / 0.3, 3) + Math.sin((age / 0.3) * Math.PI) * 0.15 : 1;
 };
 
 /** Body radius: grows a little per level; non-turrets swell when they fire. */
-const bodyRadius = (t: TowerLook): number =>
+export const bodyRadius = (t: TowerLook): number =>
   0.3 * popIn(t) * (1 + 0.04 * (Math.min(t.level, 3 * SHOWN_MAX + 1) - 1)) * (TOWERS[t.type].turret ? 1 : 1 + 0.18 * t.kick);
 
 /** A tower's long shadow: taller with each level. */
@@ -68,7 +68,7 @@ export function towerShadow(t: TowerLook): void {
 }
 
 /** The same outlines as shapePath, as points (for shadows). */
-function shapePoints(shape: TowerShape, x: number, y: number, r: number): Point[] {
+export function shapePoints(shape: TowerShape, x: number, y: number, r: number): Point[] {
   const P = (px: number, py: number): Point => ({ x: x + px * r, y: y + py * r });
   switch (shape) {
     case 'circle':
@@ -88,13 +88,13 @@ function shapePoints(shape: TowerShape, x: number, y: number, r: number): Point[
 
 /** Height of one floor on screen, and how much smaller each floor up is. */
 const FLOOR = 0.08;
-const FLOOR_SHRINK = 0.13;
+export const FLOOR_SHRINK = 0.13;
 
 /** When each tower last gained a floor (S.clock), for the grow-in; render-only. */
 const floorSeen = new WeakMap<object, { floors: number; at: number }>();
 
 /** How far the newest floor has grown in, 0 → 1. */
-function floorGrowth(t: TowerLook, floors: number): number {
+export function floorGrowth(t: TowerLook, floors: number): number {
   const seen = floorSeen.get(t);
   if (!seen) {
     floorSeen.set(t, { floors, at: -9 });
@@ -121,10 +121,7 @@ export function drawTower(t: TowerLook): void {
   const def = TOWERS[t.type];
   if (t.type === 'gate') {
     drawGate(t, popIn(t));
-    if (t.job) {
-      const p = gatePose(t);
-      drawProgressRing(p.x, p.y, 0.62, 1 - t.job.left / t.job.duration, def.color);
-    }
+    drawTowerFoot(t);
     return;
   }
   const k = t.kick;
@@ -184,8 +181,20 @@ export function drawTower(t: TowerLook): void {
     ctx.fill();
     ctx.globalAlpha /= 0.55;
   }
-  // a ring on the ground round the foot (the widest floor, and the diamond's points), clear of the body even though the floors rise above it
-  if (t.job) drawProgressRing(t.x, t.y, r0 * 1.2 + 0.14, 1 - t.job.left / t.job.duration, def.color);
+  drawTowerFoot(t, r);
+}
+
+/** What lies on the ground round a tower: the running upgrade's ring and a pip per upgrade. `r`: its top floor's radius. */
+export function drawTowerFoot(t: TowerLook, r = bodyRadius(t)): void {
+  const color = TOWERS[t.type].color;
+  const done = t.job ? 1 - t.job.left / t.job.duration : 0;
+  if (t.type === 'gate') {
+    const p = gatePose(t);
+    if (t.job) drawProgressRing(p.x, p.y, 0.62, done, color);
+    return;
+  }
+  // clear of the widest floor and the diamond's points
+  if (t.job) drawProgressRing(t.x, t.y, bodyRadius(t) * 1.2 + 0.14, done, color);
   const pips = Math.min(t.level, 10); // one pip per upgrade, up to nine in a row
   for (let i = 1; i < pips; i++) {
     ctx.fillStyle = PALETTE.ink;

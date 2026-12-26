@@ -7,10 +7,10 @@ import { ctx } from './canvas';
 import { castShadow, circlePoints } from './shadows';
 import type { TowerLook } from './towers';
 
-const METAL = '#7b8592';
-const METAL_SIDE = '#59616c';
-const BROKEN = '#a39d94';
-const TURRET = '#3f454e';
+export const METAL = '#7b8592';
+export const METAL_SIDE = '#59616c';
+export const BROKEN = '#a39d94';
+export const TURRET = '#3f454e';
 
 /** Where a gate stands and which way its tunnel runs there (a drag ghost off any tunnel: flat, facing right). */
 export function gatePose(t: Pick<TowerLook, 'x' | 'y'>): { x: number; y: number; angle: number } {
@@ -18,21 +18,21 @@ export function gatePose(t: Pick<TowerLook, 'x' | 'y'>): { x: number; y: number;
   return g ? tunnelSpot(g.tunnel, g.i) : { x: t.x, y: t.y, angle: Math.PI / 2 }; // off any tunnel (a ghost, the tray): the wall lies flat
 }
 
-const armorOf = (t: TowerLook): number => shown(t.upgrades?.armor ?? 0);
-const gunsOf = (t: TowerLook): number => shown(t.upgrades?.guns ?? 0);
+export const armorOf = (t: TowerLook): number => shown(t.upgrades?.armor ?? 0);
+export const gunsOf = (t: TowerLook): number => shown(t.upgrades?.guns ?? 0);
 /** Depth along the tunnel and full height: a bulkier, taller wall each Armor level. */
-const depthOf = (t: TowerLook): number => 0.3 + 0.04 * armorOf(t);
-const heightOf = (t: TowerLook): number => 0.2 + 0.05 * armorOf(t);
-const pillarR = (t: TowerLook): number => 0.17 + 0.012 * armorOf(t);
+export const depthOf = (t: TowerLook): number => 0.3 + 0.04 * armorOf(t);
+export const heightOf = (t: TowerLook): number => 0.2 + 0.05 * armorOf(t);
+export const pillarR = (t: TowerLook): number => 0.17 + 0.012 * armorOf(t);
 /** The lookout post: a round stem, a wider round deck on top; taller and broader per Guns level. */
-const stemR = (t: TowerLook): number => 0.12 + 0.012 * gunsOf(t);
-const deckR = (t: TowerLook): number => 0.22 + 0.025 * gunsOf(t);
-const postH = (t: TowerLook): number => 0.2 + 0.08 * gunsOf(t);
-const DECK = 0.05; // the deck's thickness
+export const stemR = (t: TowerLook): number => 0.12 + 0.012 * gunsOf(t);
+export const deckR = (t: TowerLook): number => 0.22 + 0.025 * gunsOf(t);
+export const postH = (t: TowerLook): number => 0.2 + 0.08 * gunsOf(t);
+export const DECK = 0.05; // the deck's thickness
 
 /** The height share drawn: it eases down a step per hit and back up when repaired (render-only). */
 const sinkSeen = new WeakMap<object, number>();
-function standing(t: TowerLook): number {
+export function standing(t: TowerLook): number {
   const real = t.maxHp ? Math.max(0, t.hp! / t.maxHp) : 1;
   const was = sinkSeen.get(t) ?? real;
   const now = was + (real - was) * 0.12;

@@ -1,5 +1,5 @@
 import { PALETTE } from "../config/palette";
-import { ROAD_BORDER, ROAD_SURFACE, ROAD_WIDTH } from "../config/balance";
+import { ROAD_WIDTH } from "../config/balance";
 import type { Point } from "../core/types";
 import { S } from "../core/state";
 import { dedupe, widen } from "../geometry/polyline";
@@ -8,8 +8,6 @@ import { ctx } from "./canvas";
 import { addRoundedPolygon } from "./softShapes";
 
 const EDGE = ROAD_WIDTH;
-const SURFACE = ROAD_SURFACE;
-const BORDER = ROAD_BORDER;
 
 /**
  * Corner radius per vertex of `widen(points, h)`. Every side of the road is an offset of one centre arc, so a
@@ -50,7 +48,7 @@ function roadRadii(
 }
 
 /**
- * The road's two polygons, rebuilt only when what they depend on changes (the road, how far it is drawn out, the
+ * The road's polygon, rebuilt only when what it depends on changes (the road, how far it is drawn out, the
  * corner radius, which follows the zoom): a long road is hundreds of soft corners.
  */
 const built = {
@@ -58,58 +56,36 @@ const built = {
   cells: 0,
   drawn: -1,
   radius: -1,
-  paths: [] as Path2D[],
+  path: new Path2D(),
 };
-function roadPaths(radius: number): Path2D[] {
+function roadPath(radius: number): Path2D {
   if (
     built.road === S.road &&
     built.cells === S.road.length &&
     built.drawn === S.drawnLength &&
     built.radius === radius
   )
-    return built.paths;
+    return built.path;
   const line = dedupe(roadOutline(S.drawnLength));
-  const end = line[line.length - 1];
-  const out = roadPos(S.drawnLength).angle + Math.PI; // pointing away from the depot
-  const capped = [
-    ...line.slice(0, -1),
-    { x: end.x + Math.cos(out) * BORDER, y: end.y + Math.sin(out) * BORDER },
-  ];
-  const paths = (
-    [
-      [capped, EDGE],
-      [line, SURFACE],
-    ] as const
-  ).map(([points, width]) => {
-    const path = new Path2D();
-    addRoundedPolygon(
-      path,
-      widen(points, width / 2),
-      roadRadii(points, width / 2, radius),
-      false,
-    );
-    return path;
-  });
+  const path = new Path2D();
+  addRoundedPolygon(path, widen(line, EDGE / 2), roadRadii(line, EDGE / 2, radius), false);
   Object.assign(built, {
     road: S.road,
     cells: S.road.length,
     drawn: S.drawnLength,
     radius,
-    paths,
+    path,
   });
-  return paths;
+  return path;
 }
 
-/** The road as drawn so far: an edge and a surface polygon, every corner soft. The far end has a border too. */
+/** The road as drawn so far: one plain shape, no border, every corner soft. */
 export function drawRoad(radius: number): void {
-  const [edge, surface] = roadPaths(radius);
-  ctx.fillStyle = PALETTE.roadEdge;
-  ctx.fill(edge);
   ctx.fillStyle = PALETTE.road;
-  ctx.fill(surface);
+  ctx.fill(roadPath(radius));
 }
 
-/** Clips drawing to the road side of its far end, so new enemies (and their shadows) come out from under the border. */
+/** Clips drawing to the road side of its far end, so new enemies (and their shadows) come out from under it. */
 export function clipToRoadEnd(c: CanvasRenderingContext2D = ctx): void {
   const end = S.road[S.road.length - 1];
   const out = roadPos(S.road.length - 1).angle + Math.PI;

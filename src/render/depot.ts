@@ -34,7 +34,7 @@ const UPPER_SHADOW = 0.4;
  * clock, so floors sink and rise, never pop. The ground floor always keeps its last third.
  */
 const intact = { game: null as unknown, k: [1, 1, 1, 1], at: 0 };
-function standing(): number[] {
+export function standing(): number[] {
   if (intact.game !== S)
     Object.assign(intact, { game: S, k: [1, 1, 1, 1], at: S.clock });
   const target = floorsStanding();
@@ -146,9 +146,9 @@ function drawFloor(f: Floor, look: HouseLook, roof: string): void {
  * dark, with a light eye that turns to its target. Each level also makes it wider. It stands on a
  * flat light pad, its place on the roof.
  */
-const GUN_SHRINK = 0.13;
+export const GUN_SHRINK = 0.13;
 const GUN_SIDE = "#26262b";
-const gunRadius = (level: number): number => guardBarrel(level);
+export const gunRadius = (level: number): number => guardBarrel(level);
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** The gun's spot on the ground floor's roof (see house.ts), raised by that floor as it stands. */
@@ -260,7 +260,7 @@ on("depotHit", () => {
   const lost = flash.game === S && S.lives < flash.lives;
   Object.assign(flash, { game: S, lives: S.lives }, lost ? { at: S.clock } : {});
 });
-function drawHitFlash(): void {
+export function drawHitFlash(): void {
   if (flash.game !== S) Object.assign(flash, { game: S, lives: S.lives, at: -9 }); // a new game: start from its lives
   const t = (S.clock - flash.at) / FLASH;
   if (flash.game !== S || t < 0 || t >= 1) return;
@@ -328,7 +328,7 @@ export function hull(pts: Point[]): Point[] {
 }
 
 /** The house's hull pushed out by `d` cells from its centre, starting at its top point (12 o'clock). */
-function ringAround(look: HouseLook, d: number): Point[] {
+export function ringAround(look: HouseLook, d: number): Point[] {
   // round the house's paving (which takes in the helicopter's parking square), the same rectangle, `d` out
   void look;
   const out = apronOutline(d);
@@ -349,7 +349,7 @@ export function yardCorners(): Point[] {
 }
 
 /** Corner rounding for the walls and the progress line, in cells. */
-const RING_CORNER = APRON_CORNER + 0.05; // round with the paving's corners
+export const RING_CORNER = APRON_CORNER + 0.05; // round with the paving's corners
 const trace = (pts: Point[], dx = 0, dy = 0): void => {
   ctx.beginPath();
   addFloorPath(ctx, pts, RING_CORNER, dx, dy);
@@ -380,7 +380,7 @@ function wallStanding(): number {
  * A stroked ring swept up from the ground: side colour, then the top in the roof colour; level 3
  * adds battlements while the wall is unhurt.
  */
-function wallShape(look: HouseLook) {
+export function wallShape(look: HouseLook) {
   const now = S.depot.upgrades.walls;
   const f = building("walls");
   const k = wallStanding();

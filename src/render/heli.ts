@@ -124,7 +124,7 @@ export function drawApron(): void {
 }
 
 /** The flyer's body radius: a round puck like a tower's floor (its outline, for the shadow too). */
-const BODY_R = 0.2;
+export const BODY_R = 0.2;
 let shape: Path2D | null = null;
 function heliShape(): Path2D {
   if (shape) return shape;
@@ -134,7 +134,7 @@ function heliShape(): Path2D {
 }
 
 /** Where and how the helicopter is drawn: ground point, height above it (bobbing in the air), scale. */
-function heliPose() {
+export function heliPose() {
   const h = S.heli;
   const p = yardLook();
   if (!h || !p || h.state === "down") return null;

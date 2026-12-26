@@ -23,8 +23,8 @@ function levelPaths(
   return levels;
 }
 
-/** Lakes, mountains and grass in view: one soft-cornered fill per level, levels nested inside each other. */
-export function drawTerrain(v0: Point, v1: Point, radius: number): void {
+/** Lakes, mountains (unless they stand in 3D) and grass in view: one soft-cornered fill per level, levels nested inside each other. */
+export function drawTerrain(v0: Point, v1: Point, radius: number, mountains = true): void {
   for (
     let rx = Math.floor(v0.x / REGION) - 1;
     rx <= Math.floor(v1.x / REGION) + 1;
@@ -36,7 +36,7 @@ export function drawTerrain(v0: Point, v1: Point, radius: number): void {
       ry++
     ) {
       const o = regionObject(rx, ry);
-      if (!o) continue;
+      if (!o || (o.kind === "mtn" && !mountains)) continue;
       levelPaths(o, objectOutlines(o), radius).forEach((path, level) => {
         ctx.fillStyle = TERRAIN_COLORS[o.kind][level];
         ctx.fill(path);

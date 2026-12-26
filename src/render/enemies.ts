@@ -4,6 +4,7 @@ import { clamp } from '../core/util';
 import { ENEMIES } from '../enemies';
 import { TOWERS } from '../towers';
 import { ctx } from './canvas';
+import { drawn } from './recolor';
 import { clipToRoadEnd } from './road';
 import { castPathShadow } from './shadows';
 
@@ -30,7 +31,7 @@ const easeBack = (k: number) => 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k 
 /** A low shadow under the body (none underground or before it has come out from under the road). */
 export function enemyShadow(e: Enemy): void {
   if (e.tunnel) return;
-  // near the road's end it slides out from under the border: so does its shadow
+  // near the road's end it slides out from under it: so does its shadow
   const atEntry = e.dist > S.road.length - 2;
   const def = ENEMIES[e.type];
   const scale = def.size * (0.82 + 0.18 * clamp(e.hp / e.maxHp, 0, 1));
@@ -56,7 +57,7 @@ export function drawEnemy(e: Enemy): void {
   ctx.scale(scale * (1 + wobble), scale * (1 - wobble * 0.6));
 
   ctx.globalAlpha = 0.22;
-  ctx.fillStyle = def.color;
+  ctx.fillStyle = drawn(def.color);
   ctx.fill(shape);
   ctx.globalAlpha = 1;
 
@@ -64,16 +65,11 @@ export function drawEnemy(e: Enemy): void {
   ctx.beginPath();
   ctx.rect(0.3 - 0.6 * health, -0.4, 0.6 * health + 0.01, 0.8);
   ctx.clip();
-  ctx.fillStyle = def.color;
+  ctx.fillStyle = drawn(def.color);
   ctx.fill(shape);
   ctx.restore();
 
   def.decorate?.(ctx, e);
-  if (def.armor) {
-    ctx.lineWidth = 0.05;
-    ctx.strokeStyle = '#2f3d45';
-    ctx.stroke(shape);
-  }
   if (e.flash > 0) {
     ctx.globalAlpha = e.flash * 0.75;
     ctx.fillStyle = '#fff';
@@ -81,11 +77,12 @@ export function drawEnemy(e: Enemy): void {
     ctx.globalAlpha = 1;
   }
   if (e.slow > 0) {
-    ctx.lineWidth = 0.045;
-    ctx.strokeStyle = TOWERS.frost.color;
-    ctx.stroke(shape);
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = TOWERS.frost.color;
+    ctx.fill(shape);
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
-  def.drawOver?.(ctx, e);
+  if (e.type !== 'boss') def.drawOver?.(ctx, e); // no ring round a boss
 }
 

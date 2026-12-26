@@ -4,7 +4,7 @@ import { DEPOT_RADIUS, TAP_PX, ZOOM_MAX } from "../config/balance";
 import { S } from "../core/state";
 import type { Point, Tower, Upgradable } from "../core/types";
 import { clamp, key } from "../core/util";
-import { cam, minZoom, stopCamera, toWorld, zoomAt } from "../render/camera";
+import { cam, minZoom, pinTo, stopCamera, toWorld, zoomAt } from "../render/camera";
 import { canvas } from "../render/canvas";
 import { closePopover, heliPicked } from "../ui/popover";
 import { canLaunch, padSpot } from "../sim/heli";
@@ -18,8 +18,7 @@ type Gesture =
       type: "pan";
       sx: number;
       sy: number;
-      cx: number;
-      cy: number;
+      anchor: Point;
       moved: boolean;
     }
   | { type: "pinch"; d0: number; z0: number; anchor: Point };
@@ -165,8 +164,7 @@ export function bindPointer(): void {
         type: "pan",
         sx: e.clientX,
         sy: e.clientY,
-        cx: cam.x,
-        cy: cam.y,
+        anchor: toWorld(e.clientX, e.clientY),
         moved: false,
       };
     } else if (pointers.size === 2) {
@@ -199,10 +197,7 @@ export function bindPointer(): void {
       const dx = e.clientX - g.sx;
       const dy = e.clientY - g.sy;
       if (!g.moved && Math.hypot(dx, dy) > 8) g.moved = true;
-      if (g.moved) {
-        cam.x = g.cx - dx / cam.z;
-        cam.y = g.cy - dy / cam.z;
-      }
+      if (g.moved) pinTo(e.clientX, e.clientY, g.anchor); // the ground stays under the finger
     }
   });
 
@@ -219,8 +214,7 @@ export function bindPointer(): void {
         type: "pan",
         sx: p.x,
         sy: p.y,
-        cx: cam.x,
-        cy: cam.y,
+        anchor: toWorld(p.x, p.y),
         moved: true,
       };
     } else if (pointers.size === 0) gesture = null;

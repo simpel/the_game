@@ -6,7 +6,7 @@ import { roadLength, S } from '../core/state';
 import { view } from '../ui/view';
 import { cam, mapBounds } from './camera';
 import { ctx, drawInto, screen } from './canvas';
-import { draw } from './draw';
+import { drawFlat } from './flat';
 
 const SCALE = 2;
 const PAD = 2; // cells round the map…
@@ -51,7 +51,7 @@ function drawMap(c: CanvasRenderingContext2D, shape: Shape): void {
     S.effects = []; // nor shot lines and sparks: the map, not the moment
     drawInto(c, () => {
       ctx.save();
-      draw();
+      drawFlat();
       ctx.restore();
     });
   } finally {
