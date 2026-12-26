@@ -1,6 +1,7 @@
 import { S } from '../core/state';
 import type { Bullet } from '../core/types';
 import { ctx } from './canvas';
+import { pen } from './pen';
 import { drawn } from './recolor';
 import { castShadow, circlePoints, DIR } from './shadows';
 
@@ -87,9 +88,9 @@ export function drawEffects(all = true): void {
   for (const f of S.effects) {
     if (f.t < 0 || (!all && (f.kind === 'line' || f.kind === 'shard'))) continue;
     const k = f.t / f.life;
-    ctx.globalAlpha = 1 - k;
     switch (f.kind) {
       case 'line':
+        ctx.globalAlpha = 1 - k;
         ctx.beginPath();
         ctx.moveTo(f.x1, f.y1);
         ctx.lineTo(f.x2, f.y2);
@@ -99,14 +100,11 @@ export function drawEffects(all = true): void {
         break;
       case 'ring':
         const r = f.r0 + (f.r1 - f.r0) * (1 - Math.pow(1 - k, 2));
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
-        ctx.lineWidth = 0.05;
-        ctx.strokeStyle = drawn(f.color);
-        ctx.stroke();
+        pen.ring(f.x, f.y, r, 0.05, drawn(f.color), 1 - k);
         break;
       case 'shard':
         ctx.save();
+        ctx.globalAlpha = 1 - k;
         ctx.translate(f.x, f.y);
         ctx.rotate(f.rot);
         ctx.fillStyle = drawn(f.color);
@@ -114,11 +112,7 @@ export function drawEffects(all = true): void {
         ctx.restore();
         break;
       case 'pop':
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, 0.12 + k * 0.35, 0, Math.PI * 2);
-        ctx.lineWidth = 0.06 * (1 - k);
-        ctx.strokeStyle = drawn(f.color);
-        ctx.stroke();
+        pen.ring(f.x, f.y, 0.12 + k * 0.35, 0.06 * (1 - k), drawn(f.color), 1 - k);
         break;
     }
     ctx.globalAlpha = 1;

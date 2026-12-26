@@ -13,20 +13,21 @@ import { HELI_COLOR, yard } from "../sim/heli";
 import { ctx } from "./canvas";
 import { backOut, building, easeOut, stage, yardCorners } from "./depot";
 import { addFloorPath, house } from "./house";
+import { pen } from "./pen";
 import { castPathShadow, DIR } from "./shadows";
 
-const ASPHALT = "#e2dbcf"; // a little lighter than the road's edges
+export const ASPHALT = "#e2dbcf"; // a little lighter than the road's edges
 const ASPHALT_SIDE = PALETTE.roadEdge;
-const APRON_RISE = 0.04; // a low kerb: the paving stands this far up
+export const APRON_RISE = 0.04; // a low kerb: the paving stands this far up
 const APRON_MARGIN = 0.55; // paving out past the house's foot: a wide yard round it
 const YARD_MARGIN = 0.25; // and past the parking square
 export const APRON_CORNER = 0.12;
-const PLATE_HALF = 0.44; // the pad's plate: half its side, its height and corner rounding
-const PLATE_RISE = 0.035;
-const PLATE_CORNER = 0.1;
+export const PLATE_HALF = 0.44; // the pad's plate: half its side, its height and corner rounding
+export const PLATE_RISE = 0.035;
+export const PLATE_CORNER = 0.1;
 
 /** How the yard stands right now: how far round its landing ring is drawn (first build) and the flyer's pop-in. */
-function yardLook() {
+export function yardLook() {
   const lvl = S.depot.upgrades.heli;
   const f = building("heli");
   if (!lvl && f === null) return null;
@@ -102,25 +103,20 @@ export function drawApron(): void {
     addFloorPath(ctx, plate, PLATE_CORNER * p.plate, 0, -APRON_RISE - PLATE_RISE);
     ctx.fill();
   }
-  c.y -= APRON_RISE + PLATE_RISE;
-  if (p.spread <= 0.005) return;
-  // the landing spot: a light ring painted on (drawn round the first time)
-  ctx.lineCap = "round";
-  ctx.strokeStyle = PALETTE.road;
-  ctx.lineWidth = 0.06;
-  ctx.beginPath();
-  ctx.arc(c.x, c.y, 0.32, -Math.PI / 2, -Math.PI / 2 + p.spread * Math.PI * 2);
-  ctx.stroke();
+  drawPadRing();
+}
+
+/** The landing spot: a light ring painted on the plate (drawn round the first time). */
+export function drawPadRing(): void {
+  const p = yardLook();
+  if (!p || p.spread <= 0.005) return;
+  const c = yard();
+  const y = c.y - APRON_RISE - PLATE_RISE;
+  const round = (f: number) => ({ from: -Math.PI / 2, sweep: f * Math.PI * 2 });
+  pen.ring(c.x, y, 0.32, 0.06, PALETTE.road, 1, round(p.spread));
   // rearming (or a new one being built): the ring fills in amber
   const h = S.heli;
-  if (h?.state === "home" && h.rearm > 0) {
-    const f = 1 - h.rearm / h.rearmMax;
-    ctx.lineCap = "round";
-    ctx.strokeStyle = HELI_COLOR;
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, 0.32, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2);
-    ctx.stroke();
-  }
+  if (h?.state === "home" && h.rearm > 0) pen.ring(c.x, y, 0.32, 0.06, HELI_COLOR, 1, round(1 - h.rearm / h.rearmMax));
 }
 
 /** The flyer's body radius: a round puck like a tower's floor (its outline, for the shadow too). */

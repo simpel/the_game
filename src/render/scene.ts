@@ -20,6 +20,7 @@ import { cam } from './camera';
 import { gl, ground, lens, screen } from './canvas';
 import { backOut, building, easeOut, GUN_SHRINK, gunRadius, ringAround, RING_CORNER, stage, standing, wallShape } from './depot';
 import * as gates from './gate';
+import { Ground, SHADOW_LAYER } from './ground';
 import { BODY_R, heliPose } from './heli';
 import { addFloorPath, house } from './house';
 import { SHADOW_COLOR } from './shadows';
@@ -41,6 +42,7 @@ interface World {
   camera: THREE.PerspectiveCamera;
   sun: THREE.DirectionalLight;
   floor: THREE.Mesh;
+  ground: Ground;
   blocks: Blocks;
   /** Enemies coming out from under the road's far end: cut off at its line. */
   entering: Blocks;
@@ -48,9 +50,12 @@ interface World {
 }
 
 let world: World | null = null;
+/** three.js turns its shadow blur per screen pixel: grain that crawls along the edges as the map moves. Held still instead. */
+const GRAIN = 'interleavedGradientNoise( gl_FragCoord.xy ) * PI2';
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll(GRAIN, '0.6');
 function build(): World {
-  const renderer = new THREE.WebGLRenderer({ canvas: gl!.canvas as HTMLCanvasElement, context: gl!, alpha: true, antialias: true });
-  renderer.setClearColor(0, 0);
+  const renderer = new THREE.WebGLRenderer({ canvas: gl!.canvas as HTMLCanvasElement, context: gl!, alpha: false, antialias: true });
+  renderer.setClearColor(PALETTE.ground, 1);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.localClippingEnabled = true;
@@ -63,10 +68,12 @@ function build(): World {
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.015;
   sun.shadow.intensity = ON_THINGS;
+  sun.shadow.radius = 1.6;
   scene.add(new THREE.AmbientLight(0xffffff, Math.PI * SIDE), sun, sun.target);
   const shade = new THREE.ShadowMaterial({ color: SHADOW_COLOR, opacity: 0.17 / ON_THINGS, depthWrite: false });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shade);
   floor.receiveShadow = true;
+  floor.renderOrder = SHADOW_LAYER;
   scene.add(floor);
   const end = new THREE.Plane();
   const cut = matte(PALETTE.road);
@@ -77,6 +84,7 @@ function build(): World {
     camera: new THREE.PerspectiveCamera(),
     sun,
     floor,
+    ground: new Ground(scene),
     blocks: new Blocks(scene, matte(PALETTE.road)),
     entering: new Blocks(scene, cut),
     end,
@@ -118,6 +126,7 @@ export function drawScene(): void {
   const v0 = { x: cam.x - ground.left / z, y: cam.y - ground.up / z };
   const v1 = { x: cam.x + ground.left / z, y: cam.y + (ground.height - ground.up) / z };
   const inView = (x: number, y: number, m = 2) => x > v0.x - m && x < v1.x + m && y > v0.y - m && y < v1.y + m;
+  W.ground.draw(v0, v1, 1 / z);
   mountains(v0, v1);
   if (inView(0, 0, 4)) {
     depot();
@@ -134,8 +143,9 @@ export function drawScene(): void {
   W.renderer.render(W.scene, W.camera);
 }
 
-/** The camera and the sun over what the screen shows: the same lens as the ground canvas's CSS. */
+/** The camera and the sun over what the screen shows, through the lens (canvas.ts). */
 const size = { w: 0, h: 0, dpr: 0 };
+const [sunward, across, along] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 function aim(): void {
   const { width: w, height: h } = screen;
   const dpr = Math.min(screen.dpr, 2);
@@ -160,12 +170,15 @@ function aim(): void {
   const midY = cam.y + (ground.height / 2 - ground.up) / cam.z;
   const reach = Math.ceil(Math.hypot(ground.left, ground.height / 2) / cam.z + 1.5);
   const texel = (2 * reach) / sun.shadow.mapSize.x;
-  const step = texel * 8;
-  const x = Math.round(cam.x / step) * step;
-  const y = Math.round(midY / step) * step;
   const high = 20;
-  sun.target.position.set(x, 0, y);
-  sun.position.set(x - high * SHADOW * Math.SQRT1_2, high, y - high * SHADOW * Math.SQRT1_2);
+  const to = sunward.set(-SHADOW * Math.SQRT1_2, 1, -SHADOW * Math.SQRT1_2).normalize();
+  across.set(0, 1, 0).cross(to).normalize(); // the map's own axes, as the light sees them
+  along.copy(to).cross(across);
+  const at = sun.target.position.set(cam.x, 0, midY);
+  const off = (axis: THREE.Vector3) => Math.round(at.dot(axis) / texel) * texel - at.dot(axis);
+  const [da, db] = [off(across), off(along)];
+  at.addScaledVector(across, da).addScaledVector(along, db);
+  sun.position.copy(at).addScaledVector(to, high * Math.hypot(1, SHADOW));
   const box = sun.shadow.camera;
   if (box.right !== reach) {
     Object.assign(box, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 30 + reach * 2 });

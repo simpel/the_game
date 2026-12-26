@@ -20,7 +20,8 @@ import { bindHudEvents, closeMenus } from "../ui/hud";
 import { tickClock, tickCoin } from "../ui/timeMenu";
 import { bridge, ui } from "./bridge";
 import { tutorialHolds } from "../ui/onboarding";
-import { cam, fitCamera, tickCamera, toScreen } from "../render/camera";
+import { cam, fitCamera, tickCamera, toScreen, toWorld } from "../render/camera";
+import { lens } from "../render/canvas";
 import { draw } from "../render/draw";
 import { newRun, simStep } from "../sim/run";
 import * as act from "../sim/log";
@@ -165,6 +166,8 @@ export function start(keys: { play: () => void }): void {
       enterEdit,
       overview,
       toScreen,
+      toWorld,
+      lens,
       planDig,
       standAt,
       threatMap,

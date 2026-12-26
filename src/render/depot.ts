@@ -17,6 +17,7 @@ import {
 import { floorsStanding, GUN_FLOOR } from "../world/house";
 import { yard, YARD_HALF } from "../sim/heli";
 import { APRON_CORNER, apronOutline } from "./heli";
+import { pen } from "./pen";
 import {
   castOutlineShadow,
   castRingShadow,
@@ -82,8 +83,13 @@ export function depotShadow(): void {
   wallShadow(h);
 }
 
-/** The slow field round the house, on the ground under its shadow. */
+/** What lies on the ground round the house, under its shadow: the slow field and the alarm. */
 export function drawDepotGround(): void {
+  drawDepotField();
+  drawAlarm();
+}
+
+export function drawDepotField(): void {
   let field = depotStats().fieldRange;
   const f = building("field");
   if (f !== null) {
@@ -92,13 +98,7 @@ export function drawDepotGround(): void {
     const from = lvl ? fieldRangeAt(lvl) : DEPOT_RADIUS;
     field = from + (fieldRangeAt(lvl + 1) - from) * easeOut(f);
   }
-  if (field) {
-    ctx.beginPath();
-    ctx.arc(0, 0, field, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(74,144,184,.1)"; // fill only, no border
-    ctx.fill();
-  }
-  drawAlarm();
+  if (field) pen.disc(0, 0, field, PALETTE.slow, 0.1); // fill only, no border
 }
 
 /**
@@ -111,22 +111,16 @@ on("alarm", (danger) => {
   pulses.push({ at: S.clock, danger, game: S });
   if (pulses.length > 6) pulses.shift();
 });
+const RED = "#e03c28";
 const PULSE = 1.1; // seconds one pulse takes to swell and fade
-function drawAlarm(): void {
+export function drawAlarm(): void {
   const base = DEPOT_RADIUS + 0.2;
   for (const p of pulses) {
     const t = (S.clock - p.at) / PULSE;
     if (p.game !== S || t < 0 || t >= 1) continue;
     const r = base + t * (0.9 + p.danger * 0.8);
     const alpha = (0.18 + 0.32 * p.danger) * (1 - t) * (1 - t);
-    const g = ctx.createRadialGradient(0, 0, base * 0.4, 0, 0, r);
-    g.addColorStop(0, `rgba(224,60,40,${alpha})`);
-    g.addColorStop(0.75, `rgba(224,60,40,${alpha * 0.8})`);
-    g.addColorStop(1, "rgba(224,60,40,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
+    pen.glow(0, 0, base * 0.4, r, RED, alpha, 0.8);
   }
 }
 
@@ -266,20 +260,8 @@ export function drawHitFlash(): void {
   if (flash.game !== S || t < 0 || t >= 1) return;
   const fade = 1 - t;
   const r = DEPOT_RADIUS + WALL_GAP + 0.3;
-  ctx.save();
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.3);
-  g.addColorStop(0, `rgba(224,60,40,${0.55 * fade})`);
-  g.addColorStop(1, "rgba(224,60,40,0)");
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 1.3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = `rgba(224,60,40,${0.8 * fade})`;
-  ctx.lineWidth = 0.12 * fade + 0.03;
-  ctx.beginPath();
-  ctx.arc(0, 0, r + t * 1.2, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
+  pen.glow(0, 0, 0, r * 1.3, RED, 0.55 * fade, 0.25);
+  pen.ring(0, 0, r + t * 1.2, 0.12 * fade + 0.03, RED, 0.8 * fade);
 }
 
 /** The home base: a two-floor house picked anew each game (see house.ts), with its status floating above. */

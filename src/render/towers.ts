@@ -6,6 +6,7 @@ import type { TowerShape } from '../towers/types';
 import { SHOWN_MAX, shown } from '../towers/branches';
 import { ctx } from './canvas';
 import { drawGate, gatePose, gateShadow } from './gate';
+import { pen } from './pen';
 import { castShadow, circlePoints } from './shadows';
 
 /** Adds the outline to the path (a new path unless `begin` is off, so sweeps can be unioned into one fill). */
@@ -196,24 +197,11 @@ export function drawTowerFoot(t: TowerLook, r = bodyRadius(t)): void {
   // clear of the widest floor and the diamond's points
   if (t.job) drawProgressRing(t.x, t.y, bodyRadius(t) * 1.2 + 0.14, done, color);
   const pips = Math.min(t.level, 10); // one pip per upgrade, up to nine in a row
-  for (let i = 1; i < pips; i++) {
-    ctx.fillStyle = PALETTE.ink;
-    ctx.beginPath();
-    ctx.arc(t.x + (i - pips / 2) * 0.11, t.y + r + 0.2, 0.032, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  for (let i = 1; i < pips; i++) pen.disc(t.x + (i - pips / 2) * 0.11, t.y + r + 0.2, 0.032, PALETTE.ink);
 }
 
 /** Upgrade progress, filling clockwise from the top. */
 function drawProgressRing(x: number, y: number, R: number, f: number, color: string): void {
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 0.035;
-  ctx.strokeStyle = 'rgba(58,50,40,.1)';
-  ctx.beginPath();
-  ctx.arc(x, y, R, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2);
-  ctx.stroke();
+  pen.ring(x, y, R, 0.035, '#3a3228', 0.1);
+  if (f > 0) pen.ring(x, y, R, 0.035, color, 1, { from: -Math.PI / 2, sweep: Math.min(1, f) * Math.PI * 2 });
 }

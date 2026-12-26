@@ -6,21 +6,16 @@ import { key } from '../core/util';
 import { TOWERS } from '../towers';
 import { depotStats, towerStats } from '../towers/stats';
 import { view } from '../ui/view';
-import { ctx } from './canvas';
+import { pen } from './pen';
 import { cellOpen, tunnelSpot } from '../enemies/digger/tunnels';
 import { gateSpot, standAt } from '../towers/gate';
 
 export function drawBuildSpots(v0: Point, v1: Point): void {
   if (!view.edit) return;
   drawGateSpots();
-  ctx.fillStyle = PALETTE.buildDot;
   for (let x = Math.floor(v0.x); x <= Math.ceil(v1.x); x++)
     for (let y = Math.floor(v0.y); y <= Math.ceil(v1.y); y++)
-      if (S.buildSpots.has(key(x, y))) {
-        ctx.beginPath();
-        ctx.arc(x, y, 0.07, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      if (S.buildSpots.has(key(x, y))) pen.disc(x, y, 0.07, PALETTE.buildDot);
   drawSpotMark();
 }
 
@@ -30,40 +25,23 @@ function drawSpotMark(): void {
   if (!s) return;
   const at = s.gate ? standAt({ x: s.x, y: s.y, type: 'gate' }) : s;
   const pulse = 0.5 + 0.5 * Math.sin(S.clock * 4);
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.globalAlpha = 0.45 + 0.3 * pulse;
-  ctx.lineWidth = 0.05;
-  ctx.beginPath();
-  ctx.arc(at.x, at.y, 0.26, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
+  pen.ring(at.x, at.y, 0.26, 0.05, PALETTE.ink, 0.45 + 0.3 * pulse);
 }
 
 /** A short bar across every free dug tunnel cell: where a gate can go. */
 function drawGateSpots(): void {
-  ctx.strokeStyle = 'rgba(111,120,133,0.55)';
-  ctx.lineWidth = 0.07;
-  ctx.lineCap = 'round';
   for (const t of S.tunnels)
     t.cells.forEach((c, i) => {
       if (!cellOpen(t, i) || !gateSpot(c.x, c.y)) return;
       const p = tunnelSpot(t, i);
       const nx = -Math.sin(p.angle) * 0.2;
       const ny = Math.cos(p.angle) * 0.2;
-      ctx.beginPath();
-      ctx.moveTo(p.x - nx, p.y - ny);
-      ctx.lineTo(p.x + nx, p.y + ny);
-      ctx.stroke();
+      pen.bar(p.x - nx, p.y - ny, p.x + nx, p.y + ny, 0.07, '#6f7885', 0.55);
     });
 }
 
 function rangeRing(x: number, y: number, R: number, color: string, alpha = 1): void {
-  ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  ctx.arc(x, y, R, 0, Math.PI * 2);
-  ctx.fillStyle = color + '1f'; // fill only, no border: a touch stronger so the area still reads
-  ctx.fill();
-  ctx.globalAlpha = 1;
+  pen.disc(x, y, R, color, 0.12 * alpha); // fill only, no border: a touch stronger so the area still reads
 }
 
 /**
@@ -105,15 +83,7 @@ export function drawRanges(): void {
     if (t.job?.branch === 'reach') {
       rangeRing(t.x, t.y, s.range, color, 0.8);
       const next = towerStats({ ...t, upgrades: { ...t.upgrades, reach: t.upgrades.reach + 1 } }).range;
-      ctx.globalAlpha = 0.45 + 0.35 * Math.sin(S.clock * 5);
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, next, 0, Math.PI * 2);
-      ctx.setLineDash([0.06, 0.14]);
-      ctx.lineWidth = 0.035;
-      ctx.strokeStyle = color;
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
+      pen.ring(t.x, t.y, next, 0.035, color, 0.45 + 0.35 * Math.sin(S.clock * 5), { dash: [0.06, 0.14] });
     } else if (S.clock < s.until) {
       const at = standAt(t);
       rangeRing(at.x, at.y, s.range, color, Math.min(1, (s.until - S.clock) * 2));

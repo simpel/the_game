@@ -135,20 +135,31 @@ export function zoomAt(
 
 export function tickCamera(dt: number): void {
   glide(dt);
+  if (held) pinTo(held.sx, held.sy, held.at);
   sway(dt);
+  if (held) pinTo(held.sx, held.sy, held.at); // the sway turns the view round the screen's middle, not the finger
 }
+
+/** A finger holding the ground: world point `at` stays under it, set once a frame however often the finger reports. */
+let held: { sx: number; sy: number; at: Point } | null = null;
+export const hold = (sx: number, sy: number, at: Point): void => void (held = { sx, sy, at });
+export const letGo = (): void => void (held = null);
 
 /**
  * While the map moves, the camera trails a touch behind: it leans back moving up the map and aside moving across
  * it, more the faster it goes (up to SWAY), and settles as it stops. A spring without overshoot; looks only.
  */
-const lean = { x: NaN, y: NaN, tilt: 0, side: 0, dTilt: 0, dSide: 0 };
+const lean = { x: NaN, y: NaN, vx: 0, vy: 0, tilt: 0, side: 0, dTilt: 0, dSide: 0 };
 const STIFF = 9; // how fast it follows, per second
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 function sway(dt: number): void {
   if (dt <= 0) return;
-  const vx = ((cam.x - lean.x) * cam.z) / dt || 0; // px a second
-  const vy = ((cam.y - lean.y) * cam.z) / dt || 0;
+  // px a second, evened out: a finger reports in bursts
+  const even = 1 - Math.exp(-dt * 14);
+  lean.vx += (((cam.x - lean.x) * cam.z) / dt || 0) * even - lean.vx * even;
+  lean.vy += (((cam.y - lean.y) * cam.z) / dt || 0) * even - lean.vy * even;
+  if (Math.abs(lean.vx) + Math.abs(lean.vy) < 0.5) lean.vx = lean.vy = 0;
+  const { vx, vy } = lean;
   lean.x = cam.x;
   lean.y = cam.y;
   const share = (v: number) => (calm.matches ? 0 : Math.tanh(v / 1100));

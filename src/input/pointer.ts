@@ -4,7 +4,7 @@ import { DEPOT_RADIUS, TAP_PX, ZOOM_MAX } from "../config/balance";
 import { S } from "../core/state";
 import type { Point, Tower, Upgradable } from "../core/types";
 import { clamp, key } from "../core/util";
-import { cam, minZoom, pinTo, stopCamera, toWorld, zoomAt } from "../render/camera";
+import { cam, hold, letGo, minZoom, stopCamera, toWorld, zoomAt } from "../render/camera";
 import { canvas } from "../render/canvas";
 import { closePopover, heliPicked } from "../ui/popover";
 import { canLaunch, padSpot } from "../sim/heli";
@@ -168,6 +168,7 @@ export function bindPointer(): void {
         moved: false,
       };
     } else if (pointers.size === 2) {
+      letGo();
       const [a, b] = [...pointers.values()];
       const m = mid(a, b);
       gesture = {
@@ -196,14 +197,18 @@ export function bindPointer(): void {
     } else if (g.type === "pan") {
       const dx = e.clientX - g.sx;
       const dy = e.clientY - g.sy;
-      if (!g.moved && Math.hypot(dx, dy) > 8) g.moved = true;
-      if (g.moved) pinTo(e.clientX, e.clientY, g.anchor); // the ground stays under the finger
+      if (!g.moved && Math.hypot(dx, dy) > 8) {
+        g.moved = true;
+        g.anchor = toWorld(e.clientX, e.clientY); // from here on: no jump over the way it took to count as a pan
+      }
+      if (g.moved) hold(e.clientX, e.clientY, g.anchor); // the ground stays under the finger
     }
   });
 
   function end(e: PointerEvent, cancel: boolean): void {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
+    letGo();
     const g = gesture;
     if (g?.type === "pan" && !g.moved && !cancel && pointers.size === 0)
       tap(e.clientX, e.clientY);
