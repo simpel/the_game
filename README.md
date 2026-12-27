@@ -1,3 +1,5 @@
+[![TestFlight](https://github.com/simpel/the_game/actions/workflows/testflight.yml/badge.svg)](https://github.com/simpel/the_game/actions/workflows/testflight.yml)
+
 # Road
 
 Minimal tower defense.
