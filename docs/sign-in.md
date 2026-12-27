@@ -1,16 +1,11 @@
 # Signing in with Apple and Google
 
-Next to the email way (link or code). An account is found by its email, so Apple, Google and email with the same address are the same player. A guest's name and runs join the account, as with email. Each provider is off until its keys are set; the buttons then show by themselves.
+Next to the email way (link or code). An account is found by its email, so Apple, Google and email with the same address are the same player. A guest's name and runs join the account, as with email. Each provider is off until its keys are set; the buttons then show by themselves, on the website and in the app.
 
-| | Website | iPhone | Android |
-|---|---|---|---|
-| Apple | yes | yes | no: Apple has no sign-in for Android |
-| Google | yes | yes | yes |
-
-- Code: `src/auth/socialProviders.server.ts` (server), `src/online/SignInWith.tsx` (buttons), `src/platform/native.ts` (the phones' sheets).
+- Code: `src/auth/socialProviders.server.ts` (server), `src/online/SignInWith.tsx` (buttons), `src/platform/native.ts` (the phone's sheets).
 - Only the email and the provider's ID for the player are kept: no name or picture, and no tokens but Apple's refresh token, which ends the sign-in at Apple when the account is deleted (Apple requires it; `src/auth/deleteAccount.server.ts`).
 - The App Store requires Apple (or something like it) next to Google, so set up Apple first.
-- Someone who hides their email from Apple gets an address of Apple's own, and so an account of its own. On Android they sign in with that address by email. For our email to reach it, register the sending domain with Apple (below).
+- Someone who hides their email from Apple gets an address of Apple's own, and so an account of its own. For our email to reach it, register the sending domain with Apple (below).
 
 ## Apple
 In the [developer account](https://developer.apple.com/account/resources):
@@ -30,9 +25,8 @@ In the [Google Cloud console](https://console.cloud.google.com/auth/clients), al
    <array><dict><key>CFBundleURLSchemes</key><array><string>com.googleusercontent.apps.…</string></array></dict></array>
    ```
    `pnpm build:app` stops if it is missing, since the app would crash.
-4. An **Android** client for `se.joelsanden.road` for each signing certificate (SHA-1): Play's app signing key, the upload key and your debug key. Its ID isn't used anywhere.
 
-Set the client IDs before the first store build. If `GOOGLE_IOS` changes later, raise `MIN_NATIVE` (`src/platform/minNative.ts`): older iPhone apps don't have the new address.
+Set the client IDs before the first store build. If `GOOGLE_IOS` changes later, raise `NATIVE` and `MIN_NATIVE` (`src/platform/minNative.ts`): older iPhone apps don't have the new address.
 
 ## Both
 The variables also need their names in `simpel/infra` (`coolify/apps/the_game.mjs`), as `docs/deploy.md` says.

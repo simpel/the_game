@@ -1,11 +1,11 @@
-// What a player has done, for Game Center and Play Games (games.ts): their best road and which achievements they have
+// What a player has done, for Game Center (games.ts): their best road and which achievements they have
 // earned. From verified runs only.
 import { createServerFn } from '@tanstack/react-start';
 import { currentUser } from '../auth/auth.server';
 import { prisma } from '../db/prisma.server';
 
 /** The achievements (their texts: docs/games.md). */
-export type Feat = 'first' | 'road100' | 'road200' | 'wave10' | 'wave25' | 'clean10' | 'kills1000' | 'season';
+export type Feat = 'first' | 'road100' | 'road200' | 'wave10' | 'wave25' | 'clean10' | 'kills1000' | 'weekly';
 
 export interface Feats {
   best: number;
@@ -18,7 +18,7 @@ interface Totals {
   wave: number;
   clean: number;
   kills: number;
-  season: boolean;
+  weekly: boolean;
 }
 
 const EARNED: Record<Feat, (t: Totals) => boolean> = {
@@ -29,7 +29,7 @@ const EARNED: Record<Feat, (t: Totals) => boolean> = {
   wave25: (t) => t.wave >= 25,
   clean10: (t) => t.clean >= 10,
   kills1000: (t) => t.kills >= 1000,
-  season: (t) => t.season,
+  weekly: (t) => t.weekly,
 };
 
 export const myFeats = createServerFn({ method: 'GET' }).handler(async (): Promise<Feats | null> => {
@@ -40,7 +40,7 @@ export const myFeats = createServerFn({ method: 'GET' }).handler(async (): Promi
     select count(*)::int runs, coalesce(max(r.road), 0)::int road, coalesce(max(r.wave), 0)::int wave,
            coalesce(max(case when jsonb_typeof(r.stats->'clean') = 'number' then (r.stats->>'clean')::float8 end), 0) clean,
            coalesce(sum(case when jsonb_typeof(r.stats->'kills') = 'number' then (r.stats->>'kills')::float8 end), 0) kills,
-           coalesce(bool_or(c.kind = 'weekly'), false) season
+           coalesce(bool_or(c.kind = 'weekly'), false) weekly
     from runs r left join challenges c on c.id = r.challenge_id
     where r.user_id = ${user.id} and r.verify = 'ok'`;
   return { best: t.road, done: (Object.keys(EARNED) as Feat[]).filter((f) => EARNED[f](t)) };

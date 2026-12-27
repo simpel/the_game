@@ -4,7 +4,6 @@ import { Bell } from 'lucide-react';
 import { toast as show } from 'sonner';
 import type { Topics } from '../online/devices';
 import { setPush, usePush } from '../online/push';
-import { device } from '../platform/device';
 import { PendingButton } from './Pending';
 import { toast } from './Toast';
 
@@ -14,7 +13,7 @@ const change = (to: Partial<Topics>): Promise<boolean> =>
     return false;
   });
 
-const blockedText = (): string => `Notifications are off for Road in your ${device.platform === 'ios' ? 'iPhone' : 'phone'}’s settings.`;
+const BLOCKED = 'Notifications are off for Road in your iPhone’s settings.';
 
 export function NotifySwitches() {
   const push = usePush();
@@ -34,8 +33,8 @@ export function NotifySwitches() {
     <div id="notify">
       <span className="lbl">Notifications</span>
       {row('passed', 'Road beaten', 'Someone beat your road in a challenge.')}
-      {row('season', 'New season', 'A new map, every Monday.')}
-      {push.blocked && <p className="msg">{blockedText()}</p>}
+      {row('season', 'Weekly challenge', 'A new map, every Monday.')}
+      {push.blocked && <p className="msg">{BLOCKED}</p>}
     </div>
   );
 }

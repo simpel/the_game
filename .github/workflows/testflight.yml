@@ -1,0 +1,82 @@
+name: TestFlight
+# Builds the iPhone and iPad app, signs it and uploads it to TestFlight, as often as you like. Started by hand, on a
+# release tag (Run workflow → Tags → vX.Y.Z). The App Store takes its versions from there too, by hand in App Store
+# Connect; it needs a new one only when native code changed: everything else reaches the app over the air.
+# Setup: docs/mobile.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      build: ${{ steps.release.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: release
+        run: node tools/appRelease.ts
+
+  ios:
+    needs: check
+    runs-on: xcode-27 # as in app.yml
+    timeout-minutes: 75
+    environment: app-store
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:app
+      - run: pnpm cap sync ios
+      - run: tools/appArchive.sh "$RUNNER_TEMP/App.xcarchive" "$VERSION" "$BUILD"
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          BUILD: ${{ needs.check.outputs.build }}
+      - name: Sign
+        run: |
+          test -n "$ASC_KEY" && test -n "$ASC_KEY_ID" && test -n "$ASC_ISSUER_ID" && test -n "$APPLE_TEAM_ID" || { echo "::error::ASC_KEY, ASC_KEY_ID, ASC_ISSUER_ID and APPLE_TEAM_ID are not all set in the app-store environment (docs/mobile.md)"; exit 1; }
+          mkdir -p ~/.appstoreconnect/private_keys
+          key=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          (umask 077; printf '%s\n' "$ASC_KEY" > "$key")
+          options=$RUNNER_TEMP/export.plist
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string export "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$options" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          mv "$RUNNER_TEMP"/export/*.ipa "$RUNNER_TEMP/Road.ipa"
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+      # an app without them would pass review and then have no notifications, Game Center or Apple sign-in
+      - name: Check what it may do
+        run: |
+          unzip -q "$RUNNER_TEMP/Road.ipa" -d "$RUNNER_TEMP/ipa"
+          codesign --verify --deep --strict "$RUNNER_TEMP/ipa/Payload/App.app"
+          tools/appEntitlements.sh "$RUNNER_TEMP/ipa/Payload/App.app" production
+      - name: Upload to TestFlight
+        run: |
+          set -o pipefail
+          # waits for Apple to look it through: what is wrong with it shows here, not only in an email
+          xcrun altool --upload-package "$RUNNER_TEMP/Road.ipa" --wait --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.txt"
+          # it has been seen to fail and still exit 0
+          ! grep -E '\*\*\* Error|ERROR:|UPLOAD FAILED' "$RUNNER_TEMP/upload.txt"

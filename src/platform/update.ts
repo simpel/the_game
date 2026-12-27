@@ -46,7 +46,7 @@ async function look(): Promise<void> {
   const [here, info] = await Promise.all([ask('/bundle.json'), ask(apiUrl('/app/update.json'))]);
   if (!here || !info || info.bundle === here.bundle || !/^[0-9a-f]{16}$/.test(info.bundle)) return;
   if (sessionStorage.getItem(APPLIED) === info.bundle) return; // tried since the app started: not round and round
-  if (Number((await App.getInfo()).build) < info.minNative) return say('store', info.sim);
+  if (parseInt((await App.getInfo()).build, 10) < info.minNative) return say('store', info.sim);
   if ((await LiveUpdate.getBlockedBundles()).bundleIds.includes(info.bundle)) return; // it didn't start here before
   if (!(await LiveUpdate.getDownloadedBundles()).bundleIds.includes(info.bundle)) {
     const { bundle: bundleId, checksum, signature } = info;

@@ -1,27 +1,8 @@
-// The season: a week, Monday to Monday (UTC), with one map, the same for everyone. Its board is the season's leaderboard.
-import { createFileRoute } from '@tanstack/react-router';
-import { fetchSeason } from '../../online/challenge';
-import { ChallengeScreen } from '../../ui/ChallengeScreen';
-import { Screen } from '../../ui/Screen';
-
-const TITLE = 'This week’s season · Road';
-const ABOUT = 'A new map every Monday, the same for everyone. Hold the longest road before the week is over.';
+// The weekly challenge's old address (/weekly): links sent before still work.
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_game/season')({
-  head: () => ({
-    meta: [{ title: TITLE }, { name: 'description', content: ABOUT }, { property: 'og:title', content: TITLE }, { property: 'og:description', content: ABOUT }],
-  }),
-  loader: () => fetchSeason(),
-  component: Season,
+  beforeLoad: () => {
+    throw redirect({ to: '/weekly' });
+  },
 });
-
-function Season() {
-  const c = Route.useLoaderData();
-  if (c) return <ChallengeScreen key={c.id} c={c} />;
-  return (
-    <Screen id="challenge" back>
-      <span className="lbl">Season</span>
-      <p className="msg">This week’s season can’t be reached just now. Try again in a minute.</p>
-    </Screen>
-  );
-}

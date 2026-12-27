@@ -21,7 +21,7 @@ interface Props {
   /** The Menu button top left (every screen but the menu itself and the pause dialog). */
   back?: boolean;
   modal?: boolean;
-  /** A question over the game: in the apps a sheet (iOS) or a dialog (Android), closed by back or a tap beside it. */
+  /** A question over the game: in the app a sheet, closed by back or a tap beside it. */
   sheet?: boolean;
 }
 

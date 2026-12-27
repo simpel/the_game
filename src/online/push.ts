@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { store } from '../core/storage';
 import { device } from '../platform/device';
 import { onUserChange, online } from './client';
-import { pushWays, removeDevice, saveDevice, type Topics } from './devices';
+import { canPush, removeDevice, saveDevice, type Topics } from './devices';
 
 export interface Push extends Topics {
   /** This phone and the server can: there is something to switch on. */
@@ -37,10 +37,10 @@ function saved(): Saved | null {
 /** The account the server has this phone on. */
 let savedFor = '';
 async function register(topics: Topics): Promise<void> {
-  const token = await device.app!.push!.token();
+  const token = await device.app!.push.token();
   const id = online.user?.id;
   if (!id) throw new Error('no account yet');
-  await saveDevice({ data: { ...topics, token, platform: device.platform, tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+  await saveDevice({ data: { ...topics, token, tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
   savedFor = id;
   const old = saved()?.token;
   if (old && old !== token) void removeDevice({ data: { token: old } }).catch(() => {});
@@ -75,7 +75,7 @@ export async function forgetPhone(): Promise<void> {
 async function refresh(): Promise<void> {
   const on = saved();
   if (!on || !online.user || online.user.id === savedFor) return;
-  const blocked = (await device.app!.push!.permission(false)) !== 'granted';
+  const blocked = (await device.app!.push.permission(false)) !== 'granted';
   set({ season: on.season, passed: on.passed, blocked });
   if (!blocked) await register({ season: on.season, passed: on.passed });
 }
@@ -83,16 +83,16 @@ async function refresh(): Promise<void> {
 let asked: Promise<void> | null = null;
 /** Can the server send here? Asked again later if it couldn't be reached. */
 function askServer(): void {
-  if (!device.app?.push || state.can) return;
-  asked ??= pushWays()
-    .then((ways) => void ((ways as string[]).includes(device.platform) && set({ can: true })), () => {})
+  if (!device.app || state.can) return;
+  asked ??= canPush()
+    .then((can) => void (can && set({ can })), () => {})
     .finally(() => (asked = null));
 }
 
 let busy = false;
 /** Once, as the app starts. */
 export function startPush(): void {
-  if (!device.app?.push) return;
+  if (!device.app) return;
   const go = (): void => {
     if (busy) return;
     busy = true;

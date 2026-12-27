@@ -1,4 +1,4 @@
-// A challenge's own screen: the season's map (/season) or a friend's (/c/<id>). What it is, Play, and its live board.
+// A challenge's own screen: the weekly one (/weekly) or a friend's (/c/<id>). What it is, Play, and its live board.
 import { useNavigate } from '@tanstack/react-router';
 import { Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -18,7 +18,7 @@ import { sendLink } from './sendLink';
 import { StandingsList } from './Standings';
 import { useUpdate } from './useUpdate';
 
-export const challengeLink = (c: Pick<Challenge, 'id' | 'kind'>): string => (c.kind === 'weekly' ? `${SITE}/season` : `${SITE}/c/${c.id}`);
+export const challengeLink = (c: Pick<Challenge, 'id' | 'kind'>): string => (c.kind === 'weekly' ? `${SITE}/weekly` : `${SITE}/c/${c.id}`);
 
 const left = (ends: string): string => {
   const min = Math.max(0, Math.ceil((Date.parse(ends) - Date.now()) / 60_000));
@@ -66,7 +66,7 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
   return (
     <Screen id="challenge" back>
       <span className="lbl">
-        {weekly ? `Season ${c.season}` : 'Challenge'}
+        {weekly ? 'Weekly challenge' : 'Challenge'}
         {ready && open && ` · ${left(c.ends)}`}
       </span>
       {c.picture && <img src={apiUrl(`/api/share/${c.picture}.png`)} width={PREVIEW.width} height={PREVIEW.height} alt={`The map as ${c.by ?? 'they'} left it`} />}
@@ -77,7 +77,7 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
           <button className="pill" id="challengePlay" onClick={play}>
             {mine ? 'Try again' : 'Play'}
           </button>
-          <button className="pill ghost" onClick={() => void sendLink(weekly ? 'This week’s map in Road. Can you keep a longer road than me?' : 'Can you keep a longer road on this map?', challengeLink(c))}>
+          <button className="pill ghost" onClick={() => void sendLink(weekly ? 'The weekly challenge in Road. Can you keep a longer road than me?' : 'Can you keep a longer road on this map?', challengeLink(c))}>
             <Share2 />
             Invite friends
           </button>
@@ -91,12 +91,12 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
           </button>
         </>
       ) : updatable === 'store' ? (
-        <p className="msg">This map needs a newer version of Road. Update it in {device.platform === 'ios' ? 'the App Store' : 'Google Play'} to play.</p>
+        <p className="msg">This map needs a newer version of Road. Update it in the App Store to play.</p>
       ) : (
         <>
           <p className="msg">{Date.now() >= Date.parse(c.ends) ? 'This one is over.' : c.sim !== SIM_VERSION ? 'The game’s rules changed since, so this one is closed.' : ''}</p>
-          <button className="pill" onClick={() => (weekly ? location.reload() : void navigate({ to: '/season' }))}>
-            This week’s map
+          <button className="pill" onClick={() => (weekly ? location.reload() : void navigate({ to: '/weekly' }))}>
+            Weekly challenge
           </button>
         </>
       )}

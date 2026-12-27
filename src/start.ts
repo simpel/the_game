@@ -1,4 +1,4 @@
-// Every request passes here first. Server functions answer the website itself (same origin) and the iOS and Android
+// Every request passes here first. Server functions answer the website itself (same origin) and the iPhone and iPad
 // apps, whose pages have an address of their own. The apps get CORS without credentials and prove who they are with a
 // token, so no other site can act with a player's cookies.
 import { createCsrfMiddleware, createMiddleware, createStart, type CustomFetch } from '@tanstack/react-start';

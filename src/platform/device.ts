@@ -1,7 +1,7 @@
 import type { Provider } from '../auth/signInIds';
 import type { Feat } from '../online/feats';
 
-// What the device does for the game, one call each: the website's way here, the phone's own in the apps
+// What the device does for the game, one call each: the website's way here, the phone's own in the app
 // (native.ts replaces these before the game loads). The game calls this and never asks which platform it is on.
 
 /** Game moments you can feel (core/events). */
@@ -12,8 +12,6 @@ export type Shared = 'sent' | 'closed' | 'none' | 'failed';
 
 /** What only an installed app has. */
 export interface NativeApp {
-  /** Android's system back. */
-  onBack(fn: () => void): void;
   /** Leaving for the background (false) and coming back (true). */
   onActive(fn: (active: boolean) => void): void;
   /** A link to the website that opened the app: its path. */
@@ -24,17 +22,17 @@ export interface NativeApp {
   /** The phone's own sign-in sheet: a token for the server to check (and Apple's one-time code), or null when the
    *  player closed it. */
   signIn(provider: Provider): Promise<{ token: string; nonce: string; code?: string } | null>;
-  /** Notifications; null when this build can't. */
-  push: null | {
+  /** Notifications. */
+  push: {
     /** `ask`: puts the phone's own question to the player, if it hasn't been answered. */
     permission(ask: boolean): Promise<'granted' | 'denied' | 'prompt'>;
-    /** What Apple or Google know this phone by. */
+    /** What Apple knows this phone by. */
     token(): Promise<string>;
     /** A notification was tapped: the screen it is about. */
     onOpen(fn: (path: string) => void): void;
   };
-  /** Game Center or Play Games; null when this build isn't set up for it. */
-  games: null | {
+  /** Game Center. */
+  games: {
     signedIn(): Promise<boolean>;
     /** Signs in, with the phone's own question if it takes one. False: the player isn't. */
     signIn(): Promise<boolean>;
@@ -42,8 +40,6 @@ export interface NativeApp {
     report(best: number, done: Feat[]): Promise<void>;
     open(view: 'board' | 'feats'): Promise<void>;
   };
-  /** Android: to the home screen, the app staying as it is. */
-  leave(): void;
 }
 
 /** A newer bundle of the game, fetched in the background (update.ts). */
@@ -64,7 +60,7 @@ export interface Updates {
 }
 
 export const device = {
-  platform: 'web' as 'web' | 'ios' | 'android',
+  platform: 'web' as 'web' | 'ios',
   app: null as NativeApp | null,
   updates: null as Updates | null,
 

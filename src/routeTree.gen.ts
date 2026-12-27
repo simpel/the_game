@@ -13,7 +13,6 @@ import { Route as GameRouteImport } from './routes/_game'
 import { Route as EngineRouteImport } from './routes/engine'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
-import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known/assetlinks[.]json'
 import { Route as GameIndexRouteImport } from './routes/_game/index'
 import { Route as GameAboutRouteImport } from './routes/_game/about'
 import { Route as GameDailyRouteImport } from './routes/_game/daily'
@@ -25,6 +24,7 @@ import { Route as GameProfileRouteImport } from './routes/_game/profile'
 import { Route as GameSeasonRouteImport } from './routes/_game/season'
 import { Route as GameSignInRouteImport } from './routes/_game/sign-in'
 import { Route as GameStatsRouteImport } from './routes/_game/stats'
+import { Route as GameWeeklyRouteImport } from './routes/_game/weekly'
 import { Route as GameCIdRouteImport } from './routes/_game/c.$id'
 import { Route as GameRIdRouteImport } from './routes/_game/r.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -49,12 +49,6 @@ const DotwellKnownAppleAppSiteAssociationRoute =
   DotwellKnownAppleAppSiteAssociationRouteImport.update({
     id: '/.well-known/apple-app-site-association',
     path: '/.well-known/apple-app-site-association',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const DotwellKnownAssetlinksDotjsonRoute =
-  DotwellKnownAssetlinksDotjsonRouteImport.update({
-    id: '/.well-known/assetlinks.json',
-    path: '/.well-known/assetlinks.json',
     getParentRoute: () => rootRouteImport,
   } as any)
 const GameIndexRoute = GameIndexRouteImport.update({
@@ -112,6 +106,11 @@ const GameStatsRoute = GameStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => GameRoute,
 } as any)
+const GameWeeklyRoute = GameWeeklyRouteImport.update({
+  id: '/weekly',
+  path: '/weekly',
+  getParentRoute: () => GameRoute,
+} as any)
 const GameCIdRoute = GameCIdRouteImport.update({
   id: '/c/$id',
   path: '/c/$id',
@@ -143,7 +142,6 @@ export interface FileRoutesByFullPath {
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
-  '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/about': typeof GameAboutRoute
   '/daily': typeof GameDailyRoute
   '/delete-account': typeof GameDeleteAccountRoute
@@ -154,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/season': typeof GameSeasonRoute
   '/sign-in': typeof GameSignInRoute
   '/stats': typeof GameStatsRoute
+  '/weekly': typeof GameWeeklyRoute
   '/c/$id': typeof GameCIdRoute
   '/r/$id': typeof GameRIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -164,7 +163,6 @@ export interface FileRoutesByTo {
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
-  '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/about': typeof GameAboutRoute
   '/daily': typeof GameDailyRoute
   '/delete-account': typeof GameDeleteAccountRoute
@@ -175,6 +173,7 @@ export interface FileRoutesByTo {
   '/season': typeof GameSeasonRoute
   '/sign-in': typeof GameSignInRoute
   '/stats': typeof GameStatsRoute
+  '/weekly': typeof GameWeeklyRoute
   '/': typeof GameIndexRoute
   '/c/$id': typeof GameCIdRoute
   '/r/$id': typeof GameRIdRoute
@@ -188,7 +187,6 @@ export interface FileRoutesById {
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
-  '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/_game/about': typeof GameAboutRoute
   '/_game/daily': typeof GameDailyRoute
   '/_game/delete-account': typeof GameDeleteAccountRoute
@@ -199,6 +197,7 @@ export interface FileRoutesById {
   '/_game/season': typeof GameSeasonRoute
   '/_game/sign-in': typeof GameSignInRoute
   '/_game/stats': typeof GameStatsRoute
+  '/_game/weekly': typeof GameWeeklyRoute
   '/_game/': typeof GameIndexRoute
   '/_game/c/$id': typeof GameCIdRoute
   '/_game/r/$id': typeof GameRIdRoute
@@ -213,7 +212,6 @@ export interface FileRouteTypes {
     | '/engine'
     | '/health'
     | '/.well-known/apple-app-site-association'
-    | '/.well-known/assetlinks.json'
     | '/about'
     | '/daily'
     | '/delete-account'
@@ -224,6 +222,7 @@ export interface FileRouteTypes {
     | '/season'
     | '/sign-in'
     | '/stats'
+    | '/weekly'
     | '/c/$id'
     | '/r/$id'
     | '/api/auth/$'
@@ -234,7 +233,6 @@ export interface FileRouteTypes {
     | '/engine'
     | '/health'
     | '/.well-known/apple-app-site-association'
-    | '/.well-known/assetlinks.json'
     | '/about'
     | '/daily'
     | '/delete-account'
@@ -245,6 +243,7 @@ export interface FileRouteTypes {
     | '/season'
     | '/sign-in'
     | '/stats'
+    | '/weekly'
     | '/'
     | '/c/$id'
     | '/r/$id'
@@ -257,7 +256,6 @@ export interface FileRouteTypes {
     | '/engine'
     | '/health'
     | '/.well-known/apple-app-site-association'
-    | '/.well-known/assetlinks.json'
     | '/_game/about'
     | '/_game/daily'
     | '/_game/delete-account'
@@ -268,6 +266,7 @@ export interface FileRouteTypes {
     | '/_game/season'
     | '/_game/sign-in'
     | '/_game/stats'
+    | '/_game/weekly'
     | '/_game/'
     | '/_game/c/$id'
     | '/_game/r/$id'
@@ -281,7 +280,6 @@ export interface RootRouteChildren {
   EngineRoute: typeof EngineRoute
   HealthRoute: typeof HealthRoute
   DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
-  DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiChallengeIdRoute: typeof ApiChallengeIdRoute
   ApiShareIdRoute: typeof ApiShareIdRoute
@@ -315,13 +313,6 @@ declare module '@tanstack/react-router' {
       path: '/.well-known/apple-app-site-association'
       fullPath: '/.well-known/apple-app-site-association'
       preLoaderRoute: typeof DotwellKnownAppleAppSiteAssociationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.well-known/assetlinks.json': {
-      id: '/.well-known/assetlinks.json'
-      path: '/.well-known/assetlinks.json'
-      fullPath: '/.well-known/assetlinks.json'
-      preLoaderRoute: typeof DotwellKnownAssetlinksDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_game/': {
@@ -401,6 +392,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GameStatsRouteImport
       parentRoute: typeof GameRoute
     }
+    '/_game/weekly': {
+      id: '/_game/weekly'
+      path: '/weekly'
+      fullPath: '/weekly'
+      preLoaderRoute: typeof GameWeeklyRouteImport
+      parentRoute: typeof GameRoute
+    }
     '/_game/c/$id': {
       id: '/_game/c/$id'
       path: '/c/$id'
@@ -450,6 +448,7 @@ interface GameRouteChildren {
   GameSeasonRoute: typeof GameSeasonRoute
   GameSignInRoute: typeof GameSignInRoute
   GameStatsRoute: typeof GameStatsRoute
+  GameWeeklyRoute: typeof GameWeeklyRoute
   GameIndexRoute: typeof GameIndexRoute
   GameCIdRoute: typeof GameCIdRoute
   GameRIdRoute: typeof GameRIdRoute
@@ -466,6 +465,7 @@ const GameRouteChildren: GameRouteChildren = {
   GameSeasonRoute: GameSeasonRoute,
   GameSignInRoute: GameSignInRoute,
   GameStatsRoute: GameStatsRoute,
+  GameWeeklyRoute: GameWeeklyRoute,
   GameIndexRoute: GameIndexRoute,
   GameCIdRoute: GameCIdRoute,
   GameRIdRoute: GameRIdRoute,
@@ -479,7 +479,6 @@ const rootRouteChildren: RootRouteChildren = {
   HealthRoute: HealthRoute,
   DotwellKnownAppleAppSiteAssociationRoute:
     DotwellKnownAppleAppSiteAssociationRoute,
-  DotwellKnownAssetlinksDotjsonRoute: DotwellKnownAssetlinksDotjsonRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiChallengeIdRoute: ApiChallengeIdRoute,
   ApiShareIdRoute: ApiShareIdRoute,

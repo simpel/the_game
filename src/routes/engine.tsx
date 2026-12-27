@@ -33,7 +33,7 @@ export const Route = createFileRoute("/engine")({
       {
         name: "description",
         content:
-          "How Road tunes itself: the live coin, enemy health, house hit and missile numbers, and how far verified runs get in each season.",
+          "How Road tunes itself: the live coin, enemy health, house hit and missile numbers, and how far verified runs get in each week.",
       },
       {
         name: "viewport",
@@ -87,9 +87,9 @@ function Tuning() {
         </a>
         <h1>How Road tunes itself</h1>
         <p className="lede">
-          The game runs in seasons of one week, Monday to Monday. During a season the
+          A new weekly challenge starts every Monday. During the week the
           numbers are frozen, so everyone on its leaderboard plays the same
-          game. When a season ends, the game looks at how far its verified runs
+          game. When the week ends, the game looks at how far its verified runs
           got and nudges a few numbers for the next one, by at most 5%. It also
           measures what a coin spent on the house’s missiles did next to a coin
           spent on towers, and makes missiles weaker or stronger (by at most 30%)
@@ -115,10 +115,10 @@ function Tuning() {
         )}
         <p className="note">
           {live
-            ? `Season ${live.id}, since ${date(live.created_at)}, ends ${date(seasonEnd(new Date(live.created_at)).toISOString())}. ` +
+            ? `Week ${live.id}, since ${date(live.created_at)}, ends ${date(seasonEnd(new Date(live.created_at)).toISOString())}. ` +
               `${live.runs} verified run${live.runs === 1 ? "" : "s"} so far; the typical run ends at wave ${one(live.median_wave)}, the best tenth reaches ${one(live.p90_wave)}. ` +
               `Its players have ${one(data?.practice ?? 0)} verified runs each (median), so the target is a typical run ending at wave ${live.target.median.join("–")} and a best tenth reaching ${live.target.top.join("–")}.` +
-              (left ? ` The numbers change only with ${MIN_RUNS} runs or more in a season: ${left} to go.` : "")
+              (left ? ` The numbers change only with ${MIN_RUNS} runs or more in a week: ${left} to go.` : "")
             : "The live numbers show here once the tuning service is up."}
         </p>
       </section>
@@ -128,7 +128,7 @@ function Tuning() {
           <span className="lbl">every figure</span>
           <h2>What moves, and how</h2>
           <p className="note">
-            Each number in the live season, with the change since the season
+            Each number in the live week, with the change since the week
             before. Tap one to see it over time.
           </p>
           <Figures
@@ -165,7 +165,7 @@ function Tuning() {
         <h2>Knobs over time</h2>
         <p className="note">
           Multipliers on the hand-tuned game. 1 is the original; each step is
-          one season.
+          one week.
         </p>
         <Chart
           spec={
@@ -214,7 +214,7 @@ function Tuning() {
         <span className="lbl">the result</span>
         <h2>How far runs get</h2>
         <p className="note">
-          The wave verified runs ended on, per season. The shaded bands are what
+          The wave verified runs ended on, per week. The shaded bands are what
           the tuner aimed for in each; they rise as players get more practised.
         </p>
         <Chart
@@ -262,8 +262,8 @@ function Tuning() {
         <h2>Where runs end</h2>
         <p className="note">
           {data?.shown != null
-            ? `The wave each verified run ended on in season ${data.shown}. A tall bar at one wave is a difficulty cliff.`
-            : "The wave each verified run ended on in the live season."}
+            ? `The wave each verified run ended on in week ${data.shown}. A tall bar at one wave is a difficulty cliff.`
+            : "The wave each verified run ended on in the live week."}
         </p>
         <Chart
           spec={
@@ -298,13 +298,13 @@ function Tuning() {
             [...sets].reverse().map((s) => (
               <li key={s.id}>
                 <div className="head">
-                  Season {s.id}
+                  Week {s.id}
                   <span>
                     {date(s.created_at)}
                     {s.retired_at ? "" : " · live"}
                   </span>
                 </div>
-                <div className="why">{s.reason || "–"}</div>
+                <div className="why">{s.reason.replace("New season", "New week").replace("last season", "last week") || "–"}</div>
                 <div className="knobs">{`coins ${x2(s.coins)} · enemy health ${x2(s.hp)} · house hits ${x2(s.hit)} · missiles ${x2(s.guard)} · ${s.runs} runs`}</div>
               </li>
             ))

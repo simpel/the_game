@@ -1,7 +1,7 @@
 import Capacitor
 import GameKit
 
-/// Game Center for the page (src/platform/native.ts). GamesPlugin.java is the same for Play Games.
+/// Game Center for the page (src/platform/native.ts).
 @objc(GamesPlugin)
 public class GamesPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "GamesPlugin"

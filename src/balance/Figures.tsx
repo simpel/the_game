@@ -33,7 +33,7 @@ export interface Group {
 
 /** A player action per run, from the replay logs (data.ts `actions`); null where a season has no logged runs. */
 const act = (key: string, name: string, about: string, color: string, good?: 'up' | 'down'): Figure => ({
-  key: `act-${key}`, name, about: `${about} Averaged over the season’s verified runs.`, color, format: one, good,
+  key: `act-${key}`, name, about: `${about} Averaged over the week’s verified runs.`, color, format: one, good,
   get: (s) => (s.actions ? (s.actions[key] ?? 0) : null),
 });
 /** Shown only once some season has it above zero (a branch nobody buys is noise). */
@@ -44,7 +44,7 @@ export function figures(sets: SetRow[], C: Record<string, string>): Group[] {
   const any = seen(sets);
   const groups: Group[] = [
     {
-      title: 'The numbers', note: 'The four knobs the tuner turns, the same for everyone in a season.',
+      title: 'The numbers', note: 'The four knobs the tuner turns, the same for everyone in a week.',
       list: [
         { key: 'coins', name: 'Coins per wave', about: 'Multiplier on the coins each wave pays. 1 is the hand-tuned game.', color: C.gold, get: (s) => s.coins, format: x2, step: true, good: 'up' },
         { key: 'hp', name: 'Enemy health', about: 'Multiplier on every enemy’s health.', color: C.red, get: (s) => s.hp, format: x2, step: true, good: 'down' },
@@ -55,13 +55,13 @@ export function figures(sets: SetRow[], C: Record<string, string>): Group[] {
     {
       title: 'Runs', note: 'How far runs get and how long they last.',
       list: [
-        { key: 'runs', name: 'Verified runs', about: 'Runs played in each season that replayed to the same road on the server.', color: C.ink, get: (s) => s.runs, format: whole },
+        { key: 'runs', name: 'Verified runs', about: 'Runs played in each week that replayed to the same road on the server.', color: C.ink, get: (s) => s.runs, format: whole },
         {
-          key: 'median', name: 'Typical run', about: 'The wave the median verified run ended on. The band is where the tuner aimed it each season.', color: C.ink,
+          key: 'median', name: 'Typical run', about: 'The wave the median verified run ended on. The band is where the tuner aimed it each week.', color: C.ink,
           get: (s) => s.median_wave, format: one, good: 'up', bands: [{ lo: 0, hi: 0, color: 'rgba(58,58,64,.08)', steps: sets.map((s) => ({ lo: s.target.median[0], hi: s.target.median[1] })) }],
         },
         {
-          key: 'p90', name: 'Best tenth', about: 'The wave the best tenth of verified runs reached (90th percentile). The band is the tuner’s aim each season.', color: C.green,
+          key: 'p90', name: 'Best tenth', about: 'The wave the best tenth of verified runs reached (90th percentile). The band is the tuner’s aim each week.', color: C.green,
           get: (s) => s.p90_wave, format: one, good: 'up', bands: [{ lo: 0, hi: 0, color: 'rgba(90,164,105,.12)', steps: sets.map((s) => ({ lo: s.target.top[0], hi: s.target.top[1] })) }],
         },
         { key: 'road', name: 'Typical road', about: 'The road length (the score) of the median verified run.', color: C.gold, get: (s) => s.median_road, format: whole, good: 'up' },
@@ -136,7 +136,7 @@ function Spark({ values, color, step }: { values: (number | null)[]; color: stri
 }
 
 function Trend({ now, before, good }: { now: number | null; before: number | null; good?: 'up' | 'down' }) {
-  if (now == null || before == null) return <span className="trend">first season</span>;
+  if (now == null || before == null) return <span className="trend">first week</span>;
   const pct = before ? ((now - before) / Math.abs(before)) * 100 : 0;
   if (Math.abs(pct) < 0.5) return <span className="trend">no change</span>;
   const up = pct > 0;
@@ -190,7 +190,7 @@ export function Figures({ sets, groups }: { sets: SetRow[]; groups: Group[] }) {
                 ×
               </button>
             </div>
-            <p className="note">{open.about} Each step is one season.</p>
+            <p className="note">{open.about} Each step is one week.</p>
             <Chart
               spec={{
                 labels,

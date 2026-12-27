@@ -138,7 +138,7 @@ function pendingSignIn(): { email: string; at: number } | null {
 }
 
 /**
- * Running as the iOS or Android app, or as a home-screen app. On an iPhone it keeps its own cookies, apart from Safari's, and a link in an email
+ * Running as the iPhone or iPad app, or as a home-screen app. On an iPhone it keeps its own cookies, apart from Safari's, and a link in an email
  * always opens Safari: the link signs Safari in, never the app, so the app asks for the code.
  */
 function useInstalledApp(): boolean {

@@ -1,0 +1,42 @@
+name: App
+# Builds the iPhone and iPad app as for a release, without the real keys, when a pull request touches what it is made of
+# beyond the game itself (the game's own bundle is built in CI for every pull request).
+on:
+  pull_request:
+    paths:
+      - ios/**
+      - capacitor.config.ts
+      - tools/app*.sh
+      - pnpm-lock.yaml
+      - .github/workflows/app.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: xcode-27 # Capacitor 9 needs Xcode 27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:app
+      - run: pnpm cap sync ios
+      # up to where Apple's keys are needed (testflight.yml goes on from here)
+      - run: tools/appArchive.sh "$RUNNER_TEMP/App.xcarchive" 0.0.1 1.2.3
+      - name: The upload tool still takes what testflight.yml gives it
+        run: |
+          xcrun altool --help > altool.txt 2>&1 || true
+          for flag in upload-package wait api-key api-issuer; do
+            grep -q -e "--$flag" altool.txt || { cat altool.txt; echo "::error::altool has no --$flag"; exit 1; }
+          done

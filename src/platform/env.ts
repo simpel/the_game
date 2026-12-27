@@ -1,4 +1,4 @@
-// Which build this is: the website, or the bundle inside the iOS and Android apps (vite.app.config.ts). The app's
+// Which build this is: the website, or the bundle inside the iPhone and iPad app (vite.app.config.ts). The app's
 // pages are its own files, so everything it asks the server for goes to the live address.
 declare const __APP__: boolean;
 declare const __API_ORIGIN__: string;
