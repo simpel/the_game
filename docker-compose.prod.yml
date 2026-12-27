@@ -48,10 +48,9 @@ services:
       EMAIL_FROM: ${EMAIL_FROM:-Road <road@joelsanden.se>}
       # told when a player reports a name (docs/store.md); unset: only logged
       REPORTS_EMAIL: ${REPORTS_EMAIL:-}
-      # signing in with Apple and Google (docs/sign-in.md); unset: by email only. Apple also needs APPLE_TEAM_ID
+      # signing in with Apple (docs/sign-in.md); unset: by email only. Also needs APPLE_TEAM_ID
       APPLE_KEY_ID: ${APPLE_KEY_ID:-}
       APPLE_SIGN_IN_KEY: ${APPLE_SIGN_IN_KEY:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # whether to offer notifications; the verifier sends them
       APNS_KEY_ID: ${APNS_KEY_ID:-}
       # links that open the app (src/platform/links.ts); unset: they open in the browser

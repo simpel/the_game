@@ -12,8 +12,8 @@ const config: CapacitorConfig = {
   plugins: {
     // the page is light whatever the phone's theme; its own CSS keeps clear of notches (env(safe-area-inset-*))
     SystemBars: { insetsHandling: 'native', initialViewportFitValueHint: 'cover', style: 'LIGHT' },
-    // Apple and Google only: the others' SDKs stay out of the apps
-    SocialLogin: { providers: { apple: true, google: true, facebook: false, twitter: false } },
+    // Apple only: no Google sign-in, by choice, and the others' SDKs stay out of the apps
+    SocialLogin: { providers: { apple: true, google: false, facebook: false, twitter: false } },
     // the app is open: it shows its own news, so no banner over the game
     PushNotifications: { presentationOptions: [] },
     // over-the-air updates (src/platform/update.ts): signed bundles only, and back to the store's one if the game

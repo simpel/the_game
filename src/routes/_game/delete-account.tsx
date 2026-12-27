@@ -44,7 +44,7 @@ function DeleteAccount() {
               You are playing as a guest, <b>{profile?.display_name}</b>.{' '}
             </>
           )}
-          To delete an account you made with Apple, Google or your email, <Link to="/sign-in">sign in</Link> to it first.
+          To delete an account you made with Apple or your email, <Link to="/sign-in">sign in</Link> to it first.
         </p>
       )}
       {user &&

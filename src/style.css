@@ -108,7 +108,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .signInWith{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
 .signInWith .pill{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;margin:0}
 .signInWith .apple{background:#000}
-.signInWith .google{background:#fff;color:#1f1f1f;box-shadow:0 2px 10px rgba(60,50,40,.08)}
 .signInWith .lbl{margin-top:8px}
 #lbTabs{display:flex;gap:4px;margin:12px 0 0;padding:4px;border-radius:999px;background:var(--card);box-shadow:0 2px 10px rgba(60,50,40,.06)}
 #lbTabs a{padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none}

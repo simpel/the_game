@@ -1,6 +1,6 @@
 // Better Auth (server only): every player has an account, a guest one made silently on the device's first visit
 // (anonymous plugin), so guests have a name and a place on the board too. Signing in (by email, link or code, or with
-// Apple or Google, which join the account with the same email) only adds playing on several devices: it folds the guest into that account (`mergeGuest`). Sessions in cookies, stored
+// Apple, which joins the account with the same email) only adds playing on several devices: it folds the guest into that account (`mergeGuest`). Sessions in cookies, stored
 // in Postgres via Prisma.
 // The routes live at /api/auth/* (routes/api/auth/$.ts); the game's own server functions read the session with
 // `currentUser()`.
@@ -68,7 +68,7 @@ export const auth = betterAuth({
   socialProviders,
   account: { updateAccountOnSignIn: false },
   databaseHooks: {
-    // who someone is to Apple or Google is kept, their tokens aren't, but for the one that ends Apple's side when the
+    // who someone is to Apple is kept, their tokens aren't, but for the one that ends Apple's side when the
     // account is deleted (deleteAccount.server.ts)
     account: { create: { before: async (a) => ({ data: { ...a, accessToken: null, refreshToken: a.providerId === 'apple' ? a.refreshToken : null, idToken: null } }) } },
     user: {

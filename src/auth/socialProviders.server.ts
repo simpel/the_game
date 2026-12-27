@@ -1,10 +1,9 @@
-// Signing in with Apple and Google (server only). Each is on once its secrets are set; without them only the email
-// way shows. The website goes there and back; the apps hand over an ID token from the phone, which Better Auth checks
+// Signing in with Apple (server only). On once its secrets are set; without them only the email way shows. The website goes there and back; the apps hand over an ID token from the phone, which Better Auth checks
 // against the provider's keys and these client IDs.
 import { signJwt } from '../server/jwt';
-import { APPLE_APP, APPLE_WEB, GOOGLE_IOS, GOOGLE_WEB, type Provider } from './signInIds';
+import { APPLE_APP, APPLE_WEB, type Provider } from './signInIds';
 
-const { APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_SIGN_IN_KEY, GOOGLE_CLIENT_SECRET } = process.env;
+const { APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_SIGN_IN_KEY } = process.env;
 
 const DAY = 24 * 60 * 60;
 
@@ -23,7 +22,6 @@ function appleSecret(client: string): string {
 const nameless = () => ({ name: '', image: undefined });
 
 const apple = !!(APPLE_TEAM_ID && APPLE_KEY_ID && APPLE_SIGN_IN_KEY);
-const google = !!(GOOGLE_WEB && GOOGLE_CLIENT_SECRET);
 
 export const socialProviders = {
   ...(apple && {
@@ -35,16 +33,6 @@ export const socialProviders = {
       },
       disableDefaultScope: true,
       scope: ['email'],
-      mapProfileToUser: nameless,
-    },
-  }),
-  ...(google && {
-    google: {
-      clientId: [GOOGLE_WEB, GOOGLE_IOS].filter(Boolean),
-      clientSecret: GOOGLE_CLIENT_SECRET!,
-      disableDefaultScope: true,
-      scope: ['openid', 'email'],
-      prompt: 'select_account' as const,
       mapProfileToUser: nameless,
     },
   }),
