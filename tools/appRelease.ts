@@ -1,9 +1,9 @@
-// The first step of app-release.yml: is this commit fit for the App Store, and under which version and build. Stops on what
+// The first step of testflight.yml: is this commit fit for the App Store, and under which version and build. Stops on what
 // can't be put right afterwards, and warns of what would simply be missing from the app.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GOOGLE_IOS, GOOGLE_WEB } from '../src/auth/signInIds.ts';
-import { STORE_BUILD } from '../src/platform/minNative.ts';
+import { NATIVE } from '../src/platform/minNative.ts';
 import { UPDATE_KEY } from '../src/platform/updateKey.ts';
 
 const { version } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8')) as { version: string };
@@ -16,5 +16,7 @@ if (!GOOGLE_WEB || !GOOGLE_IOS) console.log('::warning::No Google sign-in in thi
 for (const p of problems) console.log(`::error::${p}`);
 if (problems.length) process.exit(1);
 
-console.log(`Road ${version}, build ${STORE_BUILD}`);
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\nbuild=${STORE_BUILD}\n`);
+// Apple takes a build number once: the run and its attempt make each one new
+const build = `${NATIVE}.${process.env.GITHUB_RUN_NUMBER ?? 0}.${process.env.GITHUB_RUN_ATTEMPT ?? 0}`;
+console.log(`Road ${version}, build ${build}`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\nbuild=${build}\n`);

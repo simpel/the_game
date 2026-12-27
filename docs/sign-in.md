@@ -26,7 +26,7 @@ In the [Google Cloud console](https://console.cloud.google.com/auth/clients), al
    ```
    `pnpm build:app` stops if it is missing, since the app would crash.
 
-Set the client IDs before the first store build. If `GOOGLE_IOS` changes later, raise `MIN_NATIVE` (`src/platform/minNative.ts`): older iPhone apps don't have the new address.
+Set the client IDs before the first store build. If `GOOGLE_IOS` changes later, raise `NATIVE` and `MIN_NATIVE` (`src/platform/minNative.ts`): older iPhone apps don't have the new address.
 
 ## Both
 The variables also need their names in `simpel/infra` (`coolify/apps/the_game.mjs`), as `docs/deploy.md` says.

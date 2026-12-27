@@ -4,20 +4,20 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GOOGLE_IOS, iosUrlScheme } from '../src/auth/signInIds.ts';
-import { MIN_NATIVE, PLUGINS, STORE_BUILD } from '../src/platform/minNative.ts';
+import { MIN_NATIVE, NATIVE, PLUGINS } from '../src/platform/minNative.ts';
 import { simVersion } from './simVersion.ts';
 
 const dir = join(import.meta.dirname, '..', 'dist-app', 'client');
 
-if (MIN_NATIVE > STORE_BUILD) {
-  console.error(`MIN_NATIVE is ${MIN_NATIVE}, but the next store build is only ${STORE_BUILD}: raise STORE_BUILD too (src/platform/minNative.ts)`);
+if (MIN_NATIVE > NATIVE) {
+  console.error(`MIN_NATIVE is ${MIN_NATIVE}, but NATIVE is only ${NATIVE}: raise it too (src/platform/minNative.ts)`);
   process.exit(1);
 }
 
 const { dependencies } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
 const installed = Object.keys(dependencies).filter((n) => /^@capacitor|\/capacitor-/.test(n)).map((n) => `${n}@${dependencies[n]}`).sort();
 if (installed.join() !== [...PLUGINS].sort().join()) {
-  console.error(`The native plugins changed: see src/platform/minNative.ts (MIN_NATIVE is ${MIN_NATIVE}). package.json has:\n${installed.map((p) => `  '${p}',`).join('\n')}`);
+  console.error(`The native plugins changed: see src/platform/minNative.ts (NATIVE is ${NATIVE}). package.json has:\n${installed.map((p) => `  '${p}',`).join('\n')}`);
   process.exit(1);
 }
 
@@ -41,4 +41,4 @@ for (const f of (readdirSync(dir, { recursive: true, withFileTypes: true }).filt
 }
 const info = { bundle: hash.digest('hex').slice(0, 16), sim: simVersion(), minNative: MIN_NATIVE };
 writeFileSync(join(dir, 'bundle.json'), JSON.stringify(info));
-console.log(`app bundle ${info.bundle}, rules ${info.sim}, store build ${info.minNative} or newer`);
+console.log(`app bundle ${info.bundle}, rules ${info.sim}, native version ${info.minNative} or newer`);

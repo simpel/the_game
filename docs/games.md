@@ -3,7 +3,7 @@
 One leaderboard and eight achievements, beside Road's own leaderboard, which stays the real one. Only verified runs count: the server works out what is earned (`src/online/feats.ts`), the app passes it on at start and after a run (`src/online/games.ts`).
 
 - Nobody is asked to sign in at launch. Players signed in to Game Center on their phone just are; the others are asked when they tap *Game Center* (Leaderboard → All time) or *Achievements* (Stats).
-- Native side: `ios/App/App/GamesPlugin.swift`. A change to what they offer needs a store build: raise `MIN_NATIVE` (`src/platform/minNative.ts`).
+- Native side: `ios/App/App/GamesPlugin.swift`. A change to what they offer needs a new app: raise `NATIVE` (`src/platform/minNative.ts`).
 
 ## The list
 Leaderboard **Longest road**: whole number, high to low, best score, never resets.

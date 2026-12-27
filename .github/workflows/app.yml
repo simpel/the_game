@@ -32,11 +32,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:app
       - run: pnpm cap sync ios
-      # up to where Apple's keys are needed (app-release.yml goes on from here)
-      - run: tools/appArchive.sh "$RUNNER_TEMP/App.xcarchive" 0.0.1 1
-      - name: The upload tool still takes what app-release.yml gives it
+      # up to where Apple's keys are needed (testflight.yml goes on from here)
+      - run: tools/appArchive.sh "$RUNNER_TEMP/App.xcarchive" 0.0.1 1.2.3
+      - name: The upload tool still takes what testflight.yml gives it
         run: |
           xcrun altool --help > altool.txt 2>&1 || true
-          for flag in upload-package api-key api-issuer; do
+          for flag in upload-package wait api-key api-issuer; do
             grep -q -e "--$flag" altool.txt || { cat altool.txt; echo "::error::altool has no --$flag"; exit 1; }
           done

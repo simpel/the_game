@@ -30,7 +30,7 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 - `src/online/` — server functions (`api.ts`, `session.ts`, `board.ts`) and the browser's account store (`client.ts`).
 - `src/` folders by concern; one folder per tower type (`towers/<type>/`) and per enemy type (`enemies/<type>/`).
 - `src/platform/` — what differs between the website and the apps: `isApp`, `apiUrl()` (`env.ts`), the apps' origins, session token and lasting storage, and what the phone does for the game (`device.ts`: vibration, sharing, copying, back; `native.ts` is the apps' side), over-the-air updates (`update.ts`) notifications (`docs/push.md`), and Game Center (`docs/games.md`). The only place that imports Capacitor.
-- `ios/`, `capacitor.config.ts` — the native project (iOS only; there is no Android app). `pnpm cap sync` (Node 24) copies the bundle and the plugins in; `.github/workflows/app.yml` builds it in pull requests; `app-release.yml` sends it to TestFlight, by hand, on a release tag. See `docs/mobile.md`.
+- `ios/`, `capacitor.config.ts` — the native project (iOS only; there is no Android app). `pnpm cap sync` (Node 24) copies the bundle and the plugins in; `.github/workflows/app.yml` builds it in pull requests; `testflight.yml` sends it to TestFlight, by hand, on a release tag. See `docs/mobile.md`.
 - `src/start.ts` — every request's first stop: the same-origin check, and CORS for the apps (token only, never cookies).
 - `src/ui/motion.ts` — GSAP helpers for overlays, cards, popovers.
 - `src/server/` — the run verifier (Node, plain `pg`): replays posted runs; only verified runs reach the board. It also starts seasons and sends the apps' notifications.

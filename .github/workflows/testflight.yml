@@ -1,7 +1,8 @@
-name: App release
-# Builds the iPhone and iPad app, signs it and hands it to TestFlight. Started by hand, on a release tag (Run workflow →
-# Tags → vX.Y.Z). Nothing reaches players from here: that is a click in App Store Connect. Needed only when native code
-# changed; everything else reaches the app over the air. Setup: docs/mobile.md.
+name: TestFlight
+# Builds the iPhone and iPad app, signs it and uploads it to TestFlight, as often as you like. Started by hand, on a
+# release tag (Run workflow → Tags → vX.Y.Z). The App Store takes its versions from there too, by hand in App Store
+# Connect; it needs a new one only when native code changed: everything else reaches the app over the air.
+# Setup: docs/mobile.md.
 on:
   workflow_dispatch:
 
@@ -9,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-release
+  group: testflight
 
 jobs:
   check:
@@ -28,7 +29,7 @@ jobs:
   ios:
     needs: check
     runs-on: xcode-27 # as in app.yml
-    timeout-minutes: 45
+    timeout-minutes: 75
     environment: app-store
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -75,6 +76,7 @@ jobs:
       - name: Upload to TestFlight
         run: |
           set -o pipefail
-          xcrun altool --upload-package "$RUNNER_TEMP/Road.ipa" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.txt"
+          # waits for Apple to look it through: what is wrong with it shows here, not only in an email
+          xcrun altool --upload-package "$RUNNER_TEMP/Road.ipa" --wait --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.txt"
           # it has been seen to fail and still exit 0
           ! grep -E '\*\*\* Error|ERROR:|UPLOAD FAILED' "$RUNNER_TEMP/upload.txt"
