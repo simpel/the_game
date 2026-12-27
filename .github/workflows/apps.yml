@@ -69,7 +69,6 @@ jobs:
       - name: The upload tool still takes what apps-release.yml gives it
         run: |
           xcrun altool --help > altool.txt 2>&1 || true
-          for flag in upload-package apple-id bundle-id bundle-version bundle-short-version-string; do
+          for flag in upload-package api-key api-issuer; do
             grep -q -e "--$flag" altool.txt || { cat altool.txt; echo "::error::altool has no --$flag"; exit 1; }
           done
-          grep -iE "upload-package|api-?key|issuer|private_keys" altool.txt

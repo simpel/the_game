@@ -58,7 +58,6 @@ In GitHub → Settings → Environments → new environment `stores`:
 | Name | Kind | What |
 |---|---|---|
 | `APPLE_TEAM_ID` | variable | The same as in Coolify |
-| `ASC_APP_ID` | variable | The app's *Apple ID*, a number: App Store Connect → the app → App Information |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY` | secrets | App Store Connect → Users and Access → Integrations → a **team** key with the role *Admin* (it makes the certificate and profile). `ASC_KEY` is the text of the `.p8` file, which downloads once |
 | `ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASSWORD` | secrets | The upload key, below |
 | `PLAY_SERVICE_ACCOUNT` | secret | The JSON key of a Google Cloud service account, with the Google Play Android Developer API on, invited in Play Console → Users and permissions with *Release to testing tracks* on Road |

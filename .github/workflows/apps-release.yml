@@ -95,7 +95,6 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-      ASC_APP_ID: ${{ vars.ASC_APP_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -112,7 +111,7 @@ jobs:
           BUILD: ${{ needs.check.outputs.build }}
       - name: Sign
         run: |
-          test -n "$ASC_KEY" && test -n "$ASC_KEY_ID" && test -n "$ASC_ISSUER_ID" && test -n "$APPLE_TEAM_ID" && test -n "$ASC_APP_ID" || { echo "::error::ASC_KEY, ASC_KEY_ID, ASC_ISSUER_ID, APPLE_TEAM_ID and ASC_APP_ID are not all set in the stores environment (docs/mobile.md)"; exit 1; }
+          test -n "$ASC_KEY" && test -n "$ASC_KEY_ID" && test -n "$ASC_ISSUER_ID" && test -n "$APPLE_TEAM_ID" || { echo "::error::ASC_KEY, ASC_KEY_ID, ASC_ISSUER_ID and APPLE_TEAM_ID are not all set in the stores environment (docs/mobile.md)"; exit 1; }
           mkdir -p ~/.appstoreconnect/private_keys
           key=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
           (umask 077; printf '%s\n' "$ASC_KEY" > "$key")
@@ -137,10 +136,6 @@ jobs:
       - name: Upload to TestFlight
         run: |
           set -o pipefail
-          xcrun altool --upload-package "$RUNNER_TEMP/Road.ipa" --type ios --apple-id "$ASC_APP_ID" --bundle-id se.joelsanden.road \
-            --bundle-version "$BUILD" --bundle-short-version-string "$VERSION" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.txt"
-          # it can say that it failed and still exit 0
+          xcrun altool --upload-package "$RUNNER_TEMP/Road.ipa" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.txt"
+          # it has been seen to fail and still exit 0
           ! grep -E '\*\*\* Error|ERROR:|UPLOAD FAILED' "$RUNNER_TEMP/upload.txt"
-        env:
-          VERSION: ${{ needs.check.outputs.version }}
-          BUILD: ${{ needs.check.outputs.build }}
