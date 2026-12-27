@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: simpel/infra/.github/workflows/coolify-deploy.yml@main
+    uses: simpel/workflows/.github/workflows/coolify-deploy.yml@main
     with:
       sha: ${{ inputs.sha }}
       environment: ${{ inputs.environment }}

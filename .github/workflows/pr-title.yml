@@ -9,4 +9,4 @@ jobs:
   conventional-commit:
     permissions:
       pull-requests: read
-    uses: simpel/infra/.github/workflows/pr-title.yml@main
+    uses: simpel/workflows/.github/workflows/pr-title.yml@main
