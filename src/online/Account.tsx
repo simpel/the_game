@@ -15,7 +15,8 @@ import { PendingButton } from '../ui/Pending';
 import { Screen } from '../ui/Screen';
 import { requestSignIn, saveName } from './api';
 import { profileChanged, refreshSession, signOut } from './client';
-import { SignInWith } from './SignInWith';
+import { useBack } from '../ui/back';
+import { SignInWith, shownWays } from './SignInWith';
 
 export function AccountScreen({ want, ways = [] }: { want: 'profile' | 'sign-in'; ways?: Provider[] }) {
   const acct = useOnline();
@@ -165,6 +166,16 @@ function SignIn({ ways }: { ways: Provider[] }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState(back);
   const [sentAt, setSentAt] = useState(0);
+  // two buttons first (Apple, email); the email one opens the form on a page of its own (?by=email)
+  const navigate = useNavigate();
+  const byEmail = useSearch({ strict: false, select: (s: { by?: string }) => s.by === 'email' });
+  const choose = shownWays(ways).length > 0;
+  useBack(choose && byEmail, () => history.back()); // the app's swipe: the browser's back does the same by itself
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (firstView.current) firstView.current = false; // keeps what an email link or Apple came back with
+    else setError(''); // a step forward or back starts clean
+  }, [byEmail]);
   // back from the mail app after a reload: the code screen again (after hydration: the server can't know)
   useEffect(() => {
     const p = pendingSignIn();
@@ -200,11 +211,29 @@ function SignIn({ ways }: { ways: Provider[] }) {
         }}
       />
     );
+  const msg = (
+    <div id="msg" className={error ? 'err' : ''} role="alert">
+      {error}
+    </div>
+  );
+  if (choose && !byEmail)
+    return (
+      <>
+        <h2>Sign in</h2>
+        <SignInWith ways={ways} onError={setError}>
+          <button
+            className="pill line"
+            onClick={() => void navigate({ to: '/sign-in', search: { by: 'email' } })}
+          >
+            <Mail aria-hidden="true" />
+            Continue with email
+          </button>
+        </SignInWith>
+        {msg}
+      </>
+    );
   return (
     <>
-      <h2>Sign in</h2>
-      <p style={{ marginBottom: 14 }}>Your runs and name are on the leaderboard already. Sign in to play on several devices with the same name and runs.</p>
-      <SignInWith ways={ways} onError={setError} />
       <form
         className="sheet"
         style={{ width: '100%' }}
@@ -213,14 +242,23 @@ function SignIn({ ways }: { ways: Provider[] }) {
           (e.currentTarget.querySelector('button') as HTMLButtonElement).click();
         }}
       >
-        <input id="email" className="in" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input
+          id="email"
+          className="in"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          aria-label="Email"
+          placeholder="you@example.com"
+          autoFocus={byEmail}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
         <PendingButton className="pill" busyLabel="Sending" onClick={() => send()}>
           Send sign-in email
         </PendingButton>
       </form>
-      <div id="msg" className={error ? 'err' : ''} role="alert">
-        {error}
-      </div>
+      {msg}
     </>
   );
 }

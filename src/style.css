@@ -7,6 +7,10 @@ html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:var(--
 /* the map in 3D (render/scene.ts); #c under it takes the touches */
 #s{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 button{font:inherit;color:inherit;cursor:pointer}
+/* the map and HUD can't be selected (taps and drags there are the game), but a screen's text and what's typed can;
+   buttons stay unselectable, so a tap never highlights their label */
+.ov,input,textarea{user-select:text;-webkit-user-select:text}
+.ov :is(button,.pill,.back){user-select:none;-webkit-user-select:none}
 /* hidden always wins, even over a class that sets display (e.g. .sheet's flex) */
 [hidden]{display:none !important}
 .lbl{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
@@ -70,9 +74,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #title{font-size:64px;font-weight:600;letter-spacing:-.04em;line-height:1}
 #start .ov-body{gap:12px}
 #start .pill{display:flex;align-items:center;justify-content:center;gap:10px;width:210px;margin:0}
-#start #playBtn{margin-top:22px;padding-top:16px;padding-bottom:16px;font-size:17px}
+#start #playBtn{padding-top:16px;padding-bottom:16px;font-size:17px}
+#start #title{margin-bottom:22px}
 /* everything but Play: one quieter group below it */
-#start .menu{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:18px}
+#start .menu{display:flex;flex-direction:column;align-items:center;gap:8px}
+#start .menu + .menu{margin-top:18px}
+#start .pill.ghost{min-height:44px;font-weight:600}
 .pill.sec{background:var(--card);color:var(--ink);box-shadow:0 2px 10px rgba(60,50,40,.08)}
 /* the user menu, top right of the start screen: who is playing, and Stats · Profile · Sign out */
 #user{position:fixed;top:max(16px,env(safe-area-inset-top));right:20px;z-index:7}
@@ -108,7 +115,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .signInWith{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
 .signInWith .pill{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;margin:0}
 .signInWith .apple{background:#000}
-.signInWith .lbl{margin-top:8px}
+/* outlined: the quieter way, under Apple */
+.signInWith .line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 #lbTabs{display:flex;gap:4px;margin:12px 0 0;padding:4px;border-radius:999px;background:var(--card);box-shadow:0 2px 10px rgba(60,50,40,.06)}
 #lbTabs a{padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none}
 #lbTabs a.on{background:var(--ink);color:#fff}
