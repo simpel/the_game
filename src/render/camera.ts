@@ -4,7 +4,7 @@ import { FIT_ZOOM_MAX, ZOOM_MAX, ZOOM_OUT_PAD } from "../config/balance";
 import { S } from "../core/state";
 import type { Point } from "../core/types";
 import { clamp } from "../core/util";
-import { project, restTilt, screen, SWAY, TILT, turnLens, unproject } from "./canvas";
+import { lens, project, restTilt, screen, SWAY, TILT, turnLens, unproject } from "./canvas";
 
 export interface Cam {
   x: number;
@@ -50,11 +50,15 @@ export function mapBounds() {
   return { x0, x1, y0, y1 };
 }
 
-const zoomToShow = (w: number, h: number, pad: number) =>
-  Math.min(
-    screen.width / (w + pad * 2),
-    (screen.height - HUD_SPACE) / (h + pad * 2),
-  );
+/**
+ * The zoom at which w × h cells, and `pad` more on each side, fit the screen. The tilt brings the lower edge nearer,
+ * so it shows wider than the middle: made room for, or a big map's lower corners would run off the sides.
+ */
+const zoomToShow = (w: number, h: number, pad: number): number => {
+  const wide = screen.width / (w + pad * 2);
+  const z = Math.min(wide, (screen.height - HUD_SPACE) / (h + pad * 2));
+  return Math.min(z, wide * (1 - (Math.sin(TILT) * z * h) / 2 / lens.d));
+};
 
 /** Furthest zoom-out: the whole map plus ZOOM_OUT_PAD cells on each side, no further. */
 export function minZoom(): number {

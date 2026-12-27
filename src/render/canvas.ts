@@ -24,7 +24,7 @@ export function drawInto(other: CanvasRenderingContext2D, draw: () => void): voi
 export const screen = { width: 0, height: 0, dpr: 1 };
 
 /** How far the camera leans back from straight overhead in the overview; edit mode looks straight down. */
-export const TILT = gl ? (27 * Math.PI) / 180 : 0;
+export const TILT = gl ? (42 * Math.PI) / 180 : 0;
 /** The most the angles sway while the map moves (camera.ts): the tilt, and the lean to a side. */
 export const SWAY = { tilt: (3 * Math.PI) / 180, side: (4 * Math.PI) / 180 };
 /**
