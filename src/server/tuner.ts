@@ -106,8 +106,8 @@ export function propose(cur: Tune, waves: number[], practice: number, worths: nu
   const worth = byWorth.length ? quantile(byWorth, 0.5) : null;
   const seen: Seen = { runs: sorted.length, median: quantile(sorted, 0.5), p90: quantile(sorted, 0.9), practice, target: goal, worthRuns: byWorth.length, worth };
   const aim = `target: typical run ${goal.median.join('–')}, best tenth ${goal.top.join('–')}`;
-  const same = (why: string): Proposal => ({ coins: cur.coins, hp: cur.hp, hit: cur.hit, guard: cur.guard, reason: `New season, same numbers: ${why}`, seen });
-  if (sorted.length < MIN_RUNS) return same(`only ${sorted.length} verified runs last season, ${MIN_RUNS} needed to judge (${aim})`);
+  const same = (why: string): Proposal => ({ coins: cur.coins, hp: cur.hp, hit: cur.hit, guard: cur.guard, reason: `New week, same numbers: ${why}`, seen });
+  if (sorted.length < MIN_RUNS) return same(`only ${sorted.length} verified runs last week, ${MIN_RUNS} needed to judge (${aim})`);
 
   const m = clamp(miss(seen.median, goal.median) * 0.01, -MAX_STEP, MAX_STEP); // + = too hard
   const t = clamp(miss(seen.p90, goal.top) * 0.005, -MAX_STEP, MAX_STEP);
@@ -119,5 +119,5 @@ export function propose(cur: Tune, waves: number[], practice: number, worths: nu
   if (m) why.push(`typical run ended at wave ${seen.median.toFixed(1)} (target ${goal.median.join('–')}): coins ${pct(cur.coins, next.coins)}, enemy health ${pct(cur.hp, next.hp)}`);
   if (t) why.push(`best tenth reached wave ${seen.p90.toFixed(1)} (target ${goal.top.join('–')}): house hits ${pct(cur.hit, next.hit)}`);
   if (next.guard !== cur.guard) why.push(`a coin in missiles did ${worth!.toFixed(1)}× a tower coin's damage (target ${WORTH_BAND.join('–')}×): missile power ${pct(cur.guard, next.guard)}`);
-  return { ...next, reason: `New season: ${why.join('; ')} (${seen.runs} runs)`, seen };
+  return { ...next, reason: `New week: ${why.join('; ')} (${seen.runs} runs)`, seen };
 }

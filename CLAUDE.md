@@ -25,12 +25,12 @@ Browser game (canvas + a little DOM), mobile first. Score = road length.
 
 ## Code map
 
-- `src/routes/` — `__root.tsx` (document, head tags, the session from the cookie), `_game.tsx` (canvas, user menu, the game chunk) with one route per screen (`/`, `/play`, `/leaderboard`, `/about`, `/privacy`, `/stats`, `/profile`, `/sign-in`, `/delete-account`, `/r/<id>` a shared run, `/season` (the week's map) and `/c/<id>` challenges), `tuning.tsx`, `api/auth/$.ts` (Better Auth), `api/share/$id.ts` (a shared run's preview picture), `api/challenge/$id.ts` (a challenge's live board, pushed), `health.ts`.
+- `src/routes/` — `__root.tsx` (document, head tags, the session from the cookie), `_game.tsx` (canvas, user menu, the game chunk) with one route per screen (`/`, `/play`, `/leaderboard`, `/about`, `/privacy`, `/stats`, `/profile`, `/sign-in`, `/delete-account`, `/r/<id>` a shared run, `/weekly` (the weekly challenge; `/season` leads there) and `/c/<id>` challenges), `tuning.tsx`, `api/auth/$.ts` (Better Auth), `api/share/$id.ts` (a shared run's preview picture), `api/challenge/$id.ts` (a challenge's live board, pushed), `health.ts`.
 - `src/game/` — the in-game React UI (`Stage.tsx`: HUD, tower and build menus, dev floater, pause and game-over), loaded in the browser only.
 - `src/online/` — server functions (`api.ts`, `session.ts`, `board.ts`) and the browser's account store (`client.ts`).
 - `src/` folders by concern; one folder per tower type (`towers/<type>/`) and per enemy type (`enemies/<type>/`).
 - `src/platform/` — what differs between the website and the apps: `isApp`, `apiUrl()` (`env.ts`), the apps' origins, session token and lasting storage, and what the phone does for the game (`device.ts`: vibration, sharing, copying, back; `native.ts` is the apps' side), over-the-air updates (`update.ts`) notifications (`docs/push.md`), and Game Center and Play Games (`docs/games.md`). The only place that imports Capacitor.
-- `ios/`, `android/`, `capacitor.config.ts` — the native projects. `pnpm cap sync` (Node 24) copies the bundle and the plugins in; `.github/workflows/apps.yml` compiles both, unsigned. See `docs/mobile.md`.
+- `ios/`, `android/`, `capacitor.config.ts` — the native projects. `pnpm cap sync` (Node 24) copies the bundle and the plugins in; `.github/workflows/apps.yml` builds both in pull requests; `apps-release.yml` sends them to TestFlight and Play's internal testing, by hand, on a release tag. See `docs/mobile.md`.
 - `src/start.ts` — every request's first stop: the same-origin check, and CORS for the apps (token only, never cookies).
 - `src/ui/motion.ts` — GSAP helpers for overlays, cards, popovers.
 - `src/server/` — the run verifier (Node, plain `pg`): replays posted runs; only verified runs reach the board. It also starts seasons and sends the apps' notifications.

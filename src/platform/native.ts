@@ -58,7 +58,7 @@ const TOKEN_MS = 15_000;
 /** Android's list of what the app may tell, in the phone's settings: one per switch (server/push.ts names them). */
 const CHANNELS = [
   { id: 'passed', name: 'Road beaten', importance: 4 },
-  { id: 'season', name: 'New season', importance: 3 },
+  { id: 'season', name: 'Weekly challenge', importance: 3 },
 ] as const;
 
 const push: NonNullable<NativeApp['push']> = {

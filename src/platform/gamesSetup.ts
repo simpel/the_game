@@ -11,7 +11,7 @@ export const IOS_GAMES: Ids = {
   board: `${APPLE}longest_road`,
   feats: {
     first: `${APPLE}first`, road100: `${APPLE}road100`, road200: `${APPLE}road200`, wave10: `${APPLE}wave10`,
-    wave25: `${APPLE}wave25`, clean10: `${APPLE}clean10`, kills1000: `${APPLE}kills1000`, season: `${APPLE}season`,
+    wave25: `${APPLE}wave25`, clean10: `${APPLE}clean10`, kills1000: `${APPLE}kills1000`, weekly: `${APPLE}weekly`,
   },
 };
 
@@ -19,5 +19,5 @@ export const IOS_GAMES: Ids = {
  *  these and the project's number (android/app/src/main/res/values/games.xml) come together. */
 export const ANDROID_GAMES: Ids = {
   board: '',
-  feats: { first: '', road100: '', road200: '', wave10: '', wave25: '', clean10: '', kills1000: '', season: '' },
+  feats: { first: '', road100: '', road200: '', wave10: '', wave25: '', clean10: '', kills1000: '', weekly: '' },
 };

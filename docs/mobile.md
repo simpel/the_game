@@ -8,7 +8,7 @@ Needs Node 24, and Xcode 27 or Android Studio 2026.1.4 or newer.
 2. `pnpm cap sync`
 3. `pnpm cap open ios` or `pnpm cap open android`, then Run. For an iPhone, pick your team under Signing & Capabilities.
 
-Pull requests that touch the native projects compile both in `.github/workflows/apps.yml`; the Android run has a debug APK to install (Artifacts, 7 days).
+Pull requests that touch the native projects build both as for a release, without the real keys, in `.github/workflows/apps.yml`; the Android run has a debug APK to install (Artifacts, 7 days).
 
 ## What differs from the website
 - `src/platform/device.ts` is what the game calls; `native.ts` replaces it in the apps.
@@ -19,7 +19,7 @@ Pull requests that touch the native projects compile both in `.github/workflows/
 - Phones are upright only; tablets turn.
 
 ## Links that open the app
-`/r/*`, `/c/*` and `/season` on road.joelsanden.se. The website vouches for the apps once these are set in Coolify (until then its two `/.well-known` files answer 404 and links open in the browser):
+`/r/*`, `/c/*` and `/weekly` (and `/season`, its old address) on road.joelsanden.se. The website vouches for the apps once these are set in Coolify (until then its two `/.well-known` files answer 404 and links open in the browser):
 - `APPLE_TEAM_ID`: the ten characters under Membership in the Apple Developer account.
 - `ANDROID_CERT_SHA256`: the app signing key's SHA-256 fingerprint (Play Console → App integrity); several, comma separated.
 
@@ -42,6 +42,40 @@ What is sent, and the Apple and Firebase setup: `docs/push.md`.
 
 ## Game Center and Play Games
 The leaderboard, the achievements and how to set both up: `docs/games.md`.
+
+## Releases to the stores
+Needed only when native code changed (a plugin, `ios/`, `android/`). Everything else reaches the apps over the air.
+1. In the pull request with the native change, raise `STORE_BUILD` (`src/platform/minNative.ts`), and `MIN_NATIVE` to the same if the new bundle doesn't run on older apps. A store takes a build number once.
+2. Merge the release PR, so there is a `vX.Y.Z` tag and the website runs it.
+3. Actions → *Apps release* → Run workflow → Tags → that tag. It builds and signs both and hands them to TestFlight and Play's internal testing.
+4. Try it on a phone, then send it to review in App Store Connect and Play Console. That is always done by hand.
+
+If `MIN_NATIVE` went up, older apps say that they need an update from the store as soon as the website is deployed: have the new app approved first, or raise it in a later release.
+
+### Set up, once
+In GitHub → Settings → Environments → new environment `stores`:
+
+| Name | Kind | What |
+|---|---|---|
+| `APPLE_TEAM_ID` | variable | The same as in Coolify |
+| `ASC_APP_ID` | variable | The app's *Apple ID*, a number: App Store Connect → the app → App Information |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY` | secrets | App Store Connect → Users and Access → Integrations → a **team** key with the role *Admin* (it makes the certificate and profile). `ASC_KEY` is the text of the `.p8` file, which downloads once |
+| `ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASSWORD` | secrets | The upload key, below |
+| `PLAY_SERVICE_ACCOUNT` | secret | The JSON key of a Google Cloud service account, with the Google Play Android Developer API on, invited in Play Console → Users and permissions with *Release to testing tracks* on Road |
+
+The upload key, on your own computer (the alias has to be `upload`):
+```
+keytool -genkeypair -keystore road-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+base64 < road-upload.jks | gh secret set ANDROID_KEYSTORE --env stores
+gh secret set ANDROID_KEYSTORE_PASSWORD --env stores
+```
+Keep the file and its password in a password manager.
+
+Before the first release:
+1. The update key (above). The workflow stops without it: such an app could never update over the air.
+2. App Store Connect: make the app with the ID `se.joelsanden.road`. Turn on Push Notifications, Sign in with Apple, Game Center and Associated Domains for that ID.
+3. Play Console: make the app and upload the first bundle by hand. Run the workflow for Android; its upload to Play fails that first time, and the bundle to take is under Artifacts. Until the app is published once, run it with *Android as a draft*.
+4. `docs/sign-in.md`, `docs/push.md` and `docs/games.md`. The workflow warns of what the app would go without.
 
 ## Store pages
 Account deletion, reported names and the answers for both stores' privacy forms: `docs/store.md`.

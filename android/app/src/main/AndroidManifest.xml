@@ -33,6 +33,7 @@
                 <data android:host="road.joelsanden.se" />
                 <data android:pathPrefix="/r/" />
                 <data android:pathPrefix="/c/" />
+                <data android:path="/weekly" />
                 <data android:path="/season" />
             </intent-filter>
 

@@ -13,7 +13,7 @@ Leaderboard **Longest road**: whole number, high to low, best score, never reset
 | `first` | On the map | Finish a run | 25 |
 | `wave10` | Holding the line | Reach wave 10 | 50 |
 | `road100` | Long way home | Build a road of 100 | 100 |
-| `season` | In season | Finish a run on the week's map | 50 |
+| `weekly` | Weekly driver | Finish a run in the weekly challenge | 50 |
 | `clean10` | Spotless | Clear 10 waves in one run with nothing reaching the house | 100 |
 | `kills1000` | Roadblock | Stop 1,000 enemies in all your runs | 100 |
 | `wave25` | Rush hour | Reach wave 25 | 100 |

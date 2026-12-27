@@ -7,6 +7,10 @@
 /** The oldest store build that will do: Android's versionCode and iOS's CFBundleVersion, one number for both. */
 export const MIN_NATIVE = 1;
 
+/** The build the next upload to the stores gets (apps-release.yml): one higher every time, since a store takes a number
+ *  once. When native code changes, raise MIN_NATIVE to it in the same pull request, if older apps no longer do. */
+export const STORE_BUILD = 1;
+
 export const PLUGINS = [
   '@capacitor-community/keep-awake@^9.0.0',
   '@capacitor/android@^9.2.1',

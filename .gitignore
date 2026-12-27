@@ -4,6 +4,7 @@ dist
 dist-verifier
 dist-app
 *.local
+*.jks
 .output
 src/generated
 public/app

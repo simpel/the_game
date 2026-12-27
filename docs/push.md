@@ -2,7 +2,7 @@
 
 Two, each with a switch on the profile, both off until the player asks:
 - **Road beaten**: someone's verified run went past theirs in a challenge that is still open. Once per challenge until they play it again. Offered on a challenge they have played and after sending one.
-- **New season**: between 9 and 20 where the phone is, in the season's first two days.
+- **Weekly challenge**: a new one has started; between 9 and 20 where the phone is, in its first two days.
 
 The phone's own question comes only after a tap on one of these. While the app is open no notification shows.
 

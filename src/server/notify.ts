@@ -38,7 +38,7 @@ export async function tellSeason(db: pg.Pool): Promise<void> {
         select token from devices where season and season_told < $1 and platform = any($2) and tz = any($3) limit $4 for update skip locked)
       returning token, platform`, [live.id, sendsTo, awake, BATCH])).rows as Phone[];
     if (!phones.length) return;
-    const m: Message = { topic: 'season', title: `Season ${live.id} has started`, body: 'A new map for the week, the same for everyone.', path: '/season', tag: 'season' };
+    const m: Message = { topic: 'season', title: 'New weekly challenge', body: 'A new map, the same for everyone. Hold the longest road by Sunday.', path: '/weekly', tag: 'season' };
     await deliver(db, phones.map((d) => ({ ...d, m })));
   }
 }
@@ -75,7 +75,7 @@ export async function tellPassed(db: pg.Pool, runId: string): Promise<void> {
     const week = d.kind === 'weekly';
     const m: Message = {
       topic: 'passed', title: `${d.by ?? 'Someone'} beat your road`, body: `Theirs is ${d.road}, yours ${d.mine}. ${week ? 'The week isn’t over yet.' : 'The map is still open.'}`,
-      path: week ? '/season' : `/c/${d.challenge_id}`, tag: `passed-${d.challenge_id}`,
+      path: week ? '/weekly' : `/c/${d.challenge_id}`, tag: `passed-${d.challenge_id}`,
     };
     return { token: d.token, platform: d.platform, m };
   }));

@@ -7,6 +7,7 @@ on:
       - ios/**
       - android/**
       - capacitor.config.ts
+      - tools/ios*.sh
       - pnpm-lock.yaml
       - .github/workflows/apps.yml
   workflow_dispatch:
@@ -32,10 +33,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:app
       - run: pnpm cap sync android
-      - run: ./gradlew assembleDebug assembleRelease --no-daemon
+      # signed with a key made here and thrown away, to try what apps-release.yml does
+      - run: >
+          keytool -genkeypair -keystore "$RUNNER_TEMP/upload.jks" -alias upload -keyalg RSA -keysize 2048 -validity 1
+          -storepass throwaway -dname CN=ci
+      - run: ./gradlew assembleDebug bundleRelease --no-daemon && jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep "jar verified"
         working-directory: android
         env:
           JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+          APP_VERSION: 0.0.1
+          APP_BUILD: 1
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+          ANDROID_KEYSTORE_PASSWORD: throwaway
       - uses: actions/upload-artifact@v7
         with:
           name: road-debug-apk
@@ -55,6 +64,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:app
       - run: pnpm cap sync ios
-      - run: >
-          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Release
-          -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      # up to where Apple's keys are needed (apps-release.yml goes on from here)
+      - run: tools/iosArchive.sh "$RUNNER_TEMP/App.xcarchive" 0.0.1 1
+      - name: The upload tool still takes what apps-release.yml gives it
+        run: |
+          xcrun altool --help > altool.txt 2>&1 || true
+          for flag in upload-package apple-id bundle-id bundle-version bundle-short-version-string; do
+            grep -q -e "--$flag" altool.txt || { cat altool.txt; echo "::error::altool has no --$flag"; exit 1; }
+          done
+          grep -iE "upload-package|api-?key|issuer|private_keys" altool.txt

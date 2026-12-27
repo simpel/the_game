@@ -226,7 +226,7 @@ export async function runLink(log: Replay['log'], image: string): Promise<string
 }
 
 /**
- * The finished run as a challenge friends can play (/c/<id>, or the season's map it was played on); `image` is its link's
+ * The finished run as a challenge friends can play (/c/<id>, or the weekly one it was played in); `image` is its link's
  * preview. Null when it can't be one: offline, dev cheats, or the rules have changed since.
  */
 export async function duelLink(log: Replay['log'], image: string): Promise<string | null> {
@@ -234,7 +234,7 @@ export async function duelLink(log: Replay['log'], image: string): Promise<strin
   if (!run || run.replay.log !== log) return null;
   await runLink(log, image); // posts the run and keeps its picture
   const c = await createDuel({ data: { client_id: run.id } }).catch(() => null);
-  return c && (c.kind === 'weekly' ? `${SITE}/season` : `${SITE}/c/${c.id}`);
+  return c && (c.kind === 'weekly' ? `${SITE}/weekly` : `${SITE}/c/${c.id}`);
 }
 
 /** One of the player's finished runs. */

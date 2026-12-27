@@ -5,11 +5,16 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import { GOOGLE_IOS, iosUrlScheme } from '../src/auth/signInIds.ts';
 import { ANDROID_GAMES } from '../src/platform/gamesSetup.ts';
-import { MIN_NATIVE, PLUGINS } from '../src/platform/minNative.ts';
+import { MIN_NATIVE, PLUGINS, STORE_BUILD } from '../src/platform/minNative.ts';
 import { ANDROID_PUSH } from '../src/platform/pushSetup.ts';
 import { simVersion } from './simVersion.ts';
 
 const dir = join(import.meta.dirname, '..', 'dist-app', 'client');
+
+if (MIN_NATIVE > STORE_BUILD) {
+  console.error(`MIN_NATIVE is ${MIN_NATIVE}, but the next store build is only ${STORE_BUILD}: raise STORE_BUILD too (src/platform/minNative.ts)`);
+  process.exit(1);
+}
 
 const { dependencies } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
 const installed = Object.keys(dependencies).filter((n) => /^@capacitor|\/capacitor-/.test(n)).map((n) => `${n}@${dependencies[n]}`).sort();

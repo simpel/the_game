@@ -1,4 +1,4 @@
-// The leaderboard: fetched on the server, so it arrives filled in. This season by default (its map's board), all time with ?all=true.
+// The leaderboard: fetched on the server, so it arrives filled in. This week by default (its map's board), all time with ?all=true.
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { Trophy as TrophyIcon } from 'lucide-react';
 import { fetchBoard } from '../../online/board';
@@ -34,13 +34,13 @@ function Board() {
       <span className="lbl">Leaderboard</span>
       <div id="lbTabs" role="tablist">
         <Link to="/leaderboard" search={{}} className={all ? '' : 'on'} role="tab" aria-selected={!all}>
-          {board?.season ? `Season ${board.season.id}` : 'This season'}
+          This week
         </Link>
         <Link to="/leaderboard" search={{ all: true }} className={all ? 'on' : ''} role="tab" aria-selected={!!all}>
           All time
         </Link>
       </div>
-      {!all && board?.season && <p className="msg" id="lbNote">{`Best roads on this week’s map. A new one starts ${day(board.season.ends)}.`}</p>}
+      {!all && board?.season && <p className="msg" id="lbNote">{`Best roads in the weekly challenge. A new one starts ${day(board.season.ends)}.`}</p>}
       {all && <GamesButton view="board" />}
       <ol className="lb">
         {rows?.map((r) => (
@@ -51,10 +51,10 @@ function Board() {
           </li>
         ))}
       </ol>
-      {rows && !rows.length && <p className="msg">{all ? 'No verified runs yet.' : 'No verified runs this season yet. Be the first.'}</p>}
+      {rows && !rows.length && <p className="msg">{all ? 'No verified runs yet.' : 'No verified runs this week yet. Be the first.'}</p>}
       {!all && board?.season && (
-        <Link className="pill" to="/season">
-          Play this week’s map
+        <Link className="pill" to="/weekly">
+          Play the weekly challenge
         </Link>
       )}
       {!board && <p className="msg">The leaderboard can't be reached just now.</p>}

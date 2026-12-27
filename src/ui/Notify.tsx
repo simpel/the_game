@@ -34,7 +34,7 @@ export function NotifySwitches() {
     <div id="notify">
       <span className="lbl">Notifications</span>
       {row('passed', 'Road beaten', 'Someone beat your road in a challenge.')}
-      {row('season', 'New season', 'A new map, every Monday.')}
+      {row('season', 'Weekly challenge', 'A new map, every Monday.')}
       {push.blocked && <p className="msg">{blockedText()}</p>}
     </div>
   );
