@@ -6,7 +6,7 @@
 
 /** The native code's version: raise it when that changes. It is the first part of an app's build number; the rest is
  *  the upload's own (tools/appRelease.ts), so TestFlight can get as many builds as it takes. */
-export const NATIVE = 1;
+export const NATIVE = 2;
 
 /** The oldest NATIVE that will do. */
 export const MIN_NATIVE = 1;

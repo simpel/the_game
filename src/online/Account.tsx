@@ -1,6 +1,6 @@
 // The account sheet. Every player has a profile, guests too: their name on the board (/profile). Signing in by
 // email (/sign-in: one email with a link and a 6-digit code; the link signs you in where you tap it, the code
-// works anywhere) or with Apple or Google (SignInWith.tsx) only adds playing on several devices; the guest's runs and name join the account.
+// works anywhere) or with Apple (SignInWith.tsx) only adds playing on several devices; the guest's runs and name join the account.
 import { Mail } from 'lucide-react';
 import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
@@ -151,11 +151,11 @@ function useInstalledApp(): boolean {
   return installed;
 }
 
-/** Back from an email link, Apple or Google without being signed in: what to say about it. */
+/** Back from an email link or Apple without being signed in: what to say about it. */
 function comeback(s: Record<string, unknown>): string {
   if (s.expired) return 'That link has expired or was used already. Send a new one.';
-  // Google's and Apple's words for closing their page
-  if (s.failed && s.error !== 'access_denied' && s.error !== 'user_cancelled_authorize') return 'That didn’t work. Try again, or use your email.';
+  // Apple's word for closing its page
+  if (s.failed && s.error !== 'user_cancelled_authorize') return 'That didn’t work. Try again, or use your email.';
   return '';
 }
 

@@ -8,7 +8,7 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { Share } from '@capacitor/share';
 import { SocialLogin } from '@capgo/capacitor-social-login';
-import { GOOGLE_IOS, GOOGLE_WEB, type Provider } from '../auth/signInIds';
+import type { Provider } from '../auth/signInIds';
 import { SITE } from '../app/site';
 import { store } from '../core/storage';
 import { linkPath } from './links';
@@ -41,8 +41,7 @@ async function save(file: File): Promise<string> {
 async function signIn(provider: Provider): Promise<{ token: string; nonce: string; code?: string } | null> {
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   try {
-    if (provider === 'apple') await SocialLogin.initialize({ apple: { useProperTokenExchange: true } });
-    else await SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB, iOSClientId: GOOGLE_IOS, iOSServerClientId: GOOGLE_WEB, skipAuthOnlyAuthorizationAfterSignIn: true } });
+    await SocialLogin.initialize({ apple: { useProperTokenExchange: true } });
     const { result } = await SocialLogin.login({ provider, options: { nonce } });
     const token = 'idToken' in result ? result.idToken : null;
     if (!token) throw new Error('no token');
@@ -142,7 +141,7 @@ export function installNative(): void {
       }, quiet);
     },
     keepAwake: (on) => void (on ? KeepAwake.keepAwake() : KeepAwake.allowSleep()).catch(quiet),
-    signInWith: GOOGLE_IOS ? ['apple', 'google'] : ['apple'],
+    signInWith: ['apple'],
     signIn,
     push,
     games,

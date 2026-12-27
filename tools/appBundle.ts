@@ -1,9 +1,8 @@
 // The last step of `pnpm build:app`: names the bundle after its contents (dist-app/client/bundle.json), so an app can
 // tell whether the website has another one (src/platform/update.ts), and checks that MIN_NATIVE was thought about.
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { GOOGLE_IOS, iosUrlScheme } from '../src/auth/signInIds.ts';
 import { MIN_NATIVE, NATIVE, PLUGINS } from '../src/platform/minNative.ts';
 import { simVersion } from './simVersion.ts';
 
@@ -18,13 +17,6 @@ const { dependencies } = JSON.parse(readFileSync(join(import.meta.dirname, '..',
 const installed = Object.keys(dependencies).filter((n) => /^@capacitor|\/capacitor-/.test(n)).map((n) => `${n}@${dependencies[n]}`).sort();
 if (installed.join() !== [...PLUGINS].sort().join()) {
   console.error(`The native plugins changed: see src/platform/minNative.ts (NATIVE is ${NATIVE}). package.json has:\n${installed.map((p) => `  '${p}',`).join('\n')}`);
-  process.exit(1);
-}
-
-// Google's SDK crashes the iPhone app when it can't come back to it (the image build has no ios/)
-const plist = join(import.meta.dirname, '..', 'ios', 'App', 'App', 'Info.plist');
-if (GOOGLE_IOS && existsSync(plist) && !readFileSync(plist, 'utf8').includes(iosUrlScheme(GOOGLE_IOS))) {
-  console.error(`ios/App/App/Info.plist needs the URL scheme ${iosUrlScheme(GOOGLE_IOS)} (docs/sign-in.md)`);
   process.exit(1);
 }
 

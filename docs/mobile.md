@@ -69,7 +69,6 @@ In GitHub → Settings → Environments → new environment `app-store`:
 Before the first build:
 1. The update key (above). The workflow stops without it: such an app could never update over the air.
 2. App Store Connect: make the app with the ID `se.joelsanden.road`. Turn on Push Notifications, Sign in with Apple, Game Center and Associated Domains for that ID.
-3. Google sign-in, if you want it (`docs/sign-in.md`): the app has to be built with its IDs. The workflow warns when they are missing.
 
 Notifications (`docs/push.md`) and Game Center (`docs/games.md`) can be set up after it.
 

@@ -2,7 +2,6 @@
 // can't be put right afterwards, and warns of what would simply be missing from the app.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { GOOGLE_IOS, GOOGLE_WEB } from '../src/auth/signInIds.ts';
 import { NATIVE } from '../src/platform/minNative.ts';
 import { UPDATE_KEY } from '../src/platform/updateKey.ts';
 
@@ -12,7 +11,6 @@ if (!UPDATE_KEY) problems.push('No update key: this app could never update over 
 const tag = process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME : '';
 if (tag !== `v${version}`) problems.push(`Run this on the release tag v${version}, not on ${process.env.GITHUB_REF_NAME ?? 'a branch'}: the app then has the website's rules`);
 
-if (!GOOGLE_WEB || !GOOGLE_IOS) console.log('::warning::No Google sign-in in this app (docs/sign-in.md)');
 for (const p of problems) console.log(`::error::${p}`);
 if (problems.length) process.exit(1);
 
