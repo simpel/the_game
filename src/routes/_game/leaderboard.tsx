@@ -3,6 +3,7 @@ import { Link, createFileRoute } from '@tanstack/react-router';
 import { Trophy as TrophyIcon } from 'lucide-react';
 import { fetchBoard } from '../../online/board';
 import { useOnline } from '../../ui/hooks';
+import { GamesButton } from '../../ui/GamesButton';
 import { PlayerName } from '../../ui/PlayerName';
 import { Reports } from '../../ui/Reports';
 import { Screen } from '../../ui/Screen';
@@ -40,6 +41,7 @@ function Board() {
         </Link>
       </div>
       {!all && board?.season && <p className="msg" id="lbNote">{`Best roads on this week’s map. A new one starts ${day(board.season.ends)}.`}</p>}
+      {all && <GamesButton view="board" />}
       <ol className="lb">
         {rows?.map((r) => (
           <li key={r.id} className={r.id === me ? 'me' : ''}>

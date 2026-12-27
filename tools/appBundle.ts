@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GOOGLE_IOS, iosUrlScheme } from '../src/auth/signInIds.ts';
+import { ANDROID_GAMES } from '../src/platform/gamesSetup.ts';
 import { MIN_NATIVE, PLUGINS } from '../src/platform/minNative.ts';
 import { ANDROID_PUSH } from '../src/platform/pushSetup.ts';
 import { simVersion } from './simVersion.ts';
@@ -29,6 +30,16 @@ const android = join(import.meta.dirname, '..', 'android', 'app');
 if (existsSync(android) && ANDROID_PUSH !== existsSync(join(android, 'google-services.json'))) {
   console.error('ANDROID_PUSH (src/platform/pushSetup.ts) must say whether android/app/google-services.json is there (docs/push.md)');
   process.exit(1);
+}
+
+// so does Play Games' without the game's number, and half set up it would offer what doesn't work
+const gamesXml = join(android, 'src/main/res/values/games.xml');
+if (existsSync(gamesXml)) {
+  const ids = [/_project_id"[^>]*>\s*(\d*)/.exec(readFileSync(gamesXml, 'utf8'))![1], ANDROID_GAMES.board, ...Object.values(ANDROID_GAMES.feats)];
+  if (ids.some(Boolean) && !ids.every(Boolean)) {
+    console.error('Play Games is half set up: ANDROID_GAMES (src/platform/gamesSetup.ts) and android/app/src/main/res/values/games.xml need every ID (docs/games.md)');
+    process.exit(1);
+  }
 }
 
 // what the website serves to the apps (tools/appUpdate.ts) is not part of them

@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
+        registerPlugin(GamesPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // the volume keys change the game's sound, also while it is silent

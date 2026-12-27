@@ -6,6 +6,7 @@ import { TOWERS } from '../towers';
 import type { TowerType } from '../core/types';
 import { history } from '../core/history';
 import { Count } from '../ui/Count';
+import { GamesButton } from '../ui/GamesButton';
 import { SessionContext, useOnline } from '../ui/hooks';
 import { TowerIcon } from '../ui/TowerIcon';
 import { fetchMine, fetchRanks, type MyRun, type Ranks } from './client';
@@ -156,6 +157,7 @@ export function YouView() {
             ))}
           </div>
           <Progress runs={data.runs} signedIn={signedIn} />
+          <GamesButton view="feats" />
         </div>
       )}
     </div>

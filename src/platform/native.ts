@@ -2,7 +2,7 @@
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { App } from '@capacitor/app';
 import { Clipboard } from '@capacitor/clipboard';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { PushNotifications } from '@capacitor/push-notifications';
@@ -13,6 +13,7 @@ import { SITE } from '../app/site';
 import { store } from '../core/storage';
 import { linkPath } from './links';
 import { device, type Haptic, type NativeApp } from './device';
+import { ANDROID_GAMES, IOS_GAMES } from './gamesSetup';
 import { ANDROID_PUSH } from './pushSetup';
 import { updates } from './update';
 
@@ -96,6 +97,24 @@ const push: NonNullable<NativeApp['push']> = {
   },
 };
 
+/** Ours, in the app projects: GamesPlugin.swift and GamesPlugin.java. */
+const Games = registerPlugin<{
+  signedIn(): Promise<{ signedIn: boolean }>;
+  signIn(): Promise<{ signedIn: boolean }>;
+  report(o: { board: string; score: number; feats: string[] }): Promise<void>;
+  open(o: { board?: string }): Promise<void>;
+}>('Games');
+
+const games = ({ board, feats }: typeof IOS_GAMES): NativeApp['games'] =>
+  board
+    ? {
+        signedIn: async () => (await Games.signedIn()).signedIn,
+        signIn: async () => (await Games.signIn()).signedIn,
+        report: (best, done) => Games.report({ board, score: best, feats: done.map((f) => feats[f]) }),
+        open: (view) => Games.open(view === 'board' ? { board } : {}),
+      }
+    : null;
+
 /** The link that started the app is followed once, not again when the page reloads. */
 const OPENED = 'openedLink';
 
@@ -140,6 +159,7 @@ export function installNative(): void {
     signInWith: platform === 'ios' ? (GOOGLE_IOS ? ['apple', 'google'] : ['apple']) : ['google'],
     signIn,
     push: platform === 'ios' || ANDROID_PUSH ? push : null,
+    games: games(platform === 'ios' ? IOS_GAMES : ANDROID_GAMES),
     leave: () => void App.minimizeApp().catch(quiet),
   };
 }

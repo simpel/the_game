@@ -1,4 +1,5 @@
 import type { Provider } from '../auth/signInIds';
+import type { Feat } from '../online/feats';
 
 // What the device does for the game, one call each: the website's way here, the phone's own in the apps
 // (native.ts replaces these before the game loads). The game calls this and never asks which platform it is on.
@@ -31,6 +32,15 @@ export interface NativeApp {
     token(): Promise<string>;
     /** A notification was tapped: the screen it is about. */
     onOpen(fn: (path: string) => void): void;
+  };
+  /** Game Center or Play Games; null when this build isn't set up for it. */
+  games: null | {
+    signedIn(): Promise<boolean>;
+    /** Signs in, with the phone's own question if it takes one. False: the player isn't. */
+    signIn(): Promise<boolean>;
+    /** The best road and every achievement earned. Signed in only, like `open`. */
+    report(best: number, done: Feat[]): Promise<void>;
+    open(view: 'board' | 'feats'): Promise<void>;
   };
   /** Android: to the home screen, the app staying as it is. */
   leave(): void;

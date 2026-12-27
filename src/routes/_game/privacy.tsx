@@ -35,6 +35,7 @@ function Privacy() {
         <li>On your device: your latest runs, sound and vibration settings and answer here, and a note that a sign-in has been counted and whose names you have hidden.</li>
         <li>On our server: your name, your runs and, for each sign-in, the IP address and browser. Your email too, if you sign in; the sign-in email is sent by Resend. Signing in with Apple or Google, they tell us your email and an ID for you, and nothing else is kept, but for a key from Apple that ends the sign-in when you delete your account.</li>
         <li>In the apps, if you switch notifications on: your phone’s address for them, from Apple or Google who deliver them, and your time zone. Gone when you switch them off, sign out or delete your account.</li>
+        <li>In the apps, if you are signed in to Game Center or Play Games: your best road and achievements go to Apple or Google, who show them there.</li>
         <li>Names you report, and that it was you, until you delete your account.</li>
       </ul>
       <p>Your name and best road show on the public leaderboard. Tap a name there to report it.</p>
