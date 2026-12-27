@@ -19,7 +19,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      # the same screens and game as files, for the iOS and Android apps
+      # the same screens and game as files, for the iPhone and iPad app
       - run: pnpm build:app
       # runs played in the apps must replay in the verifier: both have the same rules
       - run: grep -rqF "$(jq -r .sim dist-app/client/bundle.json)" dist-verifier

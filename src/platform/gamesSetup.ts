@@ -1,23 +1,11 @@
 import type { Feat } from '../online/feats';
 
-// The names Game Center and Play Games know our leaderboard and achievements by (docs/games.md). Ours to choose at
-// Apple; Google makes its own up.
+// The names Game Center knows our leaderboard and achievements by: ours to choose, never to change (docs/games.md).
 
-type Ids = { board: string; feats: Record<Feat, string> };
+const ID = 'se.joelsanden.road.';
 
-const APPLE = 'se.joelsanden.road.';
-
-export const IOS_GAMES: Ids = {
-  board: `${APPLE}longest_road`,
-  feats: {
-    first: `${APPLE}first`, road100: `${APPLE}road100`, road200: `${APPLE}road200`, wave10: `${APPLE}wave10`,
-    wave25: `${APPLE}wave25`, clean10: `${APPLE}clean10`, kills1000: `${APPLE}kills1000`, weekly: `${APPLE}weekly`,
-  },
-};
-
-/** Empty until the game is set up in Play Console: nothing is offered on Android then. tools/appBundle.ts checks that
- *  these and the project's number (android/app/src/main/res/values/games.xml) come together. */
-export const ANDROID_GAMES: Ids = {
-  board: '',
-  feats: { first: '', road100: '', road200: '', wave10: '', wave25: '', clean10: '', kills1000: '', weekly: '' },
+export const BOARD = `${ID}longest_road`;
+export const FEATS: Record<Feat, string> = {
+  first: `${ID}first`, road100: `${ID}road100`, road200: `${ID}road200`, wave10: `${ID}wave10`,
+  wave25: `${ID}wave25`, clean10: `${ID}clean10`, kills1000: `${ID}kills1000`, weekly: `${ID}weekly`,
 };

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stops when the app has lost something of App.entitlements: tools/iosEntitlements.sh <App.app> [aps-environment]
+# Stops when the app has lost something of App.entitlements: tools/appEntitlements.sh <App.app> [aps-environment]
 set -euo pipefail
 has=$(mktemp)
 codesign -d --entitlements - --xml "$1" > "$has" 2>/dev/null

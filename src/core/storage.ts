@@ -17,7 +17,7 @@ function openStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 
 const device = openStorage();
 
-/** Set by the iOS and Android apps (platform/deviceStore.ts): told of every change, to keep it somewhere safer. */
+/** Set by the iPhone and iPad app (platform/deviceStore.ts): told of every change, to keep it somewhere safer. */
 export const mirror = { set: null as null | ((k: string, v: string) => void), remove: null as null | ((k: string) => void) };
 
 export const store: typeof device = {

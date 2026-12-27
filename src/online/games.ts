@@ -1,4 +1,4 @@
-// Game Center and Play Games (the apps): the player's best road and achievements go there once the server has verified
+// Game Center (the app): the player's best road and achievements go there once the server has verified
 // them. Road's own leaderboard stays the real one. A player who isn't signed in there is never asked to, except by
 // tapping one of our buttons (ui/GamesButton.tsx).
 import { device } from '../platform/device';
@@ -24,7 +24,7 @@ export type GamesView = 'board' | 'feats';
 
 /** Opens the phone's own leaderboard or achievements, signing the player in first. False: they aren't, or won't. */
 export async function openGames(view: GamesView): Promise<boolean> {
-  const games = device.app!.games!;
+  const games = device.app!.games;
   if (!(await games.signIn())) return false;
   await reportGames().catch(() => {}); // so what they see is up to date
   await games.open(view);

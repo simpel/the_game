@@ -1,7 +1,7 @@
 // What players' phones are told (the verifier's side, worker.ts): a new season, in the daytime where they are, and
 // that someone beat their road in a challenge. Only what they switched on (online/devices.ts).
 import type pg from 'pg';
-import { send, sendsTo, type Mail, type Message, type Phone } from './push';
+import { canSend, send, type Mail, type Message, type Phone } from './push';
 
 /** A new season is told between these hours, where the phone is. */
 const DAY_FROM = 9;
@@ -25,18 +25,18 @@ const hourIn = (tz: string): number => {
 
 /** Called every minute: tells the phones where it is day by now. Each is told once per season. */
 export async function tellSeason(db: pg.Pool): Promise<void> {
-  if (!sendsTo.length) return;
+  if (!canSend) return;
   const live = (await db.query(`select id from tunes where retired_at is null and created_at > now() - make_interval(days => $1)`, [NEWS_DAYS])).rows[0] as { id: number } | undefined;
   if (!live) return;
-  const zones = (await db.query('select distinct tz from devices where season and season_told < $1 and platform = any($2)', [live.id, sendsTo])).rows as { tz: string }[];
+  const zones = (await db.query('select distinct tz from devices where season and season_told < $1', [live.id])).rows as { tz: string }[];
   const awake = zones.map((z) => z.tz).filter((tz) => hourIn(tz) >= DAY_FROM && hourIn(tz) < DAY_TO);
   if (!awake.length) return;
   for (;;) {
     // marked before it is sent: a crash in between costs one message, not a second one
     const phones = (await db.query(`
       update devices set season_told = $1 where token in (
-        select token from devices where season and season_told < $1 and platform = any($2) and tz = any($3) limit $4 for update skip locked)
-      returning token, platform`, [live.id, sendsTo, awake, BATCH])).rows as Phone[];
+        select token from devices where season and season_told < $1 and tz = any($2) limit $3 for update skip locked)
+      returning token`, [live.id, awake, BATCH])).rows as Phone[];
     if (!phones.length) return;
     const m: Message = { topic: 'season', title: 'New weekly challenge', body: 'A new map, the same for everyone. Hold the longest road by Sunday.', path: '/weekly', tag: 'season' };
     await deliver(db, phones.map((d) => ({ ...d, m })));
@@ -48,7 +48,7 @@ export async function tellSeason(db: pg.Pool): Promise<void> {
  * many go past them. A name they reported stays out of it.
  */
 export async function tellPassed(db: pg.Pool, runId: string): Promise<void> {
-  if (!sendsTo.length) return;
+  if (!canSend) return;
   const rows = (await db.query(`
     with r as (
       select r.user_id, r.road, r.challenge_id, c.kind, p.display_name,
@@ -63,20 +63,20 @@ export async function tellPassed(db: pg.Pool, runId: string): Promise<void> {
       insert into passed_told (user_id, challenge_id)
       select o.user_id, r.challenge_id from others o cross join r
       where o.road < r.road and o.road >= r.before
-        and exists (select 1 from devices d where d.user_id = o.user_id and d.passed and d.platform = any($2))
+        and exists (select 1 from devices d where d.user_id = o.user_id and d.passed)
       on conflict (user_id, challenge_id) do update set at = now()
         where passed_told.at < (select max(verified_at) from runs where user_id = excluded.user_id and challenge_id = excluded.challenge_id and verify = 'ok')
       returning user_id)
-    select d.token, d.platform, o.road mine, r.road, r.kind, r.challenge_id,
+    select d.token, o.road mine, r.road, r.kind, r.challenge_id,
            case when exists (select 1 from name_reports n where n.profile_id = r.user_id and n.reported_by = d.user_id) then null else r.display_name end as by
-    from told join others o using (user_id) join devices d on d.user_id = told.user_id and d.passed and d.platform = any($2) cross join r`,
-  [runId, sendsTo])).rows as (Phone & { mine: number; road: number; kind: string; challenge_id: string; by: string | null })[];
+    from told join others o using (user_id) join devices d on d.user_id = told.user_id and d.passed cross join r`,
+  [runId])).rows as (Phone & { mine: number; road: number; kind: string; challenge_id: string; by: string | null })[];
   await deliver(db, rows.map((d) => {
     const week = d.kind === 'weekly';
     const m: Message = {
       topic: 'passed', title: `${d.by ?? 'Someone'} beat your road`, body: `Theirs is ${d.road}, yours ${d.mine}. ${week ? 'The week isn’t over yet.' : 'The map is still open.'}`,
       path: week ? '/weekly' : `/c/${d.challenge_id}`, tag: `passed-${d.challenge_id}`,
     };
-    return { token: d.token, platform: d.platform, m };
+    return { token: d.token, m };
   }));
 }

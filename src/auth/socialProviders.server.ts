@@ -14,7 +14,7 @@ function appleSecret(client: string): string {
   const now = Math.floor(Date.now() / 1000);
   const known = secrets.get(client);
   if (known && now < known.until) return known.value;
-  const value = signJwt('ES256', { kid: APPLE_KEY_ID }, { iss: APPLE_TEAM_ID, iat: now, exp: now + 2 * DAY, aud: 'https://appleid.apple.com', sub: client }, APPLE_SIGN_IN_KEY!);
+  const value = signJwt({ kid: APPLE_KEY_ID }, { iss: APPLE_TEAM_ID, iat: now, exp: now + 2 * DAY, aud: 'https://appleid.apple.com', sub: client }, APPLE_SIGN_IN_KEY!);
   secrets.set(client, { value, until: now + DAY });
   return value;
 }

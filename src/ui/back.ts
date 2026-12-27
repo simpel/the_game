@@ -1,8 +1,7 @@
-// Back, in the apps (Android's system back, iOS's swipe from the edge): one step at a time. Whatever lies on top goes
-// first (a dialog, an open menu), then the game's own steps (app/game.ts), then the screen before, then the app.
+// Back, in the app (a swipe from the edge): one step at a time. Whatever lies on top goes first (a dialog, an open
+// menu), then the game's own steps (app/game.ts), then the screen before.
 import { useEffect, useRef } from 'react';
 import { bridge, ui } from '../app/bridge';
-import { device } from '../platform/device';
 
 const layers: (() => void)[] = [];
 
@@ -33,6 +32,6 @@ export function goBack(navigate: (path: string) => void): void {
   const top = layers.at(-1);
   if (top) return top();
   if (ui.path === '/play' && bridge.back?.()) return;
-  if (ui.path === '/') return device.app?.leave();
+  if (ui.path === '/') return;
   navigate(trail.at(-2) ?? '/');
 }

@@ -1,8 +1,8 @@
-// The iOS and Android apps' side of device.ts (Capacitor). Loaded by the apps only (client-app.tsx).
+// The iPhone and iPad app's side of device.ts (Capacitor). Loaded by the app only (client-app.tsx).
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { App } from '@capacitor/app';
 import { Clipboard } from '@capacitor/clipboard';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { registerPlugin } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { PushNotifications } from '@capacitor/push-notifications';
@@ -13,8 +13,7 @@ import { SITE } from '../app/site';
 import { store } from '../core/storage';
 import { linkPath } from './links';
 import { device, type Haptic, type NativeApp } from './device';
-import { ANDROID_GAMES, IOS_GAMES } from './gamesSetup';
-import { ANDROID_PUSH } from './pushSetup';
+import { BOARD, FEATS } from './gamesSetup';
 import { updates } from './update';
 
 const FEEL: Record<Haptic, () => Promise<void>> = {
@@ -55,19 +54,12 @@ async function signIn(provider: Provider): Promise<{ token: string; nonce: strin
 }
 
 const TOKEN_MS = 15_000;
-/** Android's list of what the app may tell, in the phone's settings: one per switch (server/push.ts names them). */
-const CHANNELS = [
-  { id: 'passed', name: 'Road beaten', importance: 4 },
-  { id: 'season', name: 'Weekly challenge', importance: 3 },
-] as const;
-
-const push: NonNullable<NativeApp['push']> = {
+const push: NativeApp['push'] = {
   async permission(ask) {
     const { receive } = await (ask ? PushNotifications.requestPermissions() : PushNotifications.checkPermissions());
     return receive === 'granted' || receive === 'denied' ? receive : 'prompt';
   },
   async token() {
-    if (device.platform === 'android') for (const c of CHANNELS) await PushNotifications.createChannel(c);
     let over = (): void => {};
     try {
       return await new Promise<string>((done, fail) => {
@@ -90,14 +82,14 @@ const push: NonNullable<NativeApp['push']> = {
       if (to) fn(to);
     };
     void PushNotifications.addListener('pushNotificationActionPerformed', (a) => open((a.notification.data as { path?: unknown } | undefined)?.path));
-    // iOS: the tap that started the app came before anyone listened (AppDelegate.swift)
+    // the tap that started the app came before anyone listened (AppDelegate.swift)
     const first = store.getItem('openPath');
     if (first) store.removeItem('openPath');
     open(first);
   },
 };
 
-/** Ours, in the app projects: GamesPlugin.swift and GamesPlugin.java. */
+/** Ours, in the app's project: GamesPlugin.swift. */
 const Games = registerPlugin<{
   signedIn(): Promise<{ signedIn: boolean }>;
   signIn(): Promise<{ signedIn: boolean }>;
@@ -105,25 +97,21 @@ const Games = registerPlugin<{
   open(o: { board?: string }): Promise<void>;
 }>('Games');
 
-const games = ({ board, feats }: typeof IOS_GAMES): NativeApp['games'] =>
-  board
-    ? {
-        signedIn: async () => (await Games.signedIn()).signedIn,
-        signIn: async () => (await Games.signIn()).signedIn,
-        report: (best, done) => Games.report({ board, score: best, feats: done.map((f) => feats[f]) }),
-        open: (view) => Games.open(view === 'board' ? { board } : {}),
-      }
-    : null;
+const games: NativeApp['games'] = {
+  signedIn: async () => (await Games.signedIn()).signedIn,
+  signIn: async () => (await Games.signIn()).signedIn,
+  report: (best, done) => Games.report({ board: BOARD, score: best, feats: done.map((f) => FEATS[f]) }),
+  open: (view) => Games.open(view === 'board' ? { board: BOARD } : {}),
+};
 
 /** The link that started the app is followed once, not again when the page reloads. */
 const OPENED = 'openedLink';
 
 export function installNative(): void {
-  const platform = Capacitor.getPlatform() as typeof device.platform;
-  device.platform = platform;
-  document.documentElement.dataset.platform = platform; // style.css: each platform's own controls
+  device.platform = 'ios';
+  document.documentElement.dataset.platform = 'ios'; // style.css: the phone's own controls
 
-  // iOS: quiet with the silent switch, and over the player's own music
+  // quiet with the silent switch, and over the player's own music
   const session = (navigator as { audioSession?: { type: string } }).audioSession;
   if (session) session.type = 'ambient';
 
@@ -140,7 +128,6 @@ export function installNative(): void {
 
   device.updates = updates;
   device.app = {
-    onBack: (fn) => void App.addListener('backButton', fn),
     onActive: (fn) => void App.addListener('appStateChange', (s) => fn(s.isActive)),
     onLink: (fn) => {
       const open = (url?: string): void => {
@@ -155,11 +142,9 @@ export function installNative(): void {
       }, quiet);
     },
     keepAwake: (on) => void (on ? KeepAwake.keepAwake() : KeepAwake.allowSleep()).catch(quiet),
-    // Apple has no sign-in of its own on Android
-    signInWith: platform === 'ios' ? (GOOGLE_IOS ? ['apple', 'google'] : ['apple']) : ['google'],
+    signInWith: GOOGLE_IOS ? ['apple', 'google'] : ['apple'],
     signIn,
-    push: platform === 'ios' || ANDROID_PUSH ? push : null,
-    games: games(platform === 'ios' ? IOS_GAMES : ANDROID_GAMES),
-    leave: () => void App.minimizeApp().catch(quiet),
+    push,
+    games,
   };
 }

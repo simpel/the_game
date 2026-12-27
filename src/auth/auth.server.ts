@@ -82,7 +82,7 @@ export const auth = betterAuth({
   },
   trustedOrigins: [...APP_ORIGINS, 'https://appleid.apple.com'], // Apple posts its answer from there
   plugins: [
-    bearer({ requireSignature: true }), // the iOS and Android apps: a token instead of the cookie (platform/token.ts)
+    bearer({ requireSignature: true }), // the iPhone and iPad app: a token instead of the cookie (platform/token.ts)
     // a guest: no email of their own (Better Auth fills in a placeholder), a profile like everyone's
     anonymous({ onLinkAccount: ({ anonymousUser, newUser }) => mergeGuest(anonymousUser.user.id, newUser.user.id) }),
     magicLink({ expiresIn: TEN_MINUTES, sendMagicLink: async ({ email, url }) => deliver(email, { url }) }),

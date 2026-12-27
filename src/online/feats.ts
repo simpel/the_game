@@ -1,4 +1,4 @@
-// What a player has done, for Game Center and Play Games (games.ts): their best road and which achievements they have
+// What a player has done, for Game Center (games.ts): their best road and which achievements they have
 // earned. From verified runs only.
 import { createServerFn } from '@tanstack/react-start';
 import { currentUser } from '../auth/auth.server';

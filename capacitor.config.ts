@@ -1,4 +1,4 @@
-// The iOS and Android apps (Capacitor): `pnpm build:app`, then `pnpm cap sync` copies the bundle into ios/ and android/.
+// The iPhone and iPad app (Capacitor): `pnpm build:app`, then `pnpm cap sync` copies the bundle into ios/.
 import type { CapacitorConfig } from '@capacitor/cli';
 import { UPDATE_KEY } from './src/platform/updateKey.ts';
 
@@ -9,8 +9,6 @@ const config: CapacitorConfig = {
   backgroundColor: '#efe9df',
   zoomEnabled: false,
   loggingBehavior: 'debug',
-  android: { minWebViewVersion: 111 }, // what Vite builds for
-  server: { errorPath: 'outdated.html' },
   plugins: {
     // the page is light whatever the phone's theme; its own CSS keeps clear of notches (env(safe-area-inset-*))
     SystemBars: { insetsHandling: 'native', initialViewportFitValueHint: 'cover', style: 'LIGHT' },

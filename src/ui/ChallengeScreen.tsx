@@ -91,7 +91,7 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
           </button>
         </>
       ) : updatable === 'store' ? (
-        <p className="msg">This map needs a newer version of Road. Update it in {device.platform === 'ios' ? 'the App Store' : 'Google Play'} to play.</p>
+        <p className="msg">This map needs a newer version of Road. Update it in the App Store to play.</p>
       ) : (
         <>
           <p className="msg">{Date.now() >= Date.parse(c.ends) ? 'This one is over.' : c.sim !== SIM_VERSION ? 'The game’s rules changed since, so this one is closed.' : ''}</p>

@@ -1,15 +1,12 @@
-// The touches each phone's own apps answer to. iOS: a screen follows a swipe from the left edge and goes back; a sheet
-// is pulled down to close. Android: a ripple from the finger. The map itself never takes part: panning from its edge
-// stays panning.
-import { device } from '../platform/device';
+// The touches an iPhone's own apps answer to: a screen follows a swipe from the left edge and goes back; a sheet is
+// pulled down to close. The map itself never takes part: panning from its edge stays panning.
 
 const EDGE = 24; // px from the left edge where a swipe back may start
 const FLICK = 0.5; // px per ms: let go this fast and it goes, however short
 
 export function bindTouch(back: () => void): void {
-  if (device.platform === 'ios') bindDrags(back);
-  else bindRipple();
-  // beside a sheet or a dialog: it closes
+  bindDrags(back);
+  // beside a sheet: it closes
   addEventListener('click', (e) => (e.target as HTMLElement).matches?.('.ov[data-sheet]') && back());
 }
 
@@ -75,28 +72,4 @@ function bindDrags(back: () => void): void {
   };
   addEventListener('touchend', () => end(true));
   addEventListener('touchcancel', () => end(false));
-}
-
-function bindRipple(): void {
-  addEventListener(
-    'pointerdown',
-    (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('button, a.pill, #userDrop a, #lbTabs a');
-      if (!b || (b as HTMLButtonElement).disabled) return;
-      const r = b.getBoundingClientRect();
-      // laid over the button, not put in it: what is in there is React's
-      const box = document.createElement('div');
-      box.className = 'ripple';
-      box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(b).borderRadius}`;
-      const size = 2 * Math.hypot(Math.max(e.clientX - r.left, r.right - e.clientX), Math.max(e.clientY - r.top, r.bottom - e.clientY));
-      const drop = document.createElement('i');
-      drop.style.cssText = `left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px;width:${size}px;height:${size}px`;
-      box.append(drop);
-      document.body.append(box);
-      drop.addEventListener('animationend', () => box.remove());
-      // a button that is gone after the tap takes its ripple along
-      addEventListener('click', () => setTimeout(() => b.isConnected || box.remove()), { once: true });
-    },
-    { passive: true },
-  );
 }

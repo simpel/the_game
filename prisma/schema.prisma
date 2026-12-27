@@ -33,11 +33,11 @@ model Profile {
   @@map("profiles")
 }
 
-/// A phone that asked to be told things (online/devices.ts, server/notify.ts), by its token from Apple or Google.
+/// A phone that asked to be told things (online/devices.ts, server/notify.ts), by its token from Apple.
 model Device {
   token      String   @id
   userId     String   @map("user_id")
-  /// 'ios' or 'android'
+  /// always 'ios'
   platform   String
   /// a new season has started
   season     Boolean

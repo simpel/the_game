@@ -1,6 +1,6 @@
 // The website's pages that open in the app when it is installed: shared runs, challenges, the weekly one. Signing in is
 // not one of them: the link signs in the browser it opens in, and the app asks for the code.
-// The phones check that app and website belong together with two files the website serves (routes/[.]well-known).
+// The phone checks that app and website belong together with a file the website serves (routes/[.]well-known).
 import { SITE } from '../app/site';
 
 export const APP_ID = 'se.joelsanden.road'; // also in capacitor.config.ts

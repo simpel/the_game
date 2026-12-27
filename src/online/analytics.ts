@@ -2,7 +2,7 @@
 // Visits and events are anonymous until the player says yes (ui/Consent.tsx; /privacy changes the answer). Then they carry
 // the account's id (`identify`), guests' too: a guest is one user per device, someone signed in by email one user on all
 // of theirs. Never names or emails.
-// Built app only, and sent only from the live address (`data-domains`). The iOS and Android apps send the same
+// Built app only, and sent only from the live address (`data-domains`). The iPhone and iPad app sends the same
 // themselves, tagged with the platform: they load no code from anywhere.
 import { SITE } from '../app/site';
 import { store } from '../core/storage';

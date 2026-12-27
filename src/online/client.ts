@@ -192,7 +192,7 @@ function flushRuns(): Promise<void> {
   })().finally(() => (flushing = null)));
 }
 
-/** Game Center and Play Games hear of what is verified by now; missed, it comes next time. */
+/** Game Center hears of what is verified by now; missed, it comes next time. */
 const tellGames = (): void => void reportGames().catch((e) => console.warn('[games]', e));
 
 /** The profile's best road (written by the database once runs are verified). */
