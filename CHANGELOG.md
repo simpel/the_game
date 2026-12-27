@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/simpel/the_game/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* no Google sign-in ([#31](https://github.com/simpel/the_game/issues/31)) ([9b6e474](https://github.com/simpel/the_game/commit/9b6e4740188789ade04960e6d01e9c9cf44231fb))
+
 ## [0.3.0](https://github.com/simpel/the_game/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
