@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/simpel/the_game/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### Features
+
+* over-the-air update key ([eadd268](https://github.com/simpel/the_game/commit/eadd26843f82ad27343f4fcf4504da8cf71b1aed))
+
 ## [0.2.0](https://github.com/simpel/the_game/compare/v0.1.0...v0.2.0) (2026-12-27)
 
 
