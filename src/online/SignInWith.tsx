@@ -1,4 +1,4 @@
-// "Continue with Apple", above the email form. On the website the browser goes to them and
+// "Continue with Apple", with the way to the email form under it (children). On the website the browser goes to them and
 // comes back signed in; in the apps the phone's own sheet hands over a token (platform/native.ts), and nobody leaves.
 import { useState, type ReactNode } from 'react';
 import { authClient } from '../auth/client';
@@ -32,10 +32,12 @@ async function signInWith(provider: Provider): Promise<void> {
   if (error) throw error;
 }
 
-export function SignInWith({ ways, onError }: { ways: Provider[]; onError: (text: string) => void }) {
+/** The ways this device can offer: the app only those its native side has. */
+export const shownWays = (ways: Provider[]): Provider[] => ways.filter((p) => !device.app || device.app.signInWith.includes(p));
+
+export function SignInWith({ ways, onError, children }: { ways: Provider[]; onError: (text: string) => void; children?: ReactNode }) {
   const [busy, setBusy] = useState(false);
-  const shown = ways.filter((p) => !device.app || device.app.signInWith.includes(p));
-  if (!shown.length) return null;
+  const shown = shownWays(ways);
   return (
     <div className="signInWith">
       {shown.map((p) => (
@@ -60,7 +62,7 @@ export function SignInWith({ ways, onError }: { ways: Provider[]; onError: (text
           Continue with {NAME[p]}
         </PendingButton>
       ))}
-      <span className="lbl">or by email</span>
+      {children}
     </div>
   );
 }
