@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/simpel/the_game/compare/v0.5.0...v0.6.0) (2026-12-27)
+
+
+### Features
+
+* two-button sign-in, a regrouped menu, and selectable text ([#35](https://github.com/simpel/the_game/issues/35)) ([6da6715](https://github.com/simpel/the_game/commit/6da6715b03dc51ce025d585f673e5982728dc264))
+
 ## [0.5.0](https://github.com/simpel/the_game/compare/v0.4.0...v0.5.0) (2026-12-27)
 
 
