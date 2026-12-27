@@ -1,7 +1,7 @@
 // Everything standing on the map, in 3D: mountains, the house and its wall, towers, gates, enemies, shots and the
 // helicopter. Same shapes, colours and motion as the flat drawing; light from the top left, shadows down-right.
 // It only reads the game's state. A height here is worth about twice the flat drawing's rise (`TALL`): seen from this
-// far up, a side shows about half its height.
+// angle (`TILT`), a side shows about two thirds of its height.
 import * as THREE from 'three';
 import { REGION } from '../config/balance';
 import { PALETTE, TERRAIN_COLORS } from '../config/palette';
