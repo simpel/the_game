@@ -9,7 +9,7 @@ import { store } from '../core/storage';
 import { device } from '../platform/device';
 import { apiUrl, isApp } from '../platform/env';
 
-const HOST = 'https://stats.heybibi.se';
+const HOST = 'https://stats.joelsanden.se';
 const WEBSITE = '79cd27a3-1107-4089-a77e-27382f7839d4';
 const tracked = import.meta.env.PROD && (!isApp || apiUrl('') === SITE);
 
