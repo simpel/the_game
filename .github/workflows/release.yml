@@ -1,0 +1,86 @@
+name: Release
+# Semantic versioning from Conventional Commits. On every push to main, release-please (shared workflow in simpel/infra)
+# opens or updates a release PR that bumps the version in package.json and writes CHANGELOG.md. Merging that PR creates
+# the vX.Y.Z tag and the GitHub release, which triggers publish-image and deploy to production.
+# Run it by hand on main (workflow_dispatch) to build and deploy main's head without a new release.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  release-please:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: simpel/infra/.github/workflows/release-please.yml@main
+    with:
+      app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  publish-image:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.releases_created == 'true' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: type=sha,format=long,prefix=
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: web
+          platforms: linux/amd64
+          push: true
+          # signs the apps' over-the-air update (`pnpm app:key`); unset, none is served
+          secrets: |
+            app_signing_key=${{ secrets.APP_SIGNING_KEY }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+      # the run verifier, from the same build: it replays runs with this commit's rules
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: verifier
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ github.repository }}/verifier:${{ github.sha }}
+      # applies prisma/migrations on the server before the new web starts (docker-compose.prod.yml)
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: migrate
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ github.repository }}/migrate:${{ github.sha }}
+
+  deploy:
+    # Rolls out the SHA that publish-image just pushed (the migrate image applies the database migrations on the
+    # server before the new web starts). Rollback: rollback.yml.
+    needs: [release-please, publish-image]
+    if: ${{ needs.release-please.outputs.releases_created == 'true' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    permissions:
+      contents: read
+      packages: read
+    uses: simpel/infra/.github/workflows/coolify-deploy.yml@main
+    with:
+      sha: ${{ github.sha }}
+      environment: production
+      images: ghcr.io/simpel/the_game ghcr.io/simpel/the_game/verifier ghcr.io/simpel/the_game/migrate
+      # WEB_ORIGIN is a production-environment variable, which a job calling a reusable workflow cannot read
+      health-urls: https://road.joelsanden.se/health
+    secrets: inherit

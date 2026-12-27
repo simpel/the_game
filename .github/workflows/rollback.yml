@@ -1,5 +1,5 @@
 name: Rollback
-# Manual redeploy of an earlier image SHA Find SHAs in earlier green CI runs or in GHCR.
+# Manual redeploy of an earlier image SHA. Find SHAs in earlier green Release runs or in GHCR.
 on:
   workflow_dispatch:
     inputs:
@@ -25,8 +25,13 @@ jobs:
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Expected a full 40-character lowercase SHA"; exit 1; }
   redeploy:
     needs: validate
-    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      packages: read
+    uses: simpel/infra/.github/workflows/coolify-deploy.yml@main
     with:
       sha: ${{ inputs.sha }}
       environment: ${{ inputs.environment }}
+      images: ghcr.io/simpel/the_game ghcr.io/simpel/the_game/verifier ghcr.io/simpel/the_game/migrate
+      health-urls: https://road.joelsanden.se/health
     secrets: inherit
