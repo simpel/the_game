@@ -5,10 +5,11 @@ Road runs at https://road.joelsanden.se on the same Hetzner server and Coolify a
 The server, its firewall and the Coolify settings live as code in the private repo [`simpel/infra`](https://github.com/simpel/infra). Its `apply` undoes changes made by hand in Coolify to anything in `coolify/apps/the_game.mjs`. Secret values, domains and deploys are not in it. A variable added to `docker-compose.prod.yml` also needs its name in that file.
 
 ## Flow
-1. Every PR and push runs `check` in `.github/workflows/ci.yml` (`pnpm build`: typecheck + Vite build).
-2. On `main`, `publish-image` builds `Dockerfile` into three images and pushes them: `ghcr.io/simpel/the_game:<full sha>` (the TanStack Start Node server, port 3000), `…/the_game/verifier:<sha>` and `…/the_game/migrate:<sha>`.
-3. `deploy` (`.github/workflows/deploy.yml`) opens an SSH tunnel to Coolify as bibi's tunnel-only `deploy` user, sets `IMAGE_TAG` on the Coolify Docker Compose resource (`docker-compose.prod.yml`), triggers a deploy, waits for Coolify's status `finished`, then polls `${WEB_ORIGIN}/health`. On the server, `migrate` applies `prisma/migrations/` to Road's Postgres (the `db` service) and exits; `web` and `verifier` start only once it succeeded.
-4. Rollback: Actions → Rollback → Run workflow with an earlier full SHA.
+1. Every PR and push runs `check` in `.github/workflows/ci.yml` (`pnpm build`: typecheck + Vite build). It never publishes or deploys. PR titles must be Conventional Commits (`feat: …`, `fix: …`, `chore: …`; `.github/workflows/pr-title.yml`); PRs are squash-merged, so the title becomes the commit on `main`.
+2. On every push to `main`, `.github/workflows/release.yml` runs release-please (shared workflow in `simpel/infra`), which opens or updates a release PR that bumps `version` in `package.json` and writes `CHANGELOG.md`. Merging that PR creates the `vX.Y.Z` tag and GitHub release.
+3. Only then, `publish-image` builds `Dockerfile` into three images and pushes them: `ghcr.io/simpel/the_game:<full sha>` (the TanStack Start Node server, port 3000), `…/the_game/verifier:<sha>` and `…/the_game/migrate:<sha>`. Running the Release workflow by hand on `main` publishes and deploys `main`'s head without a new release.
+4. `deploy` (shared `coolify-deploy.yml` in `simpel/infra`) opens an SSH tunnel to Coolify as bibi's tunnel-only `deploy` user, sets `IMAGE_TAG` on the Coolify Docker Compose resource (`docker-compose.prod.yml`), triggers a deploy, waits for Coolify's status `finished`, then polls `https://road.joelsanden.se/health`. On the server, `migrate` applies `prisma/migrations/` to Road's Postgres (the `db` service) and exits; `web` and `verifier` start only once it succeeded.
+5. Rollback: Actions → Rollback → Run workflow with an earlier full SHA.
 
 The web image also carries the iOS and Android apps' over-the-air update, signed with the repository secret `APP_SIGNING_KEY` (`docs/mobile.md`); without the secret it carries none.
 
