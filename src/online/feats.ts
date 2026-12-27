@@ -35,7 +35,7 @@ const EARNED: Record<Feat, (t: Totals) => boolean> = {
 export const myFeats = createServerFn({ method: 'GET' }).handler(async (): Promise<Feats | null> => {
   const user = await currentUser();
   if (!user) return null;
-  // the stats come from the device: anything but a number there counts as nothing
+  // the verifier writes the stats it replayed; runs from before it did have the device's, where anything but a number counts as nothing
   const [t] = await prisma.$queryRaw<Totals[]>`
     select count(*)::int runs, coalesce(max(r.road), 0)::int road, coalesce(max(r.wave), 0)::int wave,
            coalesce(max(case when jsonb_typeof(r.stats->'clean') = 'number' then (r.stats->>'clean')::float8 end), 0) clean,

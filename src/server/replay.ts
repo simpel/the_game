@@ -1,6 +1,6 @@
 // Replays a run from its seed and action log with the game's own simulation, headless. The result is what
 // the run really scored; a log the game refuses, or one that never ends the run, is not a played game.
-import { roadLength, S } from '../core/state';
+import { roadLength, S, type RunStats } from '../core/state';
 import { DEFAULT_TUNE, type Tune } from '../core/tune';
 import { apply, type Action } from '../sim/log';
 import { newRun, simStep } from '../sim/run';
@@ -21,7 +21,7 @@ export interface Submitted {
 }
 
 export type Verdict =
-  | { verify: 'ok'; road: number; wave: number; ticks: number; worth: typeof S.worth }
+  | { verify: 'ok'; road: number; wave: number; ticks: number; worth: typeof S.worth; stats: RunStats }
   | { verify: 'nolog' | 'version' | 'invalid' | 'mismatch'; reason: string; road?: number; wave?: number };
 
 const isAction = (a: unknown): a is Action =>
@@ -48,5 +48,5 @@ export function replay(run: Submitted): Verdict {
   const road = roadLength();
   if (road !== run.road || S.wave !== run.wave)
     return { verify: 'mismatch', reason: `claimed road ${run.road} wave ${run.wave}, replay ${road} / ${S.wave}`, road, wave: S.wave };
-  return { verify: 'ok', road, wave: S.wave, ticks: S.tick, worth: S.worth };
+  return { verify: 'ok', road, wave: S.wave, ticks: S.tick, worth: S.worth, stats: S.stats };
 }

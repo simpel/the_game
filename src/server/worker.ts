@@ -120,7 +120,8 @@ async function main(): Promise<void> {
       const reason = verdict.verify === 'ok' ? null : verdict.reason;
       let werr = '';
       try {
-        await db.query(`update runs set verify = $1, verify_note = $2, verified_at = now(), worth = $4 where id = $3::bigint and verify = 'pending'`, [verdict.verify, reason, row.id, verdict.verify === 'ok' ? JSON.stringify(verdict.worth) : null]);
+        // the replay's own stats take the place of the device's: achievements and totals count them (online/feats.ts)
+        await db.query(`update runs set verify = $1, verify_note = $2, verified_at = now(), worth = $4, stats = coalesce($5, stats) where id = $3::bigint and verify = 'pending'`, [verdict.verify, reason, row.id, ...(verdict.verify === 'ok' ? [JSON.stringify(verdict.worth), JSON.stringify(verdict.stats)] : [null, null])]);
       } catch (e) {
         werr = (e as Error).message;
       }
