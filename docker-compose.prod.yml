@@ -3,7 +3,8 @@
 # All images come from the same SHA, so the verifier always has the rules the served game plays by.
 # In Coolify, put the domain on `web` with the container port: https://<domain>:3000
 # Set in Coolify: POSTGRES_PASSWORD, BETTER_AUTH_SECRET (openssl rand -base64 32), BETTER_AUTH_URL
-# (https://<domain>), RESEND_API_KEY, EMAIL_FROM (an address on a domain verified in Resend), REPORTS_EMAIL (optional).
+# (https://<domain>), RESEND_API_KEY, EMAIL_FROM (an address on a domain verified in Resend), REPORTS_EMAIL (optional),
+# and BACKUP_S3_BUCKET, BACKUP_S3_ENDPOINT, BACKUP_S3_ACCESS_KEY, BACKUP_S3_SECRET_KEY for the nightly backup.
 x-database-url: &database-url postgresql://road:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/road
 
 services:
@@ -82,6 +83,28 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+  # nightly pg_dump to simpel-backups/road/db/, kept 30 days (simpel/infra, backup/README.md)
+  backup:
+    image: ghcr.io/simpel/pg-backup:1
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      BACKUP_NAME: road
+      PGHOST: db
+      PGUSER: road
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      PGDATABASE: road
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:?set BACKUP_S3_BUCKET}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?set BACKUP_S3_ENDPOINT}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:?set BACKUP_S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:?set BACKUP_S3_SECRET_KEY}
+      AWS_DEFAULT_REGION: ${BACKUP_S3_REGION:-hel1}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
+      BACKUP_FAILURE_URL: ${BACKUP_FAILURE_URL:-}
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   road-db:
