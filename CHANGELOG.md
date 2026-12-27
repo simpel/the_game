@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/simpel/the_game/compare/v0.4.0...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* a steeper view of the map when zoomed out ([#33](https://github.com/simpel/the_game/issues/33)) ([3caff20](https://github.com/simpel/the_game/commit/3caff20c08e689199268763aa2fd31e04ca0c853))
+
 ## [0.4.0](https://github.com/simpel/the_game/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 
