@@ -6,6 +6,8 @@ import type { Point } from '../core/types';
 
 /** Records a canvas-style path as points, so outlines written for the canvas can be given a height. */
 export class Outline {
+  /** Radians a round corner goes per straight piece; finer for pictures seen from close by (studio/). */
+  static step = 0.14;
   points: Point[] = [];
   beginPath(): void {
     this.points = [];
@@ -19,7 +21,7 @@ export class Outline {
     if (!p || Math.hypot(p.x - x, p.y - y) > 1e-5) this.points.push({ x, y });
   }
   arc(x: number, y: number, r: number, a0: number, a1: number): void {
-    const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.14));
+    const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / Outline.step));
     for (let i = 0; i <= n; i++) {
       const a = a0 + ((a1 - a0) * i) / n;
       this.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
