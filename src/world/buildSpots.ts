@@ -4,11 +4,11 @@ import { S } from "../core/state";
 import { key, parseKey } from "../core/util";
 import { gateReserved } from "../towers/gate";
 import { roadSeals } from "./road";
-import { terrainAt } from "./terrain";
+import { grassAt, terrainAt } from "./terrain";
 
 /**
  * Towers go on open cells within BUILD_REACH of the road or a dug tunnel: not on road, dug tunnel,
- * lakes or mountains, the enemy entry (3×3), within DEPOT_CLEAR of the depot, or where they would shut the
+ * lakes, mountains or grass, the enemy entry (3×3), within DEPOT_CLEAR of the depot, or where they would shut the
  * road's end in (`roadSeals`).
  * Call after anything that changes those.
  */
@@ -28,7 +28,7 @@ export function refreshBuildSpots(): void {
   const ok = (x: number, y: number): boolean => {
     const k = key(x, y);
     if (!near.has(k)) return false;
-    if (S.roadSet.has(k) || S.towerAt.has(k) || dug.has(k) || terrainAt(x, y))
+    if (S.roadSet.has(k) || S.towerAt.has(k) || dug.has(k) || terrainAt(x, y) || grassAt(x, y))
       return false;
     if (x * x + y * y <= DEPOT_CLEAR * DEPOT_CLEAR) return false;
     if (Math.abs(x - entry.x) <= 1 && Math.abs(y - entry.y) <= 1) return false;

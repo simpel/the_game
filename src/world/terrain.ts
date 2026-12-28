@@ -158,6 +158,16 @@ export function terrainAt(x: number, y: number): TerrainKind | 0 {
   return t;
 }
 
+/** Whether any of the cell's 9 samples is grass: the road and diggers cross it, but nothing is built on it. */
+export function grassAt(x: number, y: number): boolean {
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dy = -1; dy <= 1; dy++) {
+      const v = terrainSample(2 * x + dx, 2 * y + dy);
+      if (v && v.kind === "grass") return true;
+    }
+  return false;
+}
+
 /** The octagon's corners, clockwise from the top-left cut; a cut of 0 leaves a square corner (one point). */
 function octagonPoints(o: Octagon): Point[] {
   const [tl, tr, br, bl] = o.cut;

@@ -133,7 +133,7 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 - The world is split into `REGION`-cell regions; some hold one lake, mountain or grass area (heavy-tailed size, some very big), kept off the region border so objects never touch.
 - Every object is one octagon (`Octagon`: a box with its four corners cut at 45°, on the half-cell grid), so at most 8 sides, straight or diagonal like the road. Width, height and each corner cut are rolled per object, from boxy to nearly round.
 - Levels 1–3 are octagons of their own (`innerOf`): each side moved in by its own amount (so a level sits off-centre) and its own corner cuts, raised where needed to stay clear inside the level around it. Lakes shallow→deep, mountains base→ridge→snow, grass meadow→woods. Small objects have fewer levels.
-- `terrainSample` (half-cell points) counts how many levels hold a point; `terrainAt(x, y)` is the cell-level answer for blocking terrain ('lake' | 'mtn' | 0): any of the cell's 9 samples. Grass never blocks. Road avoids lakes and mountains; diggers tunnel through mountains, not lakes; nothing is built on either.
+- `terrainSample` (half-cell points) counts how many levels hold a point; `terrainAt(x, y)` is the cell-level answer for blocking terrain ('lake' | 'mtn' | 0): any of the cell's 9 samples. Grass never blocks the road or diggers (`terrainAt` leaves it out), but nothing is built on it (`grassAt`, in `refreshBuildSpots`). Road avoids lakes and mountains; diggers tunnel through mountains, not lakes; nothing is built on any of the three.
 - Drawn as the octagon outlines with soft corners (`objectOutlines`, cached per object).
 
 ## Diggers and gates
