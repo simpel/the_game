@@ -1,4 +1,4 @@
-// The name a new player starts with, until they pick one: a mood, a flavour and a creature, "Grumpy Turbo Badger".
+// The name a new player starts with, until they pick one: a mood, a flavour and an animal, "Grumpy Turbo Badger".
 // Sixty of each. Words are at most 7 letters, so any three fit the 24 a name may have, and every combination passes
 // the name filter (names.server.ts): check both when changing a list.
 const MOODS = `
@@ -15,15 +15,15 @@ const FLAVOURS = `
   Ketchup Gravy Butter Syrup Jelly Marble Velvet Rocket Laser Thunder
   Gravel Asphalt Traffic Tractor Scooter Trolley Bumper Pixel Robot Ninja
   Pirate Wizard Viking Karaoke Bongo Banjo Kazoo Tuba Pajama Slipper`;
-const CREATURES = `
+const ANIMALS = `
   Badger Otter Llama Penguin Walrus Hamster Wombat Lobster Pigeon Ferret
   Gecko Moose Yak Alpaca Narwhal Echidna Puffin Panda Koala Sloth
   Raccoon Buffalo Toad Newt Lemur Meerkat Ostrich Pelican Toucan Parrot
-  Sparrow Goose Duck Turtle Iguana Lizard Dragon Unicorn Yeti Kraken
-  Goblin Gnome Troll Squid Octopus Shrimp Crab Haddock Herring Salmon
+  Sparrow Goose Duck Turtle Iguana Lizard Giraffe Cheetah Lynx Tapir
+  Magpie Heron Stoat Squid Octopus Shrimp Crab Haddock Herring Salmon
   Weasel Marmot Bison Donkey Camel Panther Mole Hippo Quokka Axolotl`;
 
 const list = (words: string): string[] => words.trim().split(/\s+/);
-export const STARTER_WORDS = [MOODS, FLAVOURS, CREATURES].map(list);
+export const STARTER_WORDS = [MOODS, FLAVOURS, ANIMALS].map(list);
 
 export const starterName = (): string => STARTER_WORDS.map((words) => words[Math.floor(Math.random() * words.length)]).join(' ');

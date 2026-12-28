@@ -73,7 +73,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .shareBtns button:disabled{opacity:.4}
 #title{font-size:64px;font-weight:600;letter-spacing:-.04em;line-height:1}
 #start .ov-body{gap:12px}
-#start .pill{display:flex;align-items:center;justify-content:center;gap:10px;width:210px;margin:0;padding-left:16px;padding-right:16px}
+#start .pill{display:flex;align-items:center;justify-content:center;gap:10px;width:250px;margin:0;white-space:nowrap}
 #start #playBtn{padding-top:16px;padding-bottom:16px;font-size:17px}
 #start #title{margin-bottom:22px}
 /* everything but Play: one quieter group below it */

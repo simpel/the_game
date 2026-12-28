@@ -9,8 +9,8 @@
 ## Pages
 
 - [Home](https://road.joelsanden.se/): the game, with the menu over the map
-- [Weekly challenge](https://road.joelsanden.se/weekly): this week's map and its board
-- [Leaderboard](https://road.joelsanden.se/leaderboard): the longest verified roads, this week and all time
+- [Weekly challenge](https://road.joelsanden.se/weekly): the week's map and its board
+- [Leaderboard](https://road.joelsanden.se/leaderboard): the longest verified roads, the weekly challenge and all time
 - [About](https://road.joelsanden.se/about): who makes Road, and totals for all players together
 - [Tuning](https://road.joelsanden.se/engine): how the game tunes its own balance from verified runs
 - [Privacy](https://road.joelsanden.se/privacy): what Road stores and counts
