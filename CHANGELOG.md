@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/simpel/the_game/compare/v0.7.0...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* image studio for the App Store pictures, new app icon ([#41](https://github.com/simpel/the_game/issues/41)) ([adcfa7b](https://github.com/simpel/the_game/commit/adcfa7beb255c4de27b2b64931bef4efcb662e5b))
+* studio layouts, title, tower menu, game buttons, iPhone Duo, ne… ([#43](https://github.com/simpel/the_game/issues/43)) ([78be0e7](https://github.com/simpel/the_game/commit/78be0e7c7ca04bd5f09f5b7712b62ece486fd878))
+
 ## [0.7.0](https://github.com/simpel/the_game/compare/v0.6.0...v0.7.0) (2026-12-28)
 
 
