@@ -24,7 +24,8 @@ import { yard } from '../sim/heli';
 
 /** Corner rounding of the road and the terrain, in cells. */
 const CORNER = 0.36;
-/** What lies over what, bottom up; the shadows (scene.ts) come between the shapes and the marks. */
+/** What lies over what, bottom up; the shadows (scene.ts) come between the shapes and the marks,
+ *  except the tunnels' own marks, which stay under the road. */
 const LAYER = { terrain: 0, tunnel: 10, paving: 20, road: 30 };
 export const SHADOW_LAYER = 40;
 const MARK_LAYER = 50;
@@ -143,7 +144,7 @@ class Marks implements Pen {
   private mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private inks = new Map<string, number[]>();
 
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Scene, layer: number) {
     const material = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -196,7 +197,7 @@ class Marks implements Pen {
     });
     this.mesh = new THREE.Mesh(new THREE.InstancedBufferGeometry(), material);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = MARK_LAYER;
+    this.mesh.renderOrder = layer;
     this.grow(256);
     scene.add(this.mesh);
   }
@@ -253,9 +254,12 @@ class Marks implements Pen {
 export class Ground {
   private sheets: Sheets;
   private marks: Marks;
+  /** What marks the tunnels: over their floor, under the road and the paving. */
+  private under: Marks;
   constructor(scene: THREE.Scene) {
     this.sheets = new Sheets(scene);
-    this.marks = new Marks(scene);
+    this.marks = new Marks(scene, MARK_LAYER);
+    this.under = new Marks(scene, LAYER.tunnel + 2);
   }
 
   /** What lies between v0 and v1; `pixel`: a screen pixel in cells. */
@@ -263,11 +267,12 @@ export class Ground {
     const inView = (p: Point) => p.x > v0.x - 1 && p.x < v1.x + 1 && p.y > v0.y - 1 && p.y < v1.y + 1;
     this.sheets.begin();
     this.marks.begin(pixel);
+    this.under.begin(pixel);
     this.terrain(v0, v1);
     this.paving();
     this.road();
+    this.tunnels(inView);
     withPen(this.marks, () => {
-      this.tunnels(inView);
       drawBuildSpots(v0, v1);
       drawPadRing();
       drawDepotField();
@@ -280,6 +285,7 @@ export class Ground {
     });
     this.sheets.end();
     this.marks.end();
+    this.under.end();
   }
 
   /** Lakes and grass (mountains stand: scene.ts). */
@@ -365,7 +371,7 @@ export class Ground {
           const k = (next - gone) / l;
           const p = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
           const h = 0.025 / (l || 1);
-          if (inView(p)) this.marks.bar(p.x - (b.x - a.x) * h, p.y - (b.y - a.y) * h, p.x + (b.x - a.x) * h, p.y + (b.y - a.y) * h, 0.09, '#9a7b55', pulse);
+          if (inView(p)) this.under.bar(p.x - (b.x - a.x) * h, p.y - (b.y - a.y) * h, p.x + (b.x - a.x) * h, p.y + (b.y - a.y) * h, 0.09, '#9a7b55', pulse);
         }
         gone += l;
       }
@@ -389,8 +395,8 @@ export class Ground {
       const x = q.x + q.nx * off;
       const y = q.y + q.ny * off;
       const l = 0.035 + 0.025 * hash(i, j);
-      if (hash(seed, i * 3 + j) < 0.55) this.marks.disc(x, y, 0.016 + 0.012 * hash(j, i), DIRT, 0.55);
-      else this.marks.bar(x - q.tx * l, y - q.ty * l, x + q.tx * l, y + q.ty * l, 0.022, DIRT, 0.55);
+      if (hash(seed, i * 3 + j) < 0.55) this.under.disc(x, y, 0.016 + 0.012 * hash(j, i), DIRT, 0.55);
+      else this.under.bar(x - q.tx * l, y - q.ty * l, x + q.tx * l, y + q.ty * l, 0.022, DIRT, 0.55);
     }
   }
 }

@@ -1,6 +1,7 @@
 // The menu: title; Play, the weekly challenge and the board; then signing in and About. The new map waits blurred
 // and frozen behind it.
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Swords } from 'lucide-react';
 import { page } from '../../app/seo';
 import { DESC, TITLE } from '../../app/site';
 import { useOnline } from '../../ui/hooks';
@@ -18,7 +19,10 @@ function Start() {
         <button className="pill" id="playBtn" onClick={() => void navigate({ to: '/play' })}>
           Play
         </button>
-        <Link className="pill sec" to="/weekly">Weekly challenge</Link>
+        <Link className="pill sec" to="/weekly">
+          <Swords />
+          Weekly challenge
+        </Link>
         <Link className="pill sec" to="/leaderboard">Leaderboard</Link>
       </div>
       <div className="menu">

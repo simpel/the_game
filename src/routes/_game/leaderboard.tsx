@@ -1,7 +1,7 @@
 // The leaderboard: fetched on the server, so it arrives filled in. This week by default (its map's board), all time with ?all=true.
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { page } from '../../app/seo';
-import { Trophy as TrophyIcon } from 'lucide-react';
+import { Swords, Trophy as TrophyIcon } from 'lucide-react';
 import { fetchBoard } from '../../online/board';
 import { useOnline } from '../../ui/hooks';
 import { GamesButton } from '../../ui/GamesButton';
@@ -55,6 +55,7 @@ function Board() {
       {rows && !rows.length && <p className="msg">{all ? 'No verified runs yet.' : 'No verified runs this week yet. Be the first.'}</p>}
       {!all && board?.season && (
         <Link className="pill" to="/weekly">
+          <Swords />
           Play the weekly challenge
         </Link>
       )}

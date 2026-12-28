@@ -20,6 +20,3 @@ export async function nameAllowed(name: string): Promise<boolean> {
   if (rude.hasMatch(name) || rude.hasMatch(joined(name))) return false;
   return !(await prisma.nameReport.findFirst({ where: { verdict: 'reset', name: { equals: name.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' } }, select: { id: true } }));
 }
-
-/** A name to start with, until the player picks one: "Driver 3f2a". */
-export const starterName = (): string => `Driver ${Math.random().toString(16).slice(2, 6)}`;

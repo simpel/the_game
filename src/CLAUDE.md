@@ -165,7 +165,7 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 
 ## Accounts
 
-- Every player has an account: on the first visit (and after signing out) the browser makes a guest one silently (`ensurePlayer`, Better Auth's anonymous plugin: `user.isAnonymous`, no email of its own). A guest has a profile like everyone (a starter name they can change on /profile), its verified runs raise its best road, so guests are on the board. `SessionUser.guest` tells the UI; `currentUser()` gives `email` null for guests. Signing in by email only adds playing on several devices: Better Auth's link hook calls `mergeGuest`, which moves the guest's runs to the account (the `road_on_run` trigger raises its best), gives an account with no runs of its own the guest's name, and keeps the tutorial seen; then Better Auth deletes the guest.
+- Every player has an account: on the first visit (and after signing out) the browser makes a guest one silently (`ensurePlayer`, Better Auth's anonymous plugin: `user.isAnonymous`, no email of its own). A guest has a profile like everyone (a random three-word starter name, `online/starterName.server.ts`, they can change on /profile), its verified runs raise its best road, so guests are on the board. `SessionUser.guest` tells the UI; `currentUser()` gives `email` null for guests. Signing in by email only adds playing on several devices: Better Auth's link hook calls `mergeGuest`, which moves the guest's runs to the account (the `road_on_run` trigger raises its best), gives an account with no runs of its own the guest's name, and keeps the tutorial seen; then Better Auth deletes the guest.
 - Better Auth (`auth/auth.server.ts`), sessions in cookies (a year, renewed daily). Sign-in: `requestSignIn` (`online/api.ts`) asks Better Auth for a magic link and an email OTP, collects both (`collecting`) and sends one email (`auth/email.server.ts`, Resend). The link (`/api/auth/magic-link/verify`) lands on `/profile` signed in; the code is checked by `authClient.signIn.emailOtp`. A new user gets a profile (`databaseHooks`). Throttle: one email per address a minute. An iPhone home-screen app keeps its own cookies, apart from Safari's, and an email link always opens Safari: so the installed app (`useInstalledApp` in `online/Account.tsx`) asks for the code only, and the code screen survives a relaunch (the email waiting for its code is kept in localStorage, `signInPending`, for the code's 10 minutes).
 - The root route's loader (`fetchSession`) reads the session on the server, so every page renders signed in; `seedSession` gives the browser the same state before hydration, `refreshSession` asks again after signing in or out. On the server, components read the session from `SessionContext` (module state there is shared by every request).
 - Roles: `profiles.role` 'dev' unlocks the dev floater: `update profiles set role = 'dev' where id = '…';`.
@@ -192,7 +192,7 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 
 ## Sound
 
-- Audio starts on the first tap or key (browser rule). Mute (cog menu or M) is saved in localStorage.
+- Audio starts on the first tap or key (browser rule); a touch counts only as the finger lifts (`pointerup`, `touchend`), never on `pointerdown`, or iOS stays silent. Mute (cog menu or M) is saved in localStorage.
 - Sounds come from sim events, so they stop with the simulation. `allow(name, gap)` throttles each sound; notes come from one pentatonic scale so overlaps stay pleasant.
 
 ## Style

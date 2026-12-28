@@ -17,7 +17,7 @@ export function setMuted(m: boolean): void {
   if (ctx) master.gain.setTargetAtTime(m ? 0 : VOLUME, ctx.currentTime, 0.02);
 }
 
-/** Creates (or resumes) the audio context. Call from a user gesture. */
+/** Creates (or resumes) the audio context. Call from a user gesture the browser counts as one (index.ts). */
 export function unlock(): void {
   if (!ctx) {
     ctx = new AudioContext();
