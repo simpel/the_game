@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0](https://github.com/simpel/the_game/compare/v0.6.0...v0.7.0) (2026-12-28)
+
+
+### Features
+
+* no building on grass ([#39](https://github.com/simpel/the_game/issues/39)) ([a5e02b6](https://github.com/simpel/the_game/commit/a5e02b6f9060b1ec9931717773bee6b83d6c8d40))
+
+
+### Bug Fixes
+
+* digger's line under the road, sound on iOS, funny starter names ([#40](https://github.com/simpel/the_game/issues/40)) ([7c8c30d](https://github.com/simpel/the_game/commit/7c8c30df7071f759de65f29df370b84e68c26a94))
+* each page its own canonical, title and description; crawlers welcome ([#37](https://github.com/simpel/the_game/issues/37)) ([547a9fa](https://github.com/simpel/the_game/commit/547a9facc73ff8522b1450cdcc8c7f1dea4bda62))
+
 ## [0.6.0](https://github.com/simpel/the_game/compare/v0.5.0...v0.6.0) (2026-12-27)
 
 
