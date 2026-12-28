@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.0](https://github.com/simpel/the_game/compare/v0.8.0...v0.9.0) (2026-12-28)
+
+
+### Features
+
+* illustrated toasts, a welcome after signing in, turn the map with Space ([#44](https://github.com/simpel/the_game/issues/44)) ([efab5ae](https://github.com/simpel/the_game/commit/efab5ae698185563c04864a584b2c3d223c3434f))
+
+
+### Bug Fixes
+
+* enemies no longer show on top of the house or drive through its wall ([#45](https://github.com/simpel/the_game/issues/45)) ([1ff9a89](https://github.com/simpel/the_game/commit/1ff9a894df5e7a20a3deb551aa7c20c2be1d4443))
+
 ## [0.8.0](https://github.com/simpel/the_game/compare/v0.7.0...v0.8.0) (2026-12-28)
 
 
