@@ -1,7 +1,43 @@
 // Drawing helpers for the house (its plan is world/house.ts).
+import { S } from '../core/state';
 import type { Point } from '../core/types';
+import type { HouseLook } from '../world/house';
 
 export { house, type Floor, type HouseLook } from '../world/house';
+
+/** Half as wide as the widest enemy: how far to each side of the road's middle they reach. */
+const DOOR = 0.3;
+/**
+ * The house's front where the road runs in: the footprint's edge left and right of the road's middle (one edge twice
+ * where the front is flat), each as a point on it and its normal, out from the house.
+ */
+export function front(look: HouseLook): { x: number; y: number; nx: number; ny: number }[] {
+  const to = S.road[1] ?? { x: 0, y: 1 };
+  const l = Math.hypot(to.x, to.y) || 1;
+  const d = { x: to.x / l, y: to.y / l };
+  const pts = look.ground.outline;
+  return [-DOOR, DOOR].map((s) => {
+    let far = -Infinity;
+    let hit = { x: d.x * look.corner, y: d.y * look.corner, nx: d.x, ny: d.y };
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      // across the road and out along it, as the road sees the edge
+      const [sa, sb] = [a, b].map((p) => p.y * d.x - p.x * d.y - s);
+      if (sa > 0 === sb > 0) return;
+      const k = sa / (sa - sb);
+      const x = a.x + (b.x - a.x) * k;
+      const y = a.y + (b.y - a.y) * k;
+      const out = x * d.x + y * d.y;
+      if (out <= far) return;
+      far = out;
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const n = { x: (b.y - a.y) / len, y: (a.x - b.x) / len };
+      const side = n.x * d.x + n.y * d.y < 0 ? -1 : 1;
+      hit = { x, y, nx: n.x * side, ny: n.y * side };
+    });
+    return hit;
+  });
+}
 
 /** Adds `outline` (scaled by `scale`, moved by dx, dy) to the current path, corners rounded. No beginPath, so calls can be unioned into one fill. */
 export function addFloorPath(c: CanvasRenderingContext2D, outline: Point[], corner: number, dx = 0, dy = 0, scale = 1): void {

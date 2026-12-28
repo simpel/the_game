@@ -117,7 +117,8 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 
 ## Road
 
-- `growRoad(n)`: self-avoiding DFS; never crosses itself, avoids terrain, keeps `ROAD_MIN_RUN` straight cells before a turn and then keeps going straight with `ROAD_STRAIGHT` chance per cell (long runs, few turns). It never grows into a dead end: every step must leave its end a way out to open ground (`wayOut`: breadth-first past everything built or dug, or into a pocket of `ROOM_ENOUGH` cells), and a tower is refused where it would shut the end in (`sealsRoad`; `roadSeals` keeps those cells out of the build spots).
+- `growRoad(n)`: self-avoiding DFS; never crosses itself, avoids terrain, keeps `ROAD_MIN_RUN` straight cells before a turn and then keeps going straight with `ROAD_STRAIGHT` chance per cell (long runs, few turns). It never grows into a dead end: every step must leave its end a way out to open ground (`wayOut`: breadth-first past everything built or dug, or into a pocket of `ROOM_ENOUGH` cells), and a tower is refused where it would shut the end in (`sealsRoad`; `roadSeals` keeps those cells out of the build spots). It leaves the house straight and never comes back within `ROAD_KEEP` cells of it (`houseShuts`): the wall and the yard stand there, and enemies would drive through them.
+- Enemies running into the house are cut off at its front (`front` in `render/house.ts`, the `arriving` blocks in `render/scene.ts`), so they never show on top of a house torn low.
 - Turns are cut at 45°: `roadPos(d)` and `roadOutline(D)` share that geometry, so enemies walk the drawn road.
 - Drawn as one polygon (`widen` + `addRoundedPolygon`) with per-corner radii: the outside of a turn is wider by the road width so the road keeps its width round bends.
 - New road animates out (`S.drawnLength`) before enemies spawn from its end.

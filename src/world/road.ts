@@ -5,7 +5,7 @@ import { S } from "../core/state";
 import type { Point } from "../core/types";
 import { clamp, key, midpoint, NEIGHBOURS_4 } from "../core/util";
 import type { PathPos } from "../geometry/polyline";
-import { ROAD_MIN_RUN, ROAD_STRAIGHT } from "../config/balance";
+import { ROAD_KEEP, ROAD_MIN_RUN, ROAD_STRAIGHT } from "../config/balance";
 import { terrainAt } from "./terrain";
 import { atan2, hypot } from "../core/dmath";
 
@@ -71,6 +71,22 @@ export function roadOutline(D: number): Point[] {
   return out;
 }
 
+const nearHouse = (x: number, y: number): boolean =>
+  Math.abs(x) <= ROAD_KEEP && Math.abs(y) <= ROAD_KEEP;
+
+/**
+ * Is the step from `tip` onto (x, y) shut by the house's own ground (its wall and yard)? The road only crosses it
+ * straight out from the door; coming back in, it would run through the wall and under the house.
+ */
+function houseShuts(x: number, y: number, tip: Point): boolean {
+  if (!nearHouse(x, y)) return false;
+  const straightOut =
+    nearHouse(tip.x, tip.y) &&
+    ((x === 0 && tip.x === 0) || (y === 0 && tip.y === 0)) &&
+    Math.abs(x) + Math.abs(y) > Math.abs(tip.x) + Math.abs(tip.y);
+  return !straightOut;
+}
+
 /** Can the road step onto (x, y)? `strict` also keeps it from running alongside itself. */
 function canStep(
   x: number,
@@ -80,7 +96,7 @@ function canStep(
   strict: boolean,
 ): boolean {
   const k = key(x, y);
-  if (terrainAt(x, y)) return false;
+  if (terrainAt(x, y) || houseShuts(x, y, tip)) return false;
   if (
     planned.has(k) ||
     S.roadSet.has(k) ||
@@ -138,7 +154,7 @@ function wayOut(tip: Point, blocked: Set<string>): Point[] | null {
       const x = c.x + dx;
       const y = c.y + dy;
       const k = key(x, y);
-      if (from.has(k) || !free(x, y, k)) continue;
+      if (from.has(k) || !free(x, y, k) || houseShuts(x, y, c)) continue;
       from.set(k, c);
       const p = { x, y };
       // out past everything, or a pocket so big it is open ground for good

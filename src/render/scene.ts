@@ -3,7 +3,7 @@
 // It only reads the game's state. A height here is worth about twice the flat drawing's rise (`TALL`): seen from this
 // angle (`TILT`), a side shows about two thirds of its height.
 import * as THREE from 'three';
-import { REGION } from '../config/balance';
+import { DEPOT_RADIUS, REGION } from '../config/balance';
 import { PALETTE, TERRAIN_COLORS } from '../config/palette';
 import { S } from '../core/state';
 import type { Bullet, Enemy, EnemyType, Point } from '../core/types';
@@ -22,7 +22,7 @@ import { backOut, building, easeOut, GUN_SHRINK, gunRadius, ringAround, RING_COR
 import * as gates from './gate';
 import { Ground, SHADOW_LAYER } from './ground';
 import { BODY_R, heliPose } from './heli';
-import { addFloorPath, house } from './house';
+import { addFloorPath, front, house } from './house';
 import { SHADOW_COLOR } from './shadows';
 import { drawn } from './recolor';
 import { addRoundedPolygon } from './softShapes';
@@ -47,6 +47,9 @@ interface World {
   /** Enemies coming out from under the road's far end: cut off at its line. */
   entering: Blocks;
   end: THREE.Plane;
+  /** Enemies running into the house: cut off at its front, so they never show through a house torn low. */
+  arriving: Blocks;
+  door: THREE.Plane[];
 }
 
 /**
@@ -118,6 +121,10 @@ function build(): World {
   const end = new THREE.Plane();
   const cut = matte(PALETTE.road);
   Object.assign(cut, { clippingPlanes: [end], clipShadows: true, side: THREE.DoubleSide });
+  const door = [new THREE.Plane(), new THREE.Plane()];
+  const inside = matte(PALETTE.road);
+  // only what is behind both planes is in the house
+  Object.assign(inside, { clippingPlanes: door, clipIntersection: true, clipShadows: true, side: THREE.DoubleSide });
   return {
     renderer,
     scene,
@@ -128,6 +135,8 @@ function build(): World {
     blocks: new Blocks(scene, matte(PALETTE.road)),
     entering: new Blocks(scene, cut),
     end,
+    arriving: new Blocks(scene, inside),
+    door,
   };
 }
 
@@ -163,6 +172,7 @@ export function drawScene(pic?: Shot): void {
   else aim();
   W.blocks.begin();
   W.entering.begin();
+  W.arriving.begin();
   const z = pic ? Math.min(pic.width, pic.height) / pic.span : cam.z;
   const v0 = pic ? { x: pic.x - PICTURE, y: pic.y - PICTURE } : { x: cam.x - ground.left / z, y: cam.y - ground.up / z };
   const v1 = pic ? { x: pic.x + PICTURE, y: pic.y + PICTURE } : { x: cam.x + ground.left / z, y: cam.y + (ground.height - ground.up) / z };
@@ -174,14 +184,19 @@ export function drawScene(pic?: Shot): void {
     depot();
     wall();
     gun();
+    front(house()).forEach((f, i) => {
+      W.door[i].normal.set(f.nx, 0, f.ny);
+      W.door[i].constant = -(f.x * f.nx + f.y * f.ny);
+    });
   }
   for (const t of S.towers) if (inView(t.x, t.y)) (t.type === 'gate' ? gate : tower)(t);
-  for (const e of S.enemies) if (inView(e.x, e.y)) enemy(e);
+  for (const e of S.enemies) if (inView(e.x, e.y)) enemy(e, withHouse);
   for (const b of S.bullets) shot(b);
   effects();
   heli();
   W.blocks.end();
   W.entering.end();
+  W.arriving.end();
   W.renderer.render(W.scene, W.camera);
 }
 
@@ -518,12 +533,13 @@ const BODIES: Record<EnemyType, Part[]> = {
 };
 
 /** An enemy: its tiers, turning pale from the rear as it loses health and tinted with frost when slowed. No outlines. */
-function enemy(e: Enemy): void {
+function enemy(e: Enemy, withHouse: boolean): void {
   const def = ENEMIES[e.type];
   const health = clamp(e.hp / e.maxHp, 0, 1);
   const last = S.road.length - 1;
   const entering = e.dist > last - 1 && !e.tunnel;
-  const into = entering ? W.entering : W.blocks;
+  const arriving = withHouse && !e.tunnel && e.dist < DEPOT_RADIUS + 1;
+  const into = entering ? W.entering : arriving ? W.arriving : W.blocks;
   if (entering) {
     // keep only what is on the road's side of its far end
     const a = roadPos(last).angle;
