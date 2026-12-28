@@ -1,7 +1,7 @@
 // The document shell for every page: head tags, and who is playing (verified on the server from the session
 // cookie, so the first paint already shows the right name and best road).
 import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
-import { SITE } from '../app/site';
+import { DESC, SITE, TITLE } from '../app/site';
 import css from '../style.css?url';
 import { useEffect, useState, type ReactNode } from 'react';
 import { TRACKER } from '../online/analytics';
@@ -10,9 +10,6 @@ import { fetchSession, NOBODY } from '../online/session';
 import { isApp } from '../platform/env';
 import { SessionContext } from '../ui/hooks';
 import { markHydrated } from '../ui/Screen';
-
-const DESC = 'A minimal tower defense for your browser. Drag towers onto the map, hold the road against every wave, and see how long a road you can keep. Free, no install, built for mobile.';
-const TITLE = 'Road: a minimal tower defense game';
 
 const LD = {
   '@context': 'https://schema.org', '@type': 'VideoGame', name: 'Road', url: `${SITE}/`, description: DESC, image: `${SITE}/og.png`,
@@ -47,7 +44,6 @@ export const Route = createRootRoute({
       { property: 'og:site_name', content: 'Road' },
       { property: 'og:title', content: TITLE },
       { property: 'og:description', content: DESC },
-      { property: 'og:url', content: `${SITE}/` },
       { property: 'og:locale', content: 'en_US' },
       { property: 'og:image', content: `${SITE}/og.png` },
       { property: 'og:image:type', content: 'image/png' },
@@ -60,8 +56,8 @@ export const Route = createRootRoute({
       { name: 'twitter:image', content: `${SITE}/og.png` },
       { name: 'twitter:image:alt', content: 'Road: a winding white road on a warm beige map' },
     ],
+    // the canonical address and og:url are each page's own (app/seo.ts): links add up, a child can't replace one
     links: [
-      { rel: 'canonical', href: `${SITE}/` },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
       { rel: 'icon', href: '/icon-192.png', type: 'image/png', sizes: '192x192' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },

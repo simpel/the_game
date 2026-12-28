@@ -1,5 +1,6 @@
 // Deleting the account, for good: from the profile in the game, and the public page both app stores link to.
 import { Link, createFileRoute } from '@tanstack/react-router';
+import { PRIVATE } from '../../app/seo';
 import { useState } from 'react';
 import { deleteAccount } from '../../online/client';
 import { useOnline } from '../../ui/hooks';
@@ -7,7 +8,7 @@ import { PendingButton } from '../../ui/Pending';
 import { Screen } from '../../ui/Screen';
 
 export const Route = createFileRoute('/_game/delete-account')({
-  head: () => ({ meta: [{ title: 'Delete account · Road' }] }),
+  head: () => PRIVATE('Delete account · Road'),
   component: DeleteAccount,
 });
 

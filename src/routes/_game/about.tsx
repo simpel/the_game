@@ -1,10 +1,11 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
+import { page } from '../../app/seo';
 import { fetchTotals } from '../../online/totals';
 import { Count } from '../../ui/Count';
 import { Screen } from '../../ui/Screen';
 
 export const Route = createFileRoute('/_game/about')({
-  head: () => ({ meta: [{ title: 'About · Road' }] }),
+  head: () => page('/about', 'About · Road', 'Road is a free, minimal tower defense game by Joel Sandén, made in Falkenberg, Sweden. How much road every player has built together, and how many games, waves and towers.'),
   loader: () => fetchTotals(),
   staleTime: 60_000,
   component: About,

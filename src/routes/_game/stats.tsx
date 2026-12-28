@@ -1,11 +1,12 @@
 // The player's runs, on their account (a guest's too); a guest is nudged to sign in to play on more devices.
 import { Link, createFileRoute } from '@tanstack/react-router';
+import { PRIVATE } from '../../app/seo';
 import { YouView } from '../../online/You';
 import { useOnline } from '../../ui/hooks';
 import { Screen } from '../../ui/Screen';
 
 export const Route = createFileRoute('/_game/stats')({
-  head: () => ({ meta: [{ title: 'Stats · Road' }] }),
+  head: () => PRIVATE('Stats · Road'),
   component: Stats,
 });
 
