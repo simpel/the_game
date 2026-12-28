@@ -11,7 +11,7 @@ import { tanstackStartCookies } from 'better-auth/tanstack-start';
 import { getRequestHeaders } from '@tanstack/react-start/server';
 import { prisma } from '../db/prisma.server';
 import { APP_ORIGINS } from '../platform/origins';
-import { starterName } from '../online/names.server';
+import { starterName } from '../online/starterName.server';
 import type { SessionUser } from '../online/session';
 import { sendSignInEmail } from './email.server';
 import { socialProviders } from './socialProviders.server';

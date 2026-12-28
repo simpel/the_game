@@ -5,7 +5,7 @@ import { currentUser } from '../auth/auth.server';
 import { sendReportEmail } from '../auth/email.server';
 import { prisma } from '../db/prisma.server';
 import { forgetPlayer } from './hub.server';
-import { starterName } from './names.server';
+import { starterName } from './starterName.server';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Reports taken from one player in a day; more are left unread. */

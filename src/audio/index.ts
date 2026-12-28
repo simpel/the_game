@@ -7,8 +7,10 @@ import * as sound from './sounds';
 export { isMuted, setMuted } from './engine';
 
 export function bindAudio(): void {
-  // the first tap or key turns audio on (browsers block it before that)
-  for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, unlock, { capture: true });
+  // the first tap or key turns audio on (browsers block it before that). A finger only counts as it lifts: iOS keeps
+  // a context silent for good if it is only ever resumed as the finger lands
+  addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && unlock(), { capture: true });
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown'] as const) addEventListener(type, unlock, { capture: true });
   document.addEventListener('visibilitychange', () => setBackground(document.hidden));
 
   on('fire', (shooter) => sound.fireSounds[shooter]());

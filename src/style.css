@@ -73,7 +73,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .shareBtns button:disabled{opacity:.4}
 #title{font-size:64px;font-weight:600;letter-spacing:-.04em;line-height:1}
 #start .ov-body{gap:12px}
-#start .pill{display:flex;align-items:center;justify-content:center;gap:10px;width:210px;margin:0}
+#start .pill{display:flex;align-items:center;justify-content:center;gap:10px;width:250px;margin:0;white-space:nowrap}
 #start #playBtn{padding-top:16px;padding-bottom:16px;font-size:17px}
 #start #title{margin-bottom:22px}
 /* everything but Play: one quieter group below it */
@@ -120,6 +120,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #lbTabs{display:flex;gap:4px;margin:12px 0 0;padding:4px;border-radius:999px;background:var(--card);box-shadow:0 2px 10px rgba(60,50,40,.06)}
 #lbTabs a{padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none}
 #lbTabs a.on{background:var(--ink);color:#fff}
+/* like the other icon buttons: icon and words on one line */
+#board .pill{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
 #lbNote{max-width:300px;text-align:center;font-size:13px;margin:10px 0 0}
 .lb{width:min(300px,82vw);list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
 .lb li{display:flex;gap:12px;padding:6px 12px;border-radius:10px}

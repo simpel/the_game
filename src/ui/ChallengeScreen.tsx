@@ -1,6 +1,6 @@
 // A challenge's own screen: the weekly one (/weekly) or a friend's (/c/<id>). What it is, Play, and its live board.
 import { useNavigate } from '@tanstack/react-router';
-import { Share2 } from 'lucide-react';
+import { Share2, Swords } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { SITE } from '../app/site';
 import { bridge } from '../app/bridge';
@@ -96,6 +96,7 @@ export function ChallengeScreen({ c }: { c: Challenge }) {
         <>
           <p className="msg">{Date.now() >= Date.parse(c.ends) ? 'This one is over.' : c.sim !== SIM_VERSION ? 'The game’s rules changed since, so this one is closed.' : ''}</p>
           <button className="pill" onClick={() => (weekly ? location.reload() : void navigate({ to: '/weekly' }))}>
+            <Swords />
             Weekly challenge
           </button>
         </>
