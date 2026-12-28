@@ -33,6 +33,7 @@ export const BREATHER_HP = 0.8; // …and softer ones
 export const CLEAN_BONUS = 1;
 export const EARLY_EVERY = 3; // sending a wave early promises +1 coin per this many seconds of countdown skipped
 export const DEPOT_CLEAR = 3.5; // no building this close to the depot
+export const ROAD_KEEP = 3; // the road leaves the house straight across this many cells and never comes back into them: they hold its wall and yard
 export const BUILD_REACH = 3; // towers go at most this many cells from the road (or a dug tunnel)
 export const TERRAIN_CLEAR = 6; // terrain keeps this far from the depot
 export const REGION = 22; // terrain regions (cells); at most one object each
