@@ -11,6 +11,7 @@ import { history, type LocalRun, type Replay } from '../core/history';
 import { record, store } from '../core/storage';
 import { isApp } from '../platform/env';
 import { token } from '../platform/token';
+import { welcomeCard } from '../ui/Toast';
 import { identify, track } from './analytics';
 import { deleteMyAccount, myBest, myRanks, myRuns, postRuns, type Ranks } from './api';
 import { reportGames } from './games';
@@ -75,6 +76,18 @@ function countSignIn(): void {
   if (!s || store.getItem('signInCounted') === String(s.at)) return;
   store.setItem('signInCounted', String(s.at));
   track(s.created ? 'account-created' : 'signed-in');
+}
+
+/** Says welcome after signing in (link, code or Apple), once per sign-in, on the menu. */
+export function welcome(): void {
+  const { user, profile } = online;
+  const s = user?.signIn;
+  if (!s || store.getItem('welcomed') === String(s.at)) return;
+  store.setItem('welcomed', String(s.at));
+  store.removeItem('signInPending'); // signed in by the link: no code to wait for
+  const name = profile?.display_name;
+  const best = profile?.best_road;
+  welcomeCard(`Welcome${s.created ? '' : ' back'}${name ? `, ${name}` : ''}`, best ? `Your longest road is ${best}. Ready to beat it?` : 'Your towers are ready. Build your first road.');
 }
 
 let started = false;
@@ -148,7 +161,7 @@ export async function deleteAccount(): Promise<void> {
   history.clear();
   record.clear();
   if (isApp) token.clear();
-  for (const key of [LAST, 'signInCounted', 'signInPending', 'hiddenNames', 'push']) store.removeItem(key);
+  for (const key of [LAST, 'signInCounted', 'welcomed', 'signInPending', 'hiddenNames', 'push']) store.removeItem(key);
   // a fresh page: nothing of the old account is left in memory. A moment first, for the apps' lasting copy to clear
   setTimeout(() => location.replace('/'), 300);
   await new Promise(() => {}); // the button stays busy till then

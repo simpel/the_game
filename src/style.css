@@ -4,6 +4,8 @@ html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:var(--
   font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#c.turn{cursor:grab}
+#c.turn:active{cursor:grabbing}
 /* the map in 3D (render/scene.ts); #c under it takes the touches */
 #s{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -153,9 +155,30 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* toasts (ui/Toast.tsx): taps go through to the map, except on the consent question */
 [data-sonner-toast]{pointer-events:none}
 [data-sonner-toast].consent{pointer-events:auto}
-[data-sonner-toaster] [data-sonner-toast].consent [data-button]{height:36px;padding:0 14px;border-radius:18px;font-weight:600;flex:none}
-[data-sonner-toaster] [data-sonner-toast] [data-title]{font-size:14px;font-weight:600}
-[data-sonner-toaster] [data-sonner-toast] [data-description]{color:#7d746a}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true].consent [data-button]{height:36px;padding:0 14px;border-radius:18px;font-weight:600;flex:none}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true]{padding:8px 18px 8px 8px;gap:14px;border:none;box-shadow:0 6px 22px rgba(60,50,40,.16)}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true] [data-icon]{width:72px;height:60px;margin:0;flex:none;border-radius:14px;overflow:hidden}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true] [data-title]{font-size:15px;font-weight:600;letter-spacing:-.01em}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true] [data-description]{color:#7d746a;font-size:13px}
+/* the welcome: its picture across the top */
+[data-sonner-toaster] [data-sonner-toast][data-styled=true].big{flex-direction:column;align-items:stretch;padding:0 0 16px;gap:12px;overflow:hidden}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true].big [data-icon]{width:100%;height:116px;border-radius:0}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true].big [data-content]{padding:0 18px;text-align:center}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true].big [data-title]{font-size:19px;letter-spacing:-.02em}
+/* the question has two buttons: under its words, so they get the room */
+[data-sonner-toaster] [data-sonner-toast][data-styled=true].consent{flex-wrap:wrap;padding-bottom:12px}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true].consent [data-content]{flex:1 0 calc(100% - 86px);max-width:calc(100% - 86px);box-sizing:border-box}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true].consent [data-button]{flex:1;justify-content:center;margin:0}
+/* the pictures' pieces stand up one after another, enemies walk in */
+.art{display:block;width:100%;height:100%;flex:none;margin:0 !important}
+.art .shade{fill:#3a3228;opacity:.12;animation:shadeIn .3s calc(.25s + var(--i)*.07s) backwards}
+.art .pop{transform-box:fill-box;transform-origin:50% 100%;animation:popUp .5s calc(.15s + var(--i)*.07s) cubic-bezier(.3,1.7,.5,1) backwards}
+.art .walk{animation:walkIn 1.6s .1s cubic-bezier(.2,.7,.3,1) backwards}
+.art .shot{animation:shadeIn .2s .7s backwards}
+@keyframes popUp{from{transform:scale(.4,0)}}
+@keyframes shadeIn{from{opacity:0}}
+@keyframes walkIn{from{transform:translateX(26px)}}
+@media (prefers-reduced-motion:reduce){.art *{animation:none !important}}
 /* the profile: who you are, your name on the board */
 .profile{display:flex;flex-direction:column;align-items:center;gap:6px}
 .profileAv{width:72px;height:72px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:600;margin-bottom:6px}

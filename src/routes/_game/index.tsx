@@ -2,8 +2,10 @@
 // and frozen behind it.
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Swords } from 'lucide-react';
+import { useEffect } from 'react';
 import { page } from '../../app/seo';
 import { DESC, TITLE } from '../../app/site';
+import { welcome } from '../../online/client';
 import { useOnline } from '../../ui/hooks';
 import { Screen } from '../../ui/Screen';
 
@@ -12,6 +14,7 @@ export const Route = createFileRoute('/_game/')({ head: () => page('/', TITLE, D
 function Start() {
   const acct = useOnline();
   const navigate = useNavigate();
+  useEffect(welcome, [acct.user]); // signing in ends here
   return (
     <Screen id="start" modal>
       <div id="title">Road</div>

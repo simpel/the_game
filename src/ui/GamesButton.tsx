@@ -1,9 +1,9 @@
 // The way to the phone's own leaderboard and achievements. Nothing shows on the website.
 import { Award, Trophy } from 'lucide-react';
-import { toast as show } from 'sonner';
 import { openGames, type GamesView } from '../online/games';
 import { device } from '../platform/device';
 import { PendingButton } from './Pending';
+import { oops } from './Toast';
 
 export function GamesButton({ view }: { view: GamesView }) {
   if (!device.app) return null;
@@ -13,7 +13,7 @@ export function GamesButton({ view }: { view: GamesView }) {
       busyLabel="Opening"
       onClick={async () => {
         const there = await openGames(view).catch(() => false);
-        if (!there) show.error('Sign in to Game Center in your iPhone’s settings, then try again.');
+        if (!there) oops('Sign in to Game Center in your iPhone’s settings, then try again.');
       }}
     >
       {view === 'board' ? <Trophy /> : <Award />}

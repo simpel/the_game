@@ -7,6 +7,7 @@ import { store } from '../core/storage';
 import type { DepotBranch, EnemyType, Point, TowerType } from '../core/types';
 import { clamp } from '../core/util';
 import { ENEMIES } from '../enemies';
+import { watchSpace } from '../input/space';
 import type { Shot } from '../render/scene';
 import { TOWERS, TOWER_ORDER } from '../towers';
 import { BRANCH_TEXT, DEPOT_BRANCHES, SHOWN_MAX, TOWER_BRANCHES } from '../towers/branches';
@@ -587,31 +588,10 @@ function useSpace(map: { current: HTMLCanvasElement | null }): { current: boolea
   const held = useRef(false);
   useEffect(() => {
     const frame = map.current!.parentElement!;
-    const hold = (on: boolean): void => {
+    return watchSpace(frame, (on) => {
       held.current = on;
       frame.classList.toggle('move', on);
-    };
-    const down = (ev: KeyboardEvent): void => {
-      if (ev.code !== 'Space' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      const el = ev.target as HTMLElement;
-      if (el.matches('input[type=text]') || (!held.current && el !== document.body && !frame.matches(':hover'))) return;
-      ev.preventDefault(); // no scrolling, no pressing the button clicked last
-      hold(true);
-    };
-    const up = (ev: KeyboardEvent): void => {
-      if (ev.code !== 'Space' || !held.current) return;
-      ev.preventDefault(); // Firefox presses buttons as the key comes up
-      hold(false);
-    };
-    const away = (): void => hold(false);
-    addEventListener('keydown', down);
-    addEventListener('keyup', up);
-    addEventListener('blur', away);
-    return () => {
-      removeEventListener('keydown', down);
-      removeEventListener('keyup', up);
-      removeEventListener('blur', away);
-    };
+    });
   }, []);
   return held;
 }

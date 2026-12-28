@@ -11,7 +11,7 @@ import { shareCard } from '../render/shareCard';
 import { useBack } from '../ui/back';
 import { NotifyOffer } from '../ui/Notify';
 import { Screen } from '../ui/Screen';
-import { toast } from '../ui/Toast';
+import { oops, toast } from '../ui/Toast';
 
 interface Picture {
   file: File;
@@ -35,7 +35,7 @@ export function ShareRun({ duel, onClose }: { duel?: boolean; onClose: () => voi
     void (duel ? duelLink : runLink)(S.log, shareCard('wide', best).toDataURL('image/png')).then((l) => {
       if (gone) return;
       if (duel && !l) {
-        toast('This run can’t be a challenge right now');
+        oops('This run can’t be a challenge right now');
         return onClose();
       }
       setLink(l ?? SITE);
@@ -55,9 +55,9 @@ export function ShareRun({ duel, onClose }: { duel?: boolean; onClose: () => voi
   const copy = async (): Promise<void> => {
     try {
       await device.copy(message);
-      toast('Link copied');
+      toast('Link copied', 'link');
     } catch {
-      toast('Could not copy');
+      oops('Could not copy');
     }
   };
   /**
@@ -67,7 +67,7 @@ export function ShareRun({ duel, onClose }: { duel?: boolean; onClose: () => voi
   const share = async (): Promise<void> => {
     const done = await device.share(message, pic && link === SITE ? pic.file : undefined);
     if (done === 'none') return copy();
-    if (done === 'failed') toast('Could not share');
+    if (done === 'failed') oops('Could not share');
   };
 
   return (

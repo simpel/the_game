@@ -2,11 +2,10 @@
 // in its own row, since a toast can be under the consent question. The name is then hidden on this device at once,
 // whatever is decided about it.
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { toast as show } from 'sonner';
 import { store } from '../core/storage';
 import { reportName } from '../online/reports';
 import { PendingButton } from './Pending';
-import { toast } from './Toast';
+import { oops, toast } from './Toast';
 
 const KEY = 'hiddenNames';
 let hidden: Set<string> | null = null;
@@ -34,7 +33,7 @@ async function report(id: string): Promise<void> {
   try {
     await reportName({ data: { id } });
   } catch {
-    show.error('Couldn’t send the report. Try again when you are online.');
+    oops('Couldn’t send the report. Try again when you are online.');
     return;
   }
   hide(id);

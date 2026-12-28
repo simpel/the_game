@@ -54,7 +54,7 @@ Needed only when native code changed (a plugin, `ios/`).
 1. In the pull request with the native change, raise `NATIVE` (`src/platform/minNative.ts`), and `MIN_NATIVE` to the same if the new bundle doesn't run on older apps.
 2. Merge the release PR, so there is a `vX.Y.Z` tag and the website runs it.
 3. Send it to TestFlight (above) and try it on a phone.
-4. In App Store Connect, pick that build for the version and send it to review.
+4. In App Store Connect, type the release's number (`X.Y.Z`) as the version, pick that build and send it to review. The version there is typed by hand and is what players see in the App Store; nothing in CI sets it, so one made for an earlier release keeps its old number.
 
 If `MIN_NATIVE` went up, older apps say that they need an update from the App Store as soon as the website is deployed: have the new app approved first, or raise it in a later release.
 
