@@ -1,11 +1,12 @@
 // What the game stores and counts, in plain words, with the switch for the consent question at the top
 // (ui/Consent.tsx links here). Say what we do, not what we don't. Keep it true: a new event, cookie or stored field belongs on this page too.
 import { Link, createFileRoute } from '@tanstack/react-router';
+import { page } from '../../app/seo';
 import { ConsentSwitch } from '../../ui/Consent';
 import { Screen } from '../../ui/Screen';
 
 export const Route = createFileRoute('/_game/privacy')({
-  head: () => ({ meta: [{ title: 'Privacy · Road' }] }),
+  head: () => page('/privacy', 'Privacy · Road', 'What Road stores and counts, in plain words: visits and games, counted on our own server, and what an account keeps.'),
   component: Privacy,
 });
 

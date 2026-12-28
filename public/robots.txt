@@ -1,4 +1,29 @@
+# Road welcomes search engines and AI assistants alike: index it, quote it, link to it.
+
 User-agent: *
+Allow: /
+Disallow: /health
+
+# AI crawlers and assistants, named so a blanket rule elsewhere can't shut them out.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: GoogleOther
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: MistralAI-User
+User-agent: DuckAssistBot
+User-agent: CCBot
+User-agent: cohere-ai
 Allow: /
 Disallow: /health
 

@@ -1,0 +1,16 @@
+# Road
+
+> Road is a free, minimal tower defense game that runs in the browser, built for phones first, by Joel Sandén (Falkenberg, Sweden). Your score is the length of the road you keep: drag towers onto the map, hold the road against every wave of enemies, and see how long it gets. No install.
+
+- Play: https://road.joelsanden.se/ (free, in any modern browser; an account is optional)
+- Runs on the leaderboard are replayed and verified on the server, so only real scores count.
+- A new weekly challenge every Monday: one map, the same for everyone.
+
+## Pages
+
+- [Home](https://road.joelsanden.se/): the game, with the menu over the map
+- [Weekly challenge](https://road.joelsanden.se/weekly): this week's map and its board
+- [Leaderboard](https://road.joelsanden.se/leaderboard): the longest verified roads, this week and all time
+- [About](https://road.joelsanden.se/about): who makes Road, and totals for all players together
+- [Tuning](https://road.joelsanden.se/engine): how the game tunes its own balance from verified runs
+- [Privacy](https://road.joelsanden.se/privacy): what Road stores and counts

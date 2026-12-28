@@ -1,6 +1,7 @@
 // The public tuning page (/engine): the live tuning sets and how verified runs went under each. No sign-in.
 import { createFileRoute } from "@tanstack/react-router";
 import css from "../balance/balance.css?url";
+import { page } from "../app/seo";
 import { MIN_RUNS, seasonEnd, WORTH_BAND } from "../server/tuner";
 import { Chart, type ChartSpec } from "../balance/Chart";
 import { fetchQueue, fetchTuning, type SetRow } from "../balance/data";
@@ -24,23 +25,23 @@ const x2 = (v: number): string => `×${Number(v).toFixed(2)}`;
 const n = (v: number): string => v.toLocaleString("en-GB");
 const one = (v: number | null): string =>
   v == null ? "–" : (Math.round(v * 10) / 10).toString();
+const seo = page(
+  "/engine",
+  "Road tuning",
+  "How Road tunes itself: the live coin, enemy health, house hit and missile numbers, and how far verified runs get in each week.",
+);
 const NONE: ChartSpec = { labels: [], series: [], empty: "No data yet" };
 
 export const Route = createFileRoute("/engine")({
   head: () => ({
     meta: [
-      { title: "Road tuning" },
-      {
-        name: "description",
-        content:
-          "How Road tunes itself: the live coin, enemy health, house hit and missile numbers, and how far verified runs get in each week.",
-      },
+      ...seo.meta,
       {
         name: "viewport",
         content: "width=device-width,initial-scale=1,viewport-fit=cover",
       },
     ],
-    links: [{ rel: "stylesheet", href: css }],
+    links: [...seo.links, { rel: "stylesheet", href: css }],
   }),
   loader: async () => {
     const [tuning, queue] = await Promise.all([fetchTuning(), fetchQueue()]);

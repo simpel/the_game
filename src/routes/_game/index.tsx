@@ -1,10 +1,12 @@
 // The menu: title; Play, the weekly challenge and the board; then signing in and About. The new map waits blurred
 // and frozen behind it.
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
+import { page } from '../../app/seo';
+import { DESC, TITLE } from '../../app/site';
 import { useOnline } from '../../ui/hooks';
 import { Screen } from '../../ui/Screen';
 
-export const Route = createFileRoute('/_game/')({ component: Start });
+export const Route = createFileRoute('/_game/')({ head: () => page('/', TITLE, DESC), component: Start });
 
 function Start() {
   const acct = useOnline();
