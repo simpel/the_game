@@ -76,4 +76,7 @@ Notifications (`docs/push.md`) and Game Center (`docs/games.md`) can be set up a
 Account deletion, reported names and the answers for the privacy form: `docs/store.md`.
 
 ## Icons
-The icon is `public/favicon.svg`. The app's: `AppIcon-512@2x.png` (1024 px, square, no transparency) and the `Splash` images.
+The icon is a picture of the game itself, taken in the image studio: `/studio` → *App icon* (under Scene) → *All icon sizes*. `AppIcon-512@2x.png` (1024 px, square, no transparency) goes in `AppIcon.appiconset`, the rest in `public/`. The `Splash` images are its Dot without the road. A new app icon reaches phones with the next store release, not over the air.
+
+## App Store pictures
+`/studio` (devs, on the website; anyone in dev) puts a scene together from the game's own pieces: road, home base, towers, enemies and their upgrades, seen from any side. It saves PNGs at Apple's sizes, without transparency: iPhone and iPad screenshots, the product page header (its safe area framed), the promo image, search result and event images. Each picture keeps its own camera. The scene stays in the browser; *Copy the scene* takes it to another one. Sizes: `src/studio/formats.ts`.

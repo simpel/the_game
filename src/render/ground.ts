@@ -262,19 +262,19 @@ export class Ground {
     this.under = new Marks(scene, LAYER.tunnel + 2);
   }
 
-  /** What lies between v0 and v1; `pixel`: a screen pixel in cells. */
-  draw(v0: Point, v1: Point, pixel: number): void {
+  /** What lies between v0 and v1; `pixel`: a screen pixel in cells; `house`: with the paving round it. */
+  draw(v0: Point, v1: Point, pixel: number, house = true): void {
     const inView = (p: Point) => p.x > v0.x - 1 && p.x < v1.x + 1 && p.y > v0.y - 1 && p.y < v1.y + 1;
     this.sheets.begin();
     this.marks.begin(pixel);
     this.under.begin(pixel);
     this.terrain(v0, v1);
-    this.paving();
+    if (house) this.paving();
     this.road();
     this.tunnels(inView);
     withPen(this.marks, () => {
       drawBuildSpots(v0, v1);
-      drawPadRing();
+      if (house) drawPadRing();
       drawDepotField();
       drawAlarm();
       drawRanges();

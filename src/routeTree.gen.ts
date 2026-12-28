@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as GameRouteImport } from './routes/_game'
 import { Route as EngineRouteImport } from './routes/engine'
 import { Route as HealthRouteImport } from './routes/health'
+import { Route as StudioRouteImport } from './routes/studio'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
 import { Route as GameIndexRouteImport } from './routes/_game/index'
 import { Route as GameAboutRouteImport } from './routes/_game/about'
@@ -43,6 +44,11 @@ const EngineRoute = EngineRouteImport.update({
 const HealthRoute = HealthRouteImport.update({
   id: '/health',
   path: '/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudioRoute = StudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownAppleAppSiteAssociationRoute =
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/': typeof GameIndexRoute
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
+  '/studio': typeof StudioRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/about': typeof GameAboutRoute
   '/daily': typeof GameDailyRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
+  '/studio': typeof StudioRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/about': typeof GameAboutRoute
   '/daily': typeof GameDailyRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/_game': typeof GameRouteWithChildren
   '/engine': typeof EngineRoute
   '/health': typeof HealthRoute
+  '/studio': typeof StudioRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/_game/about': typeof GameAboutRoute
   '/_game/daily': typeof GameDailyRoute
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/'
     | '/engine'
     | '/health'
+    | '/studio'
     | '/.well-known/apple-app-site-association'
     | '/about'
     | '/daily'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
   to:
     | '/engine'
     | '/health'
+    | '/studio'
     | '/.well-known/apple-app-site-association'
     | '/about'
     | '/daily'
@@ -255,6 +266,7 @@ export interface FileRouteTypes {
     | '/_game'
     | '/engine'
     | '/health'
+    | '/studio'
     | '/.well-known/apple-app-site-association'
     | '/_game/about'
     | '/_game/daily'
@@ -279,6 +291,7 @@ export interface RootRouteChildren {
   GameRoute: typeof GameRouteWithChildren
   EngineRoute: typeof EngineRoute
   HealthRoute: typeof HealthRoute
+  StudioRoute: typeof StudioRoute
   DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiChallengeIdRoute: typeof ApiChallengeIdRoute
@@ -306,6 +319,13 @@ declare module '@tanstack/react-router' {
       path: '/health'
       fullPath: '/health'
       preLoaderRoute: typeof HealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/studio': {
+      id: '/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/apple-app-site-association': {
@@ -477,6 +497,7 @@ const rootRouteChildren: RootRouteChildren = {
   GameRoute: GameRouteWithChildren,
   EngineRoute: EngineRoute,
   HealthRoute: HealthRoute,
+  StudioRoute: StudioRoute,
   DotwellKnownAppleAppSiteAssociationRoute:
     DotwellKnownAppleAppSiteAssociationRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

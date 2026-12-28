@@ -49,6 +49,46 @@ interface World {
   end: THREE.Plane;
 }
 
+/**
+ * A picture taken from any side (the image studio, studio/), instead of the game's own view: looking at map point (x, y)
+ * from `rise` degrees above the ground, turned `turn` degrees round it, through a lens `lens` degrees wide. `span`: how
+ * many cells the picture's shorter side shows there.
+ */
+export interface Shot {
+  x: number;
+  y: number;
+  rise: number;
+  turn: number;
+  lens: number;
+  span: number;
+  /** The whole picture, in pixels, and the part of it to draw now (all of it if not given). */
+  width: number;
+  height: number;
+  tile?: { x: number; y: number; w: number; h: number };
+  /** How far from (x, y) things stand, in cells: what the shadows must cover. */
+  reach: number;
+  house: boolean;
+}
+
+const RAD = Math.PI / 180;
+/** Points `camera` as the shot says. */
+export function aimShot(camera: THREE.PerspectiveCamera, s: Shot): void {
+  const [se, ce, st, ct] = [Math.sin(s.rise * RAD), Math.cos(s.rise * RAD), Math.sin(s.turn * RAD), Math.cos(s.turn * RAD)];
+  const half = Math.tan((s.lens * RAD) / 2);
+  const far = s.span / 2 / half;
+  camera.fov = (2 * Math.atan(half * Math.max(1, s.height / s.width))) / RAD;
+  camera.aspect = s.width / s.height;
+  camera.near = far * 0.05;
+  camera.far = far + 300;
+  camera.position.set(s.x + st * ce * far, se * far, s.y + ct * ce * far);
+  camera.up.set(-st * se, ce, -ct * se);
+  camera.lookAt(s.x, 0, s.y);
+  const t = s.tile;
+  if (t) camera.setViewOffset(s.width, s.height, t.x, t.y, t.w, t.h);
+  else camera.clearViewOffset(); // both work out the projection
+  camera.updateMatrixWorld();
+}
+
 let world: World | null = null;
 /** three.js turns its shadow blur per screen pixel: grain that crawls along the edges as the map moves. Held still instead. */
 const GRAIN = 'interleavedGradientNoise( gl_FragCoord.xy ) * PI2';
@@ -117,18 +157,20 @@ const disc = (x: number, y: number, up: number, r: number, h: number, c: THREE.C
   if (r > 0.004 && h > 0.002) W.blocks.add('puck', puck, { x, y, up, sx: r, sh: h }, c);
 };
 
-export function drawScene(): void {
+export function drawScene(pic?: Shot): void {
   W = world ??= build();
-  aim();
+  if (pic) aimPicture(pic);
+  else aim();
   W.blocks.begin();
   W.entering.begin();
-  const z = cam.z;
-  const v0 = { x: cam.x - ground.left / z, y: cam.y - ground.up / z };
-  const v1 = { x: cam.x + ground.left / z, y: cam.y + (ground.height - ground.up) / z };
+  const z = pic ? Math.min(pic.width, pic.height) / pic.span : cam.z;
+  const v0 = pic ? { x: pic.x - PICTURE, y: pic.y - PICTURE } : { x: cam.x - ground.left / z, y: cam.y - ground.up / z };
+  const v1 = pic ? { x: pic.x + PICTURE, y: pic.y + PICTURE } : { x: cam.x + ground.left / z, y: cam.y + (ground.height - ground.up) / z };
   const inView = (x: number, y: number, m = 2) => x > v0.x - m && x < v1.x + m && y > v0.y - m && y < v1.y + m;
-  W.ground.draw(v0, v1, 1 / z);
+  const withHouse = pic?.house ?? true;
+  W.ground.draw(v0, v1, 1 / z, withHouse);
   mountains(v0, v1);
-  if (inView(0, 0, 4)) {
+  if (withHouse && inView(0, 0, 4)) {
     depot();
     wall();
     gun();
@@ -154,7 +196,7 @@ function aim(): void {
     W.renderer.setPixelRatio(dpr);
     W.renderer.setSize(w, h, false);
   }
-  const { camera, sun, floor } = W;
+  const { camera, floor } = W;
   const far = lens.d / cam.z;
   camera.fov = (2 * Math.atan(h / 2 / lens.d) * 180) / Math.PI;
   camera.aspect = w / h;
@@ -166,15 +208,44 @@ function aim(): void {
   camera.lookAt(cam.x, 0, cam.y);
   camera.updateProjectionMatrix();
 
-  // the shadow map covers the ground in view, moved in whole texels so still shadows don't shimmer
+  // the shadow map covers the ground in view
   const midY = cam.y + (ground.height / 2 - ground.up) / cam.z;
-  const reach = Math.ceil(Math.hypot(ground.left, ground.height / 2) / cam.z + 1.5);
+  light(cam.x, midY, Math.ceil(Math.hypot(ground.left, ground.height / 2) / cam.z + 1.5));
+  floor.position.set(cam.x, 0, midY);
+  floor.scale.set((ground.width / cam.z) * 1.1, 1, (ground.height / cam.z) * 1.1);
+}
+
+/** How far round the point looked at a picture draws the land, in cells. */
+const PICTURE = 60;
+/** The same for a picture: its own size and camera, and a finer shadow map. */
+function aimPicture(s: Shot): void {
+  const { renderer, camera, sun, floor } = W;
+  const [w, h] = s.tile ? [s.tile.w, s.tile.h] : [s.width, s.height];
+  if (size.w !== w || size.h !== h || size.dpr !== 1) {
+    Object.assign(size, { w, h, dpr: 1 });
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false);
+  }
+  if (sun.shadow.mapSize.x !== 4096) {
+    sun.shadow.mapSize.set(4096, 4096);
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+  }
+  aimShot(camera, s);
+  light(s.x, s.y, s.reach);
+  floor.position.set(s.x, 0, s.y);
+  floor.scale.set(s.reach * 2, 1, s.reach * 2);
+}
+
+/** The sun over (x, y), its shadows `reach` cells out, moved in whole texels so still shadows don't shimmer. */
+function light(x: number, y: number, reach: number): void {
+  const { sun } = W;
   const texel = (2 * reach) / sun.shadow.mapSize.x;
   const high = 20;
   const to = sunward.set(-SHADOW * Math.SQRT1_2, 1, -SHADOW * Math.SQRT1_2).normalize();
   across.set(0, 1, 0).cross(to).normalize(); // the map's own axes, as the light sees them
   along.copy(to).cross(across);
-  const at = sun.target.position.set(cam.x, 0, midY);
+  const at = sun.target.position.set(x, 0, y);
   const off = (axis: THREE.Vector3) => Math.round(at.dot(axis) / texel) * texel - at.dot(axis);
   const [da, db] = [off(across), off(along)];
   at.addScaledVector(across, da).addScaledVector(along, db);
@@ -184,8 +255,6 @@ function aim(): void {
     Object.assign(box, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 30 + reach * 2 });
     box.updateProjectionMatrix();
   }
-  floor.position.set(cam.x, 0, midY);
-  floor.scale.set((ground.width / cam.z) * 1.1, 1, (ground.height / cam.z) * 1.1);
 }
 
 /** Mountains step up level by level. */
