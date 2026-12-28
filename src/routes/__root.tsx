@@ -49,12 +49,12 @@ export const Route = createRootRoute({
       { property: 'og:image:type', content: 'image/png' },
       { property: 'og:image:width', content: '1200' },
       { property: 'og:image:height', content: '630' },
-      { property: 'og:image:alt', content: 'Road: a winding white road on a warm beige map' },
+      { property: 'og:image:alt', content: 'Road: a winding white road past colourful towers to a red home base, enemies on their way' },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: TITLE },
       { name: 'twitter:description', content: DESC },
       { name: 'twitter:image', content: `${SITE}/og.png` },
-      { name: 'twitter:image:alt', content: 'Road: a winding white road on a warm beige map' },
+      { name: 'twitter:image:alt', content: 'Road: a winding white road past colourful towers to a red home base, enemies on their way' },
     ],
     // the canonical address and og:url are each page's own (app/seo.ts): links add up, a child can't replace one
     links: [
