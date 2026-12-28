@@ -12,21 +12,25 @@ import { TOWERS, TOWER_ORDER } from '../towers';
 import { BRANCH_TEXT, DEPOT_BRANCHES, SHOWN_MAX, TOWER_BRANCHES } from '../towers/branches';
 import { view as gameView } from '../ui/view';
 import { roadPos } from '../world/road';
-import { apply, drawRoad, free, longer, readDoc, reachOf, STARTERS, viewOf, type Doc, type EnemyItem, type Level, type TowerItem, type View } from './doc';
-import { FORMATS, formatOf } from './formats';
-import { download, png, resized, takePicture } from './picture';
+import { apply, drawRoad, free, longer, readDoc, reachOf, startFrom, STARTERS, viewOf, type Doc, type EnemyItem, type Level, type MenuSide, type TitleSpot, type TowerItem, type View } from './doc';
+import { FORMATS, formatOf, type Format } from './formats';
+import { download, png, resized, takePicture, zipped } from './picture';
+import { drawHud } from './hud';
+import { drawMenu, menuSize } from './menu';
+import { drawTitle, spotOf } from './title';
 
 type Render = typeof import('../render/scene');
 type Tool = 'camera' | 'road' | 'tower' | 'enemy';
 type Picked = { kind: 'tower' | 'enemy'; i: number } | { kind: 'house' } | null;
 const TOOLS: [Tool, string, LucideIcon][] = [['camera', 'Camera', Rotate3d], ['road', 'Road', RoadIcon], ['tower', 'Towers', TowerControl], ['enemy', 'Enemies', Bug]];
 const HINTS: Record<Tool, string> = {
-  camera: 'Drag to turn, two fingers or Shift to move, pinch or scroll to zoom. Tap anything to change it.',
+  camera: 'Drag to turn, two fingers or Space to move, pinch or scroll to zoom. Tap anything to change it.',
   road: 'Drag on from the road’s end. Drag back, or tap the road, to cut it there.',
   tower: 'Tap an empty spot to build, a tower to change it. Drag it to move it.',
   enemy: 'Tap the road to put one there, an enemy to change it. Drag it along the road.',
 };
 const FOES: [EnemyType, string][] = (['grunt', 'fast', 'swarm', 'armor', 'tank', 'split', 'mend', 'gunner', 'digger', 'boss'] as const).map((t) => [t, ENEMIES[t].name ?? t]);
+const SIDES: [MenuSide, string][] = [['auto', 'Auto'], ['right', 'Right'], ['below', 'Below'], ['left', 'Left'], ['above', 'Above']];
 const SAVED = 'studio';
 const PAST = 100;
 
@@ -64,6 +68,9 @@ export default function Studio() {
   const area = useRef<HTMLDivElement>(null);
   const map = useRef<HTMLCanvasElement>(null);
   const mark = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLCanvasElement>(null);
+  const grip = useRef<HTMLDivElement>(null);
+  const strokes = useRef(0);
   const [box, setBox] = useState({ w: 100, h: 100 });
   const format = formatOf(doc.format);
   const view = viewOf(doc);
@@ -89,6 +96,19 @@ export default function Studio() {
     watch.observe(area.current!);
     return () => watch.disconnect();
   }, [format]);
+
+  // the tower menu, the game's buttons and the title, over the picture
+  useLayoutEffect(() => {
+    const el = words.current!;
+    const dpr = devicePixelRatio || 1;
+    Object.assign(el, { width: Math.round(box.w * dpr), height: Math.round(box.h * dpr) });
+    const pen = el.getContext('2d')!;
+    if (render) drawMenu(pen, render.aimShot, doc, el.width, el.height);
+    drawHud(pen, doc, el.width, el.height);
+    const at = drawTitle(pen, doc, el.width, el.height);
+    grip.current!.hidden = !at;
+    if (at) for (const k of ['left', 'top', 'width', 'height'] as const) grip.current!.style[k] = `${at[k] / dpr}px`;
+  }, [doc, box, render]);
 
   const shotOf = (d: Doc, width: number, height: number): Shot => {
     const v = viewOf(d);
@@ -141,6 +161,17 @@ export default function Studio() {
       return { views: { ...d.views, [d.format]: { ...n, rise: clamp(n.rise, 5, 90), span: clamp(n.span, 0.8, 80), lens: clamp(n.lens, 8, 75) } } };
     }, 'view');
 
+  const setTitle = (v: Partial<Doc['title']>, step = ''): void => edit((d) => ({ title: { ...d.title, ...v } }), step);
+  const moveTitle = (v: Partial<TitleSpot>, step: string): void => edit((d) => ({ titleAt: { ...d.titleAt, [d.format]: { ...spotOf(d), ...v } } }), step);
+  const dragTitle = (ev: ReactPointerEvent<HTMLDivElement>): void => {
+    const el = ev.currentTarget;
+    el.setPointerCapture(ev.pointerId);
+    const from = spotOf(now.current);
+    const step = `title${++strokes.current}`;
+    el.onpointermove = (m) => moveTitle({ x: clamp(from.x + (m.clientX - ev.clientX) / box.w, 0, 1), y: clamp(from.y + (m.clientY - ev.clientY) / box.h, 0, 1) }, step);
+    el.onpointerup = el.onpointercancel = () => (el.onpointermove = null);
+  };
+
   const on = useHands({ now, render, map, tool, build, foe, edit, setView, setPicked, shotOf });
 
   const change = <T extends 'towers' | 'enemies'>(list: T, i: number, v: Partial<Doc[T][number]>, step = ''): void =>
@@ -149,27 +180,58 @@ export default function Studio() {
     setPicked(null);
     edit((d) => ({ [list]: (d[list] as unknown[]).filter((_, k) => k !== i) }) as Partial<Doc>);
   };
+  /** One menu at a time, as in the game; -1: none. */
+  const openMenu = (i: number): void => edit((d) => ({ towers: d.towers.map((o, k) => ({ ...o, menu: k === i ? { side: 'auto' } : undefined })) }));
   const house = (v: Partial<Doc['house']>, step = ''): void => edit((d) => ({ house: { ...d.house, ...v } }), step);
 
-  const save = async (all: boolean): Promise<void> => {
+  /** One picture at its full size, with everything on it. */
+  const take = (r: Render, d: Doc): HTMLCanvasElement => {
+    const { w, h } = formatOf(d.format);
+    gameView.edit = d.dots;
+    // everything new has finished popping up
+    const small = shotOf(d, 64, 64);
+    for (let i = 0; i < 40; i++) {
+      S.clock += 0.1;
+      r.drawScene(small);
+    }
+    const pic = takePicture(r.drawScene, map.current!, shotOf(d, w, h));
+    const pen = pic.getContext('2d')!;
+    drawMenu(pen, r.aimShot, d, w, h);
+    drawHud(pen, d, w, h);
+    drawTitle(pen, d, w, h);
+    return pic;
+  };
+  const save = async (what: 'this' | 'icons' | 'all'): Promise<void> => {
     if (!render || busy) return;
     setBusy(true);
+    const shown = (): Promise<void> => new Promise((r) => setTimeout(r, 50)); // lets the words show first
     setSay('Taking the picture…');
-    await new Promise((r) => setTimeout(r, 50)); // let that show first
+    await shown();
     saving.current = true;
     try {
       const d = now.current;
-      gameView.edit = d.dots;
-      // everything new has finished popping up
-      const small = shotOf(d, 64, 64);
-      for (let i = 0; i < 40; i++) {
-        S.clock += 0.1;
-        render.drawScene(small);
+      const files: { name: string; data: Blob }[] = [];
+      const own = (f: Format): string => `road-${f.id}-${f.w}x${f.h}.png`;
+      const icons = async (pic: HTMLCanvasElement, sizes: [string, number][], folder = ''): Promise<void> => {
+        for (const [name, side] of sizes) files.push({ name: `${folder}${name}.png`, data: await png(resized(pic, side, side)) });
+      };
+      if (what === 'all') {
+        for (const [i, f] of FORMATS.entries()) {
+          setSay(`Picture ${i + 1} of ${FORMATS.length}: ${f.name}…`);
+          await shown();
+          // one never looked at has the camera it would open with
+          const pic = take(render, { ...d, format: f.id, views: { ...d.views, [f.id]: d.views[f.id] ?? viewOf(d) } });
+          if (f.also) await icons(pic, f.also, 'icons/');
+          else files.push({ name: own(f), data: await png(pic) });
+        }
+        download(await zipped(files), 'road-pictures.zip');
+        return setSay(`${files.length} pictures saved in road-pictures.zip`);
       }
-      const pic = takePicture(render.drawScene, map.current!, shotOf(d, format.w, format.h));
-      const files: [string, number, number][] = all && format.also ? format.also.map(([n, side]) => [n, side, side]) : [[`road-${format.id}-${format.w}x${format.h}`, format.w, format.h]];
-      for (const [name, w, h] of files) {
-        download(await png(resized(pic, w, h)), `${name}.png`);
+      const pic = take(render, d);
+      if (what === 'icons' && format.also) await icons(pic, format.also);
+      else files.push({ name: own(format), data: await png(pic) });
+      for (const { name, data } of files) {
+        download(data, name);
         await new Promise((r) => setTimeout(r, 250)); // browsers drop downloads that come at once
       }
       setSay(files.length > 1 ? `${files.length} pictures saved` : 'Saved');
@@ -198,6 +260,8 @@ export default function Studio() {
       <div id="area" ref={area}>
         <div id="frame" style={{ width: box.w, height: box.h }}>
           <canvas id="s" ref={map} role="img" aria-label="The picture" {...on} />
+          <canvas id="words" ref={words} aria-hidden="true" />
+          <div id="grip" ref={grip} hidden title="Drag to move the title" onPointerDown={dragTitle} />
           <div id="mark" ref={mark} hidden />
           {format.safe && <div id="safe" style={{ width: `${(format.safe.w / format.w) * 100}%`, height: `${(format.safe.h / format.h) * 100}%` }} />}
         </div>
@@ -225,11 +289,47 @@ export default function Studio() {
           </select>
           <p>{format.note}</p>
           <div className="row">
-            <button className="main" disabled={!render || busy} onClick={() => void save(false)}><Download size={18} />Save picture</button>
-            {format.also && <button disabled={!render || busy} onClick={() => void save(true)}>All icon sizes</button>}
+            <button className="main" disabled={!render || busy} onClick={() => void save('this')}><Download size={18} />Save picture</button>
+            {format.also && <button disabled={!render || busy} onClick={() => void save('icons')}>All icon sizes</button>}
+            <button disabled={!render || busy} onClick={() => void save('all')}>Save all formats</button>
           </div>
           <p role="status">{say}</p>
         </Group>
+
+        <Group name="Layouts">
+          <div className="row">
+            {Object.entries(STARTERS).map(([id, s]) => (
+              <button key={id} onClick={() => (setPicked(null), edit((d) => startFrom(d, s.doc)))}>{s.name}</button>
+            ))}
+          </div>
+        </Group>
+
+        {format.screen && (
+          <Group name="Game buttons">
+            <Check name="Shown" value={doc.ui.on} set={(v) => edit((d) => ({ ui: { ...d.ui, on: v } }))} />
+            {doc.ui.on && (
+              <>
+                <Slide name="Coins" min={0} max={200} value={doc.ui.coins} set={(v) => edit((d) => ({ ui: { ...d.ui, coins: v } }), 'coins')} />
+                <Slide name="Wave" min={1} max={99} value={doc.ui.wave} set={(v) => edit((d) => ({ ui: { ...d.ui, wave: v } }), 'wave')} />
+                <Slide name="Health" min={0} max={100} value={Math.round(doc.house.health * 100)} set={(v) => house({ health: v / 100 }, 'house')} />
+              </>
+            )}
+          </Group>
+        )}
+
+        {format.id !== 'icon' && (
+          <Group name="Title">
+            <Check name="Shown" value={doc.title.on} set={(v) => setTitle({ on: v })} />
+            {doc.title.on && (
+              <>
+                <input type="text" aria-label="Title" value={doc.title.text} maxLength={40} onChange={(ev) => setTitle({ text: ev.target.value }, 'words')} />
+                <Slide name="Size" min={4} max={40} value={spotOf(doc).size} unit="%" set={(v) => moveTitle({ size: v }, 'size')} />
+                <Check name="White" value={doc.title.light} set={(v) => setTitle({ light: v })} />
+                <p>Drag it on the picture to move it. Each picture keeps its own place and size.</p>
+              </>
+            )}
+          </Group>
+        )}
 
         <div className="tabs" role="group" aria-label="Tool">
           {TOOLS.map(([id, name, Icon]) => (
@@ -246,6 +346,13 @@ export default function Studio() {
             ))}
             <Check name="Aims by itself" value={t.aim === null} set={(v) => change('towers', picked.i, { aim: v ? null : 0 })} />
             {t.aim !== null && <Slide name="Aim" min={-180} max={180} value={t.aim} unit="°" set={(v) => change('towers', picked.i, { aim: v }, 'aim')} />}
+            <Check name="Menu open" value={!!t.menu} set={(v) => openMenu(v ? picked.i : -1)} />
+            {t.menu && (
+              <>
+                <Choice all={SIDES} value={t.menu.side} pick={(side) => change('towers', picked.i, { menu: { ...t.menu!, side } })} />
+                <Slide name="Menu size" min={4} max={25} step={0.1} value={menuSize(doc, t)} unit="%" set={(v) => change('towers', picked.i, { menu: { ...t.menu!, size: v } }, 'menu')} />
+              </>
+            )}
           </Group>
         )}
         {e && picked?.kind === 'enemy' && (
@@ -301,11 +408,6 @@ export default function Studio() {
           <div className="row">
             <button onClick={() => edit(() => ({ seed: 1 + Math.floor(Math.random() * 1e6) }))}>Another house and land</button>
           </div>
-          <div className="row">
-            {Object.entries(STARTERS).map(([id, s]) => (
-              <button key={id} onClick={() => (setPicked(null), edit(() => s.doc))}>{s.name}</button>
-            ))}
-          </div>
         </Group>
       </div>
     </div>
@@ -339,6 +441,7 @@ function useHands({ now, render, map, tool, build, foe, edit, setView, setPicked
   /** What the one finger down is doing. */
   const act = useRef<{ kind: 'turn' | 'pan' | 'road' | 'tower' | 'enemy'; from: Point; last: Point; hold: Point | null; i: number; moved: boolean; step: string } | null>(null);
   const strokes = useRef(0);
+  const space = useSpace(map);
 
   /** The ground under a point of the picture; none above the horizon. */
   const ground = (p: Point): Point | null => {
@@ -394,7 +497,8 @@ function useHands({ now, render, map, tool, build, foe, edit, setView, setPicked
     const what = g && hit(g);
     const step = `hand${++strokes.current}`;
     const base = { from: p, last: p, hold: g, i: -1, moved: false, step };
-    if (ev.shiftKey || ev.button > 0) act.current = { ...base, kind: 'pan' };
+    if (space.current) act.current = { ...base, kind: 'pan', moved: true }; // never a tap
+    else if (ev.shiftKey || ev.button > 0) act.current = { ...base, kind: 'pan' };
     else if (tool === 'road' && g) {
       act.current = { ...base, kind: 'road' };
       edit((d) => ({ road: drawRoad(d, cell(g), true) }), step);
@@ -476,6 +580,40 @@ function useHands({ now, render, map, tool, build, foe, edit, setView, setPicked
   }, []);
 
   return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onContextMenu: (ev: { preventDefault(): void }) => ev.preventDefault() };
+}
+
+/** Whether Space is held for moving the camera. In the panel it still presses buttons, unless the mouse is over the picture. */
+function useSpace(map: { current: HTMLCanvasElement | null }): { current: boolean } {
+  const held = useRef(false);
+  useEffect(() => {
+    const frame = map.current!.parentElement!;
+    const hold = (on: boolean): void => {
+      held.current = on;
+      frame.classList.toggle('move', on);
+    };
+    const down = (ev: KeyboardEvent): void => {
+      if (ev.code !== 'Space' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const el = ev.target as HTMLElement;
+      if (el.matches('input[type=text]') || (!held.current && el !== document.body && !frame.matches(':hover'))) return;
+      ev.preventDefault(); // no scrolling, no pressing the button clicked last
+      hold(true);
+    };
+    const up = (ev: KeyboardEvent): void => {
+      if (ev.code !== 'Space' || !held.current) return;
+      ev.preventDefault(); // Firefox presses buttons as the key comes up
+      hold(false);
+    };
+    const away = (): void => hold(false);
+    addEventListener('keydown', down);
+    addEventListener('keyup', up);
+    addEventListener('blur', away);
+    return () => {
+      removeEventListener('keydown', down);
+      removeEventListener('keyup', up);
+      removeEventListener('blur', away);
+    };
+  }, []);
+  return held;
 }
 
 function Group({ name, icon: Icon, drop, children }: { name: string; icon?: LucideIcon; drop?: () => void; children: ReactNode }) {
