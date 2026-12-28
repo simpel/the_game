@@ -25,10 +25,10 @@ async function signInWith(provider: Provider): Promise<void> {
     const { error } = await authClient.signIn.social({ provider, idToken });
     if (error) throw error;
     if (code) void keepAppleCode({ data: { code } }).catch(() => {});
-    await refreshSession(); // the sheet turns into the profile
+    await refreshSession(); // on to the menu
     return;
   }
-  const { error } = await authClient.signIn.social({ provider, callbackURL: '/profile', errorCallbackURL: '/sign-in?failed=1' });
+  const { error } = await authClient.signIn.social({ provider, callbackURL: '/', errorCallbackURL: '/sign-in?failed=1' });
   if (error) throw error;
 }
 

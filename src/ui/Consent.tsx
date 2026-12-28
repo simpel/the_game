@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { consent, setConsent } from '../online/analytics';
+import { ToastArt } from './ToastArt';
 
 const ID = 'consent';
 
@@ -17,6 +18,7 @@ export function Consent({ path }: { path: string }) {
       className: 'consent',
       position: 'bottom-left',
       duration: Infinity,
+      icon: <ToastArt art="ahead" />,
       description: (
         <>
           Allow linking your visits and games to your player ID, so we can see how Road is played. <Link to="/privacy">What we do</Link>

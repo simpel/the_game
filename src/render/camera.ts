@@ -4,7 +4,7 @@ import { FIT_ZOOM_MAX, ZOOM_MAX, ZOOM_OUT_PAD } from "../config/balance";
 import { S } from "../core/state";
 import type { Point } from "../core/types";
 import { clamp } from "../core/util";
-import { lens, project, restTilt, screen, SWAY, TILT, turnLens, unproject } from "./canvas";
+import { gl, lens, project, restTilt, screen, SWAY, TILT, toMap, toView, turnLens, unproject, type Lens } from "./canvas";
 
 export interface Cam {
   x: number;
@@ -32,13 +32,14 @@ export function pinTo(sx: number, sy: number, anchor: Point): void {
   cam.y = anchor.y - v / cam.z;
 }
 
-/** Bounding box of road, towers and tunnels. */
-export function mapBounds() {
+/** Bounding box of road, towers and tunnels, along the screen's sides with the map turned by `spin`. */
+export function mapBounds(spin = 0) {
   let x0 = 0,
     x1 = 0,
     y0 = 0,
     y1 = 0;
-  const add = (p: Point) => {
+  const add = (at: Point) => {
+    const p = toView(at.x, at.y, spin);
     x0 = Math.min(x0, p.x);
     x1 = Math.max(x1, p.x);
     y0 = Math.min(y0, p.y);
@@ -62,7 +63,7 @@ const zoomToShow = (w: number, h: number, pad: number): number => {
 
 /** Furthest zoom-out: the whole map plus ZOOM_OUT_PAD cells on each side, no further. */
 export function minZoom(): number {
-  const b = mapBounds();
+  const b = mapBounds(spin.to);
   return clamp(zoomToShow(b.x1 - b.x0, b.y1 - b.y0, ZOOM_OUT_PAD), 1, ZOOM_MAX);
 }
 
@@ -80,7 +81,8 @@ const autoMinZoom = (): number =>
  * camera is looking (kept inside the map), so zooming out happens in place. `full`: the whole map, however small.
  */
 export function fitTarget(full = false): Cam {
-  const b = mapBounds();
+  const b = mapBounds(spin.to);
+  const on = (x: number, y: number, z: number): Cam => ({ ...toMap(x, y, spin.to), z });
   const whole = clamp(
     zoomToShow(b.x1 - b.x0, b.y1 - b.y0, 2.5),
     minZoom(),
@@ -88,9 +90,10 @@ export function fitTarget(full = false): Cam {
   );
   const centre = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
   const limit = autoMinZoom();
-  if (full || whole >= limit) return { ...centre, z: whole };
+  if (full || whole >= limit) return on(centre.x, centre.y, whole);
   // closer in than the whole map: stay over the part of the map the camera is on
-  const at = cameraGoal();
+  const goal = cameraGoal();
+  const at = toView(goal.x, goal.y, spin.to);
   const hw = screen.width / 2 / limit;
   const hh = (screen.height - HUD_SPACE) / 2 / limit;
   const x =
@@ -101,7 +104,7 @@ export function fitTarget(full = false): Cam {
     b.y1 - b.y0 > 2 * hh
       ? clamp(at.y, b.y0 + hh - 2.5, b.y1 - hh + 2.5)
       : centre.y;
-  return { x, y, z: limit };
+  return on(x, y, limit);
 }
 
 export function moveCamera(to: Cam, instant = false): void {
@@ -119,14 +122,18 @@ export function moveCamera(to: Cam, instant = false): void {
   } else anim = { from: { ...cam }, to, t: 0 };
 }
 
-/** Whether the camera is still gliding somewhere, or turning to look straight down or aslant. */
-export const cameraMoving = (): boolean => !!anim || tiltAt() !== restTilt();
+/** Whether the camera is still gliding somewhere, or turning. */
+export const cameraMoving = (): boolean => !!anim || spin.t < 1 || tiltAt() !== restTilt();
 
 /** Where the camera is heading (or is, when it isn't moving). */
 export const cameraGoal = (): Cam => anim?.to ?? cam;
 
-export const fitCamera = (instant = false, full = false): void =>
+/** `instant` (a new map) and `full` (Fit map) also turn the map back the right way up. */
+export function fitCamera(instant = false, full = false): void {
+  if (instant) Object.assign(spin, { from: 0, to: 0, t: 1 });
+  else if (full) Object.assign(spin, { from: Math.atan2(Math.sin(spinAt()), Math.cos(spinAt())), to: 0, t: 0 });
   moveCamera(fitTarget(full), instant);
+}
 export const stopCamera = (): void => void (anim = null);
 
 /** Zooms by `factor` keeping screen point (sx, sy) fixed. */
@@ -153,8 +160,22 @@ let held: { sx: number; sy: number; at: Point } | null = null;
 export const hold = (sx: number, sy: number, at: Point): void => void (held = { sx, sy, at });
 export const letGo = (): void => void (held = null);
 
+/** How far the player has turned the map (Space and drag), eased when it turns back by itself. */
+const spin = { from: 0, to: 0, t: 1 };
+const spinAt = (): number => (spin.t >= 1 ? spin.to : spin.from + (spin.to - spin.from) * slowing(spin.t));
+/** Turns the map by `angle` round the screen's middle. */
+export function spinBy(angle: number): void {
+  if (gl) Object.assign(spin, { to: spinAt() + angle, t: 1 }); // the flat map only knows one way up
+}
+/** The lens at rest, for what is laid out before the map has stopped moving. */
+export const restLens = (): Lens => ({ d: lens.d, tilt: restTilt(), side: 0, spin: spin.to });
+
+/** Moved with a finger: only then does the map sway. With a mouse it holds still, or it makes you seasick. */
+let byFinger = matchMedia("(pointer: coarse)").matches;
+export const movedBy = (pointer: string): void => void (byFinger = pointer === "touch");
+
 /**
- * While the map moves, the camera trails a touch behind: it leans back moving up the map and aside moving across
+ * While a finger moves the map, the camera trails a touch behind: it leans back moving up the map and aside moving across
  * it, more the faster it goes (up to SWAY), and settles as it stops. A spring without overshoot; looks only.
  */
 const lean = { x: NaN, y: NaN, vx: 0, vy: 0, tilt: 0, side: 0, dTilt: 0, dSide: 0 };
@@ -167,10 +188,10 @@ function sway(dt: number): void {
   lean.vx += (((cam.x - lean.x) * cam.z) / dt || 0) * even - lean.vx * even;
   lean.vy += (((cam.y - lean.y) * cam.z) / dt || 0) * even - lean.vy * even;
   if (Math.abs(lean.vx) + Math.abs(lean.vy) < 0.5) lean.vx = lean.vy = 0;
-  const { vx, vy } = lean;
+  const { x: vx, y: vy } = toView(lean.vx, lean.vy, spinAt());
   lean.x = cam.x;
   lean.y = cam.y;
-  const share = (v: number) => (calm.matches ? 0 : Math.tanh(v / 1100));
+  const share = (v: number) => (calm.matches || !byFinger ? 0 : Math.tanh(v / 1100));
   const tilt = -share(vy) * SWAY.tilt;
   const side = share(vx) * SWAY.side;
   // in small steps, so it feels the same at any frame rate
@@ -187,7 +208,7 @@ function sway(dt: number): void {
   // looking straight down there is no sway either
   const tilted = tiltAt();
   const some = TILT ? tilted / TILT : 0;
-  turnLens(tilted + some * clamp(lean.tilt, -SWAY.tilt, SWAY.tilt), some * clamp(lean.side, -SWAY.side, SWAY.side));
+  turnLens(tilted + some * clamp(lean.tilt, -SWAY.tilt, SWAY.tilt), some * clamp(lean.side, -SWAY.side, SWAY.side), spinAt());
 }
 
 const GLIDE = 0.7; // seconds
@@ -200,6 +221,7 @@ function turn(dt: number): void {
   const to = restTilt();
   if (to !== base.to) Object.assign(base, { from: tiltAt(), to, t: 0 });
   base.t = Math.min(1, base.t + dt / GLIDE);
+  spin.t = Math.min(1, spin.t + dt / GLIDE);
 }
 
 function glide(dt: number): void {

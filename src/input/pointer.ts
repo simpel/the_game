@@ -1,16 +1,19 @@
-// Canvas gestures: pan, pinch and wheel zoom, and taps (a tower or the house opens its menu; in edit mode an empty
+// Canvas gestures: pan, pinch and wheel zoom, turning the map (mouse only: Space held), and taps (a tower or the house opens its menu; in edit mode an empty
 // build spot opens its build menu; the helicopter ready on its yard takes off). No long press.
 import { DEPOT_RADIUS, TAP_PX, ZOOM_MAX } from "../config/balance";
 import { S } from "../core/state";
 import type { Point, Tower, Upgradable } from "../core/types";
 import { clamp, key } from "../core/util";
-import { cam, hold, letGo, minZoom, stopCamera, toWorld, zoomAt } from "../render/camera";
+import { cam, hold, letGo, minZoom, movedBy, spinBy, stopCamera, toWorld, zoomAt } from "../render/camera";
 import { canvas } from "../render/canvas";
 import { closePopover, heliPicked } from "../ui/popover";
 import { canLaunch, padSpot } from "../sim/heli";
 import { view, type Spot } from "../ui/view";
 import { enterEdit, focusItem, focusSpot, overview, syncEdit } from "./modes";
 import { gateAvailable, gateSpot, standAt } from "../towers/gate";
+import { ui } from "../app/bridge";
+import { isApp } from "../platform/env";
+import { watchSpace } from "./space";
 import { cellOpen, tunnelSpot } from "../enemies/digger/tunnels";
 
 type Gesture =
@@ -21,7 +24,11 @@ type Gesture =
       anchor: Point;
       moved: boolean;
     }
-  | { type: "pinch"; d0: number; z0: number; anchor: Point };
+  | { type: "pinch"; d0: number; z0: number; anchor: Point }
+  | { type: "turn"; x: number };
+
+/** Radians the map turns per px dragged. */
+const TURN = (0.35 * Math.PI) / 180;
 
 const pointers = new Map<number, Point>();
 let gesture: Gesture | null = null;
@@ -154,11 +161,24 @@ function tap(sx: number, sy: number): void {
 
 /** Canvas gestures: pan, pinch and wheel zoom, and taps (placed towers don't move). */
 export function bindPointer(): void {
+  let space = false;
+  if (!isApp)
+    watchSpace(
+      canvas,
+      (on) => {
+        space = on;
+        canvas.classList.toggle("turn", on);
+      },
+      () => ui.path === "/play" && S.phase === "play",
+    );
+
   canvas.addEventListener("pointerdown", (e) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     stopCamera();
-    if (pointers.size === 1) {
+    movedBy(e.pointerType);
+    if (space && e.pointerType === "mouse") gesture = { type: "turn", x: e.clientX };
+    else if (pointers.size === 1) {
       // a placed tower stays put: pressing on one is a tap (its menu) or the start of a pan, like anywhere else
       gesture = {
         type: "pan",
@@ -194,6 +214,9 @@ export function bindPointer(): void {
         (g.z0 * Math.hypot(a.x - b.x, a.y - b.y)) / g.d0,
         g.anchor,
       );
+    } else if (g.type === "turn") {
+      spinBy((e.clientX - g.x) * TURN);
+      g.x = e.clientX;
     } else if (g.type === "pan") {
       const dx = e.clientX - g.sx;
       const dy = e.clientY - g.sy;

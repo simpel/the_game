@@ -39,8 +39,8 @@ export const requestSignIn = createServerFn({ method: 'POST' })
     collecting.set(email, bag);
     try {
       const headers = getRequestHeaders();
-      // the link lands on the profile, signed in; a used or expired one back on the sign-in sheet
-      await auth.api.signInMagicLink({ body: { email, callbackURL: '/profile', errorCallbackURL: '/sign-in?expired=1' }, headers });
+      // the link lands on the menu, signed in; a used or expired one back on the sign-in sheet
+      await auth.api.signInMagicLink({ body: { email, callbackURL: '/', errorCallbackURL: '/sign-in?expired=1' }, headers });
       await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' }, headers });
     } finally {
       collecting.delete(email);

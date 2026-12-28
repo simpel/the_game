@@ -17,7 +17,7 @@ import { objectOutlines, regionObject } from '../world/terrain';
 import { gunTop, GUN_FLOOR } from '../world/house';
 import { roadPos } from '../world/road';
 import { cam } from './camera';
-import { gl, ground, lens, screen } from './canvas';
+import { gl, ground, lens, screen, seenBox, toMap } from './canvas';
 import { backOut, building, easeOut, GUN_SHRINK, gunRadius, ringAround, RING_CORNER, stage, standing, wallShape } from './depot';
 import * as gates from './gate';
 import { Ground, SHADOW_LAYER } from './ground';
@@ -175,7 +175,7 @@ export function drawScene(pic?: Shot): void {
   W.arriving.begin();
   const z = pic ? Math.min(pic.width, pic.height) / pic.span : cam.z;
   const v0 = pic ? { x: pic.x - PICTURE, y: pic.y - PICTURE } : { x: cam.x - ground.left / z, y: cam.y - ground.up / z };
-  const v1 = pic ? { x: pic.x + PICTURE, y: pic.y + PICTURE } : { x: cam.x + ground.left / z, y: cam.y + (ground.height - ground.up) / z };
+  const v1 = pic ? { x: pic.x + PICTURE, y: pic.y + PICTURE } : { x: cam.x + (ground.width - ground.left) / z, y: cam.y + (ground.height - ground.up) / z };
   const inView = (x: number, y: number, m = 2) => x > v0.x - m && x < v1.x + m && y > v0.y - m && y < v1.y + m;
   const withHouse = pic?.house ?? true;
   W.ground.draw(v0, v1, 1 / z, withHouse);
@@ -218,15 +218,17 @@ function aim(): void {
   camera.near = far * 0.2;
   camera.far = far * 3;
   const [st, ct, ss, cs] = [Math.sin(lens.tilt), Math.cos(lens.tilt), Math.sin(lens.side), Math.cos(lens.side)];
-  camera.position.set(cam.x - far * ss * ct, far * cs * ct, cam.y + far * st);
-  camera.up.set(-ss * st, cs * st, -ct);
+  const from = toMap(-far * ss * ct, far * st, lens.spin);
+  const up = toMap(-ss * st, -ct, lens.spin);
+  camera.position.set(cam.x + from.x, far * cs * ct, cam.y + from.y);
+  camera.up.set(up.x, cs * st, up.y);
   camera.lookAt(cam.x, 0, cam.y);
   camera.updateProjectionMatrix();
 
   // the shadow map covers the ground in view
-  const midY = cam.y + (ground.height / 2 - ground.up) / cam.z;
-  light(cam.x, midY, Math.ceil(Math.hypot(ground.left, ground.height / 2) / cam.z + 1.5));
-  floor.position.set(cam.x, 0, midY);
+  const mid = toMap(0, seenBox.mid / cam.z, lens.spin);
+  light(cam.x + mid.x, cam.y + mid.y, Math.ceil(seenBox.reach / cam.z + 1.5));
+  floor.position.set(cam.x + (ground.width / 2 - ground.left) / cam.z, 0, cam.y + (ground.height / 2 - ground.up) / cam.z);
   floor.scale.set((ground.width / cam.z) * 1.1, 1, (ground.height / cam.z) * 1.1);
 }
 

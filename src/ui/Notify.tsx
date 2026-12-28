@@ -1,15 +1,14 @@
 // The apps' notifications: a switch for each on the profile, and an offer to be told when passed where it is about
 // that (a challenge the player is in, or has just sent). Nothing shows where the phone or the server can't.
 import { Bell } from 'lucide-react';
-import { toast as show } from 'sonner';
 import type { Topics } from '../online/devices';
 import { setPush, usePush } from '../online/push';
 import { PendingButton } from './Pending';
-import { toast } from './Toast';
+import { oops, toast } from './Toast';
 
 const change = (to: Partial<Topics>): Promise<boolean> =>
   setPush(to).catch(() => {
-    show.error('That didn’t work. Try again when you are online.');
+    oops('That didn’t work. Try again when you are online.');
     return false;
   });
 

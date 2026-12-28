@@ -10,9 +10,9 @@ import { emit } from "../core/events";
 import { roadLength, S } from "../core/state";
 import { roadPos } from "../world/road";
 import type { Point, TowerType, Upgradable } from "../core/types";
-import { cam, cameraGoal, cameraMoving, fitCamera } from "../render/camera";
+import { cam, cameraGoal, cameraMoving, fitCamera, restLens } from "../render/camera";
 import { house } from "../render/house";
-import { lens, project, restLens, screen } from "../render/canvas";
+import { lens, project, screen, toMap } from "../render/canvas";
 import * as act from "../sim/log";
 import * as motion from "./motion";
 import gsap from "gsap";
@@ -196,6 +196,12 @@ function roadSamples(): { x: number; y: number }[] {
   return out;
 }
 
+/** The map point `q` px on screen from the map point `base`, with the camera at rest. */
+function onMap(base: Point, q: Point, z: number): Point {
+  const d = toMap(q.x / z, q.y / z, restLens().spin);
+  return { x: base.x + d.x, y: base.y + d.y };
+}
+
 /**
  * How bad an arc at heading h would be: buttons and labels over the road or other towers, or off
  * screen, cost most; then a slight wish for the right, then the left (labels read best beside the item).
@@ -260,7 +266,7 @@ function arcCost(
       sy > screen.height - MARGIN.bottom
     )
       cost += 1; // the camera centres the menu afterwards, so the edges matter less than the road
-    const w = { x: base.x + q.x / z, y: base.y + q.y / z };
+    const w = onMap(base, q, z);
     if (
       road.some(
         (r) =>
@@ -280,7 +286,7 @@ function arcCost(
 function buttonsOnRoad(base: Point, z: number, at: { x: number; y: number }[], road: { x: number; y: number }[]): number {
   const r = ROAD_WIDTH / 2 + BUTTON / z;
   return at.filter((q) => {
-    const w = { x: base.x + q.x / z, y: base.y + q.y / z };
+    const w = onMap(base, q, z);
     return road.some((p) => Math.abs(p.x - w.x) < r && Math.abs(p.y - w.y) < r && Math.hypot(p.x - w.x, p.y - w.y) < r);
   }).length;
 }

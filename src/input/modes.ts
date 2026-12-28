@@ -12,6 +12,7 @@ import {
   fitTarget,
   minZoom,
   moveCamera,
+  restLens,
 } from "../render/camera";
 import {
   closePopover,
@@ -20,6 +21,7 @@ import {
   openBuild,
   openPopover,
 } from "../ui/popover";
+import { toMap } from "../render/canvas";
 import { view, type Spot } from "../ui/view";
 import { standAt } from "../towers/gate";
 
@@ -75,7 +77,8 @@ function focusMenu(at: Point, open: () => void): void {
     const dx = (box.x0 + box.x1) / 2;
     const dy =
       (box.y0 + box.y1) / 2 + (MENU_MARGIN.bottom - MENU_MARGIN.top) / 2;
-    moveCamera({ x: at.x + dx / z, y: at.y + dy / z, z });
+    const d = toMap(dx / z, dy / z, restLens().spin);
+    moveCamera({ x: at.x + d.x, y: at.y + d.y, z });
   }
   emit("changed");
 }

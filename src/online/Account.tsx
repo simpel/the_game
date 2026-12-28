@@ -22,12 +22,13 @@ export function AccountScreen({ want, ways = [] }: { want: 'profile' | 'sign-in'
   const acct = useOnline();
   const navigate = useNavigate();
   const signedIn = !!acct.user && !acct.user.guest;
-  // a guest has a profile and may sign in; signed in, /sign-in turns into the profile; with no account at all
-  // (still being made, or offline) the profile has nothing to show yet
-  const show = want === 'sign-in' ? (signedIn ? 'profile' : 'sign-in') : acct.user ? 'profile' : 'sign-in';
+  // a guest has a profile and may sign in; signed in, /sign-in gives way to the menu, which says welcome; with no
+  // account at all (still being made, or offline) the profile has nothing to show yet
+  const show = want === 'profile' && acct.user ? 'profile' : 'sign-in';
   useEffect(() => {
     if (signedIn) store.removeItem(PENDING); // signed in by the link: no code to wait for
-    if (show !== want) void navigate({ to: show === 'profile' ? '/profile' : '/sign-in', replace: true });
+    if (want === 'sign-in' && signedIn) void navigate({ to: '/', replace: true });
+    else if (show !== want) void navigate({ to: '/sign-in', replace: true });
   }, [signedIn, show, want, navigate]);
   return (
     <Screen id="acct" back>
@@ -289,7 +290,7 @@ function CheckInbox({ email, sentAt, resend, back }: { email: string; sentAt: nu
       return;
     }
     store.removeItem(PENDING);
-    await refreshSession(); // the sheet turns into the profile
+    await refreshSession(); // on to the menu
   };
   const type = (v: string): void => {
     const digits = v.replace(/\D/g, '').slice(0, 6);
