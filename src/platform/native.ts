@@ -14,7 +14,6 @@ import { store } from '../core/storage';
 import { linkPath } from './links';
 import { device, type Haptic, type NativeApp } from './device';
 import { BOARD, FEATS } from './gamesSetup';
-import { updates } from './update';
 
 const FEEL: Record<Haptic, () => Promise<void>> = {
   placed: () => Haptics.impact({ style: ImpactStyle.Light }),
@@ -125,7 +124,6 @@ export function installNative(): void {
     }
   };
 
-  device.updates = updates;
   device.app = {
     onActive: (fn) => void App.addListener('appStateChange', (s) => fn(s.isActive)),
     onLink: (fn) => {

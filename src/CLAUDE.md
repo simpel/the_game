@@ -76,7 +76,8 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 - Missiles are tuned from what they did, not from how far runs got: the sim keeps `S.worth` (coins into missiles and into towers with `shoots`, and the health each took off; the free Dot counts at its price), the verifier stores it in `runs.worth`, and `missile_worth()` (SQL) is the damage per missile coin ÷ per tower coin for runs with 6 or more coins in missiles. When the season's median leaves `WORTH_BAND`, `guard` moves toward it, at most `WORTH_STEP`, with `MIN_WORTH_RUNS` such runs.
 - The leaderboard (`online/board.ts`) shows the live season by default (best verified road per player on the season's map; roads on a player's own maps count only for all time) and all time with `?all=true` (`profiles.best_road`).
 - `/engine` (`routes/engine.tsx`, server-rendered React + SVG) is the public page: a box per figure (`balance/Figures.tsx`: value, change, trend line; a tap opens its chart), knobs over time, waves per season against each season's bands, where runs end, the changelog. It reads the `tune_stats()` / `tune_deaths()` SQL functions on the server; no player data.
-- Debug a verdict on a tuned run: add the row's set as `"tune": { "id", "coins", "hp", "hit", "guard" }` to the run JSON for `pnpm verify-run`.
+- Everything a tower costs and does, an enemy's strength and the upgrade and helicopter numbers can change from season to season too (`docs/balance.md`): defaults in `config/numbers.ts`, a set's changes in `tunes.balance` (validated in `core/balance.ts`). Rules code and the menus read them with `towerNum`, `enemyNum` and `rule` (`core/numbers.ts`), never from the defaults. A dev saves the next season's on `/numbers` (table `balance_next`); the tuner starts the season with them.
+- Debug a verdict on a tuned run: add the row's set as `"tune": { "id", "coins", "hp", "hit", "guard", "balance" }` to the run JSON for `pnpm verify-run`.
 
 ## Challenges
 

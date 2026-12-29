@@ -1,7 +1,7 @@
-import { DEPOT_RADIUS, MISSILE_DAMAGE, MISSILE_GROWTH } from "../config/balance";
+import { DEPOT_RADIUS } from "../config/balance";
+import { rule, towerNum } from "../core/numbers";
 import { S } from "../core/state";
 import type { Tower } from "../core/types";
-import { TOWERS } from "./index";
 import { ipow } from "../core/dmath";
 import { SHOWN_MAX } from "./branches";
 
@@ -9,7 +9,6 @@ import { SHOWN_MAX } from "./branches";
 export function towerStats(
   t: Pick<Tower, "type"> & Partial<Pick<Tower, "upgrades">>,
 ) {
-  const def = TOWERS[t.type];
   const u = t.upgrades ?? { reach: 0, power: 0, speed: 0, armor: 0, guns: 0 };
   if (t.type === "gate") {
     // a gate shoots only once it has guns: a little further and harder each level
@@ -22,10 +21,10 @@ export function towerStats(
     };
   }
   return {
-    range: def.range * (1 + 0.16 * u.reach),
-    rate: def.rate * ipow(1.3, u.speed),
-    damage: def.damage * ipow(1.55, u.power),
-    slow: def.slow ? def.slow * (1 + 0.25 * u.power) : 0,
+    range: towerNum(t.type, "range") * (1 + rule("reachUp") * u.reach),
+    rate: towerNum(t.type, "rate") * ipow(1 + rule("speedUp"), u.speed),
+    damage: towerNum(t.type, "damage") * ipow(1 + rule("powerUp"), u.power),
+    slow: towerNum(t.type, "slow") * (1 + 0.25 * u.power),
   };
 }
 
@@ -45,7 +44,7 @@ export function depotStats() {
   const u = S.depot.upgrades;
   return {
     guardRange: DEPOT_RADIUS + 4.2 + 1.2 * u.guard,
-    guardDamage: MISSILE_DAMAGE * S.tune.guard * ipow(1 + MISSILE_GROWTH * S.tune.guard, u.guard - 1),
+    guardDamage: rule("missileDamage") * S.tune.guard * ipow(1 + rule("missileGrowth") * S.tune.guard, u.guard - 1),
     guardRate: 0.45 * ipow(1.08, u.guard - 1),
     guardSplash: 0.7 + 0.08 * u.guard,
     guardBarrel: guardBarrel(u.guard),

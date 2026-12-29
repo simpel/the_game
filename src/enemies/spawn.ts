@@ -1,4 +1,5 @@
 import { ENTRY_HIDDEN } from "../config/balance";
+import { enemyNum } from "../core/numbers";
 import { S, roadLength } from "../core/state";
 import type { Enemy, EnemyType } from "../core/types";
 import { ENEMIES } from "./index";
@@ -18,7 +19,6 @@ export function spawnEnemy(
   dist: number,
   age = 0,
 ): Enemy {
-  const def = ENEMIES[type];
   const lv = difficulty();
   const e: Enemy = {
     type,
@@ -29,14 +29,14 @@ export function spawnEnemy(
     tunnel: null,
     tunnelPos: 0,
     remaining: dist,
-    speed: def.speed * (1 + lv * 0.015),
+    speed: enemyNum(type, "speed") * (1 + lv * 0.015),
     slow: 0,
     x: 0,
     y: 0,
     angle: 0,
     age,
     flash: 0,
-    armor: def.armor ? def.armor * (0.5 + lv * 0.06) : 0,
+    armor: enemyNum(type, "armor") * (0.5 + lv * 0.06),
     regen: 0,
     digging: false,
     gone: false,
@@ -50,11 +50,10 @@ export function spawnEnemy(
 
 /** Spawns `type` at the road's entry (the wave banner already announced newcomers). */
 export function spawnAtEntry(type: EnemyType): Enemy {
-  const def = ENEMIES[type];
   S.seen.add(type);
   return spawnEnemy(
     type,
-    baseHp() * def.hp * S.waveHp,
+    baseHp() * enemyNum(type, "hp") * S.waveHp,
     roadLength() + ENTRY_HIDDEN,
   );
 }

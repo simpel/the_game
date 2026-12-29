@@ -10,7 +10,7 @@ const SHOT = { range: 2.6, every: 2.2, jam: 0.8 };
 
 /** Shoots back: the nearest working tower (or the helicopter overhead) loses health (a tower jams a moment); at 0 it breaks. */
 export const gunner: EnemyDef = {
-  type: 'gunner', color: '#c0603a', hp: 1.2, speed: 1, gap: 1, damage: 1, size: 1,
+  type: 'gunner', color: '#c0603a', gap: 1, size: 1,
   name: 'gunners — they shoot your towers',
   intro: { tier: 6, weight: 1 },
   shape: disc(0.15),

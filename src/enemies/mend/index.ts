@@ -4,7 +4,7 @@ const REGEN = 0.07; // share of max hp healed per second
 
 /** Heals over time. */
 export const mend: EnemyDef = {
-  type: 'mend', color: '#6aa56a', hp: 1.4, speed: 1.05, gap: 0.9, damage: 1, size: 1,
+  type: 'mend', color: '#6aa56a', gap: 0.9, size: 1,
   name: 'menders — heal over time',
   intro: { tier: 7, weight: 1 },
   shape(ctx) {

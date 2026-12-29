@@ -94,8 +94,9 @@ function Tuning() {
           got and nudges a few numbers for the next one, by at most 5%. It also
           measures what a coin spent on the house’s missiles did next to a coin
           spent on towers, and makes missiles weaker or stronger (by at most 30%)
-          when that leaves {WORTH_BAND.join("–")}×. The
-          target isn’t fixed: as players get more practised it rises, so getting
+          when that leaves {WORTH_BAND.join("–")}×. Towers, enemies and upgrades
+          are sometimes changed by hand, also from one week to the next: the
+          list of weeks says what. The target isn’t fixed: as players get more practised it rises, so getting
           better shows up as longer runs, until it levels off.
         </p>
       </header>

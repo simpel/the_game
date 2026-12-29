@@ -42,27 +42,9 @@ export interface NativeApp {
   };
 }
 
-/** A newer bundle of the game, fetched in the background (update.ts). */
-export interface Updates {
-  /** `ready`: fetched, waiting to take over. `store`: it needs a newer app from the store. */
-  state: 'none' | 'ready' | 'store';
-  /** The rules it plays by. */
-  sim: string;
-  /** Looks for one, at most every few minutes unless `now`. */
-  check(now?: boolean): void;
-  /** Starts it, opening at `path`. */
-  apply(path: string): void;
-  /** Where the update that just took over was told to open, once. */
-  openAt(): string | null;
-  onChange(fn: () => void): () => void;
-  /** The game has drawn its first frame: this bundle works. */
-  started(): void;
-}
-
 export const device = {
   platform: 'web' as 'web' | 'ios',
   app: null as NativeApp | null,
-  updates: null as Updates | null,
 
   haptic(kind: Haptic): void {
     if (kind === 'hurt') navigator.vibrate?.(30);

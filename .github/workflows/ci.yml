@@ -22,7 +22,9 @@ jobs:
       # the same screens and game as files, for the iPhone and iPad app
       - run: pnpm build:app
       # runs played in the apps must replay in the verifier: both have the same rules
-      - run: grep -rqF "$(jq -r .sim dist-app/client/bundle.json)" dist-verifier
+      - run: |
+          sim=$(node -e "import('./tools/simVersion.ts').then((m) => console.log(m.simVersion()))")
+          test -n "$sim" && grep -rqF "$sim" dist-app/client && grep -rqF "$sim" dist-verifier
 
   # the Dockerfile's build stage, so a PR that breaks the image fails here and not on main (no secrets, nothing pushed)
   image:

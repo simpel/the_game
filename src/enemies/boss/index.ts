@@ -6,7 +6,7 @@ import type { EnemyDef } from '../types';
 
 /** Every 10th wave brings one. Big, slow, armoured; worth coins. */
 export const boss: EnemyDef = {
-  type: 'boss', color: '#8c3b4a', hp: 24, speed: 0.55, gap: 2, damage: 5, size: 2, armor: 0.6,
+  type: 'boss', color: '#8c3b4a', gap: 2, size: 2,
   shape: roundedBody(0.44, 0.4, 0.1),
   drawOver(ctx, e) {
     const r = 0.62 + 0.05 * Math.sin(e.age * 4);

@@ -1,15 +1,11 @@
 import type { Enemy, EnemyType } from '../core/types';
 
-/** Everything that makes one enemy type: numbers, looks, and optional behaviour hooks. */
+/** Everything that makes one enemy type but its strength (config/numbers.ts): looks, and optional behaviour hooks. */
 export interface EnemyDef {
   type: EnemyType;
   color: string;
-  hp: number; // × the current wave's base hp
-  speed: number; // cells per second
   gap: number; // seconds before the next spawn
-  damage: number; // lives taken at the depot
   size: number;
-  armor?: number; // flat damage reduction (scaled by level)
   /** Shown in the "New" banner the first time it appears. */
   name?: string;
   /** Tier (goals reached) from which it spawns on its own, and how often (grunt = 4). */

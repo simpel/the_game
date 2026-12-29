@@ -9,20 +9,13 @@ export interface TowerStats {
   slow: number; // seconds of slow applied (0 if none)
 }
 
-/** Everything that makes one tower type: numbers, looks, and what it does each frame. */
+/** Everything that makes one tower type but its numbers (config/numbers.ts): looks, and what it does each frame. */
 export interface TowerDef {
   type: TowerType;
   name: string;
   desc: string;
-  cost: number;
-  /** Coins to unlock it, once per run, before it can be built (towers/unlocks.ts); none: open from the start. */
-  unlock?: number;
   shape: TowerShape;
   color: string;
-  range: number;
-  rate: number;
-  damage: number;
-  slow?: number;
   /** Has a barrel that turns towards its target (false: pulses in place). */
   turret: boolean;
   /** Damage is its job: its coins and damage count in `S.worth`, what the missiles are measured against. */

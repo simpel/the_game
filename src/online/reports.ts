@@ -5,6 +5,7 @@ import { currentUser } from '../auth/auth.server';
 import { sendReportEmail } from '../auth/email.server';
 import { prisma } from '../db/prisma.server';
 import { forgetPlayer } from './hub.server';
+import { requireDev } from './requireDev.server';
 import { starterName } from './starterName.server';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -32,12 +33,6 @@ export const reportName = createServerFn({ method: 'POST' })
     if (!before.length) void sendReportEmail(name);
     return { ok: true };
   });
-
-async function requireDev(): Promise<void> {
-  const user = await currentUser();
-  const p = user && (await prisma.profile.findUnique({ where: { id: user.id }, select: { role: true } }));
-  if (p?.role !== 'dev') throw new Error('Not allowed');
-}
 
 export interface ReportedName {
   id: string;

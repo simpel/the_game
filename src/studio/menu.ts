@@ -3,9 +3,9 @@
 import { Heart, X, type LucideIcon } from 'lucide-react';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { PALETTE } from '../config/palette';
+import { towerNum } from '../core/numbers';
 import type { Tower } from '../core/types';
 import type { aimShot, Shot } from '../render/scene';
-import { TOWERS } from '../towers';
 import { BRANCH_TEXT, TOWER_BRANCHES } from '../towers/branches';
 import { upgradeCost } from '../towers/upgrades';
 import { BRANCH_ICONS } from '../ui/icons';
@@ -32,7 +32,7 @@ interface Button {
 function buttonsOf(t: TowerItem): Button[] {
   const cost = (b: Level, level: number): number => upgradeCost({ kind: 'tower', type: t.type, upgrades: { ...t.up, [b]: level } } as unknown as Tower, b);
   const branches = TOWER_BRANCHES as Level[];
-  let spent = TOWERS[t.type].cost;
+  let spent = towerNum(t.type, 'cost');
   for (const b of branches) for (let l = 0; l < t.up[b]; l++) spent += cost(b, l);
   return [
     ...branches.map((b) => ({ icon: BRANCH_ICONS[b][1], filled: BRANCH_ICONS[b][2], name: BRANCH_TEXT[b].name, price: `${cost(b, t.up[b])}`, level: 1 - 0.7 ** t.up[b] })),

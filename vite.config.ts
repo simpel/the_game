@@ -12,8 +12,8 @@ export default defineConfig({
   define: { __SIM_VERSION__: JSON.stringify(simVersion()) },
   plugins: [
     tanstackStart(),
-    // the Node server in .output/ (node-server preset). /app/: the apps' updates, fetched from their own address
-    nitro({ routeRules: { '/app/**': { headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-cache' } } } }),
+    // the Node server in .output/ (node-server preset)
+    nitro(),
     viteReact(), // after Start's plugin
   ],
 });

@@ -161,6 +161,8 @@ model Tune {
   hit        Decimal     @db.Decimal(4, 2)
   /// × the power of the house's missiles
   guard      Decimal     @default(1) @db.Decimal(4, 2)
+  /// the numbers that differ from the defaults (core/balance.ts)
+  balance    Json        @default("{}")
   reason     String      @default("")
   metrics    Json?
   createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
@@ -169,6 +171,15 @@ model Tune {
   challenges Challenge[]
 
   @@map("tunes")
+}
+
+/// The numbers saved for the next season (/numbers): one row at most, gone once the tuner has started it.
+model BalanceNext {
+  id      Int      @id @default(1)
+  balance Json
+  savedAt DateTime @default(now()) @map("saved_at") @db.Timestamptz
+
+  @@map("balance_next")
 }
 
 // ---- Better Auth (core schema; magic link and email OTP keep their tokens in `verification`) ----

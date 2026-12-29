@@ -20,8 +20,7 @@ RUN mkdir /deps && cd /deps && echo '{"private":true}' > package.json \
 
 FROM deps AS build
 COPY . .
-# the apps' bundle goes first: the website serves it to them as an update, signed (tools/appUpdate.ts; no key, no update)
-RUN --mount=type=secret,id=app_signing_key pnpm build:app && pnpm app:update && pnpm build
+RUN pnpm build
 
 FROM node:24-slim AS migrate
 WORKDIR /app

@@ -1,11 +1,7 @@
 import { PALETTE } from "../config/palette";
 import {
   GATE_HP_UP,
-  HEAL_COST,
-  HEALTH_UP,
   REPAIR_PER_COIN,
-  UPGRADE_GROWTH,
-  WALL_PER_LEVEL,
 } from "../config/balance";
 import { emit } from "../core/events";
 import { S } from "../core/state";
@@ -14,23 +10,23 @@ import { upgradeTime } from "./branches";
 import { TOWERS } from "./index";
 import { ipow } from "../core/dmath";
 import { helipadBuilt } from "../sim/heli";
-import { HELIPAD_COST } from "../config/balance";
+import { rule, towerNum } from "../core/numbers";
 
 const level = (t: Upgradable, b: Branch): number =>
   (t.upgrades as Record<Branch, number>)[b];
 
 /**
- * An upgrade's price: the tower's own cost (the house counts as 2) × UPGRADE_GROWTH per level that branch already has,
+ * An upgrade's price: the tower's own cost (the house counts as 2) × `upgradeGrowth` per level that branch already has,
  * rounded up (Dot 2·4·6·10·17…). Each branch climbs on its own: buying Velocity never moves the price of Power.
  */
 export const upgradeCost = (t: Upgradable, b: Branch): number =>
   wallRebuild(t, b)
     ? level(t, b)
     : t.kind === "depot" && b === "heli" && !level(t, b)
-      ? HELIPAD_COST // the pad and its helicopter: a set price, then it climbs like any upgrade
+      ? rule("helipadCost") // the pad and its helicopter: a set price, then it climbs like any upgrade
       : Math.ceil(
-        (t.kind === "depot" ? 2 : TOWERS[t.type].cost) *
-          ipow(UPGRADE_GROWTH, level(t, b)),
+        (t.kind === "depot" ? 2 : towerNum(t.type, "cost")) *
+          ipow(rule("upgradeGrowth"), level(t, b)),
       );
 
 /** The house's wall is torn down (every step lost): the next Walls buy builds it up again at its level, for that level's price. */
@@ -39,7 +35,7 @@ export const wallTorn = (): boolean =>
 const wallRebuild = (t: Upgradable, b: Branch): boolean =>
   t.kind === "depot" && b === "walls" && wallTorn();
 
-/** No branch has a ceiling: the climbing price (UPGRADE_GROWTH per level) is the only limit. */
+/** No branch has a ceiling: the climbing price (`upgradeGrowth` per level) is the only limit. */
 function canUpgrade(t: Upgradable, b: Branch): boolean {
   return !t.job && S.coins >= upgradeCost(t, b);
 }
@@ -58,7 +54,7 @@ export function startUpgrade(t: Upgradable, b: Branch): boolean {
 }
 
 /** Each health upgrade this run costs a coin more than the last (2, 3, 4…): leaks stay a real cost. */
-export const healCost = (): number => HEAL_COST + S.heals;
+export const healCost = (): number => rule("healCost") + S.heals;
 /** The house's health upgrade has no ceiling: it can always be bought, coins allowing. */
 export const canHeal = (): boolean =>
   S.phase === "play" && S.coins >= healCost();
@@ -114,7 +110,7 @@ export function healDepot(): boolean {
   if (!canHeal()) return false;
   S.coins -= healCost();
   S.heals++;
-  S.lives += HEALTH_UP; // no ceiling: past the start it is a stronger house, not a healed one
+  S.lives += rule("healthUp"); // no ceiling: past the start it is a stronger house, not a healed one
   S.effects.push({
     kind: "ring",
     x: 0,
@@ -165,7 +161,7 @@ export function tickUpgrade(t: Upgradable, dt: number): void {
     if (b === "heli") helipadBuilt();
     if (b === "walls") {
       // a stronger wall, rebuilt whole
-      S.wallMax += WALL_PER_LEVEL;
+      S.wallMax += rule("wallPerLevel");
       S.wall = S.wallMax;
     }
   }

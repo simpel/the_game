@@ -1,5 +1,6 @@
 import { PALETTE } from '../../config/palette';
 import { S } from '../../core/state';
+import { upBy } from '../branches';
 import type { TowerDef } from '../types';
 import { hypot } from '../../core/dmath';
 
@@ -12,16 +13,11 @@ export const healer: TowerDef = {
   type: 'healer',
   name: 'Healer',
   desc: 'heals towers near it',
-  cost: 4,
-  unlock: 7,
   shape: 'octa',
   color: '#5aa469',
-  range: 2.2,
-  rate: 0.5,
-  damage: 1, // health given back per pulse, to each tower in range
   turret: false,
   threat: 0, // no danger to diggers
-  upgradeText: { power: '+55% heal' },
+  upgradeText: { get power() { return `${upBy('powerUp')} heal`; } },
   act(t, stats) {
     if (t.cooldown > 0) return;
     let healed = false;

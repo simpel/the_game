@@ -7,7 +7,7 @@ const PIECES = 2;
 
 /** Breaks into two minis when killed. */
 export const split: EnemyDef = {
-  type: 'split', color: '#3f8f86', hp: 1.3, speed: 1.1, gap: 0.9, damage: 1, size: 1,
+  type: 'split', color: '#3f8f86', gap: 0.9, size: 1,
   name: 'splitters — break in two',
   intro: { tier: 5, weight: 1 },
   shape(ctx) {

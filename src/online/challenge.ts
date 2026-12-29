@@ -63,7 +63,7 @@ async function load(id: string): Promise<Challenge | null> {
       runs: { where: { verify: { in: ['ok', 'pending'] } }, orderBy: { id: 'asc' }, take: 1, select: { userId: true, road: true, wave: true, share: { select: { id: true } } } },
     },
   });
-  const tune = c && toTune({ ...c.tune, coins: Number(c.tune.coins), hp: Number(c.tune.hp), hit: Number(c.tune.hit), guard: Number(c.tune.guard) });
+  const tune = c && toTune(c.tune);
   if (!c || !tune) return null;
   const run = c.kind === 'duel' && c.runs[0]?.userId === c.createdBy ? c.runs[0] : undefined;
   return {
