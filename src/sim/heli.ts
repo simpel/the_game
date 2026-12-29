@@ -3,20 +3,15 @@
 // and fires until its ammo or fuel runs out; then it flies home, lands and rearms. Gunners can shoot it
 // down: then a new one is built from the house menu.
 import {
-  HELI_AMMO,
   HELI_AMMO_UP,
   HELI_BUILD_TIME,
-  HELI_FUEL,
   HELI_HEIGHT,
-  HELI_HP,
   HELI_HP_UP,
-  HELI_LAUNCH,
   HELI_LIFT,
   HELI_REARM,
-  HELI_REBUILD,
-  HELI_SPEED,
 } from "../config/balance";
 import { emit } from "../core/events";
+import { rule } from "../core/numbers";
 import { S } from "../core/state";
 import type { Enemy, Heli, Point } from "../core/types";
 import { atan2, cos, hypot, ipow, sin } from "../core/dmath";
@@ -62,10 +57,10 @@ export function heliStats(level = S.depot.upgrades.heli) {
   const l = Math.max(1, level) - 1;
   return {
     range: 2.4 + 0.2 * l,
-    rate: 3 * ipow(1.12, l),
-    damage: 4 * ipow(1.5, l),
-    ammo: HELI_AMMO + HELI_AMMO_UP * l,
-    maxHp: HELI_HP + HELI_HP_UP * l,
+    rate: rule("heliRate") * ipow(1.12, l),
+    damage: rule("heliDamage") * ipow(1.5, l),
+    ammo: rule("heliAmmo") + HELI_AMMO_UP * l,
+    maxHp: rule("heliHp") + HELI_HP_UP * l,
   };
 }
 
@@ -102,27 +97,27 @@ const padBuilding = (): boolean => S.depot.job?.branch === "heli" && !S.depot.up
 export const heliReady = (): boolean =>
   S.phase === "play" && !!S.heli && S.heli.state === "home" && S.heli.rearm <= 0;
 /** Ready, and the coins for a launch are there. */
-export const canLaunch = (): boolean => heliReady() && S.coins >= HELI_LAUNCH;
+export const canLaunch = (): boolean => heliReady() && S.coins >= rule("heliLaunch");
 export const canRebuildHeli = (): boolean =>
-  S.phase === "play" && S.heli?.state === "down" && S.coins >= HELI_REBUILD;
+  S.phase === "play" && S.heli?.state === "down" && S.coins >= rule("heliRebuild");
 
 /** Sends it off, or (shot down) pays for a new one. One action, so the log needs one code. */
 export function launchHeli(): boolean {
   const h = S.heli!;
   if (canRebuildHeli()) {
-    S.coins -= HELI_REBUILD;
-    S.depot.spent += HELI_REBUILD;
+    S.coins -= rule("heliRebuild");
+    S.depot.spent += rule("heliRebuild");
     Object.assign(h, newHeli(), { rearm: HELI_BUILD_TIME, rearmMax: HELI_BUILD_TIME });
     emit("changed");
     return true;
   }
   if (!canLaunch() || padBuilding()) return false;
-  S.coins -= HELI_LAUNCH; // every flight costs
-  S.depot.spent += HELI_LAUNCH;
+  S.coins -= rule("heliLaunch"); // every flight costs
+  S.depot.spent += rule("heliLaunch");
   const st = heliStats();
   h.state = "up";
   h.ammo = st.ammo;
-  h.fuel = HELI_FUEL;
+  h.fuel = rule("heliFuel");
   h.along = nearestRoad(h);
   emit("heliUp");
   emit("changed");
@@ -169,7 +164,7 @@ function flyTo(h: Heli, goal: Point, face: Point, dt: number, stop = 0): boolean
   const dx = goal.x - h.x;
   const dy = goal.y - h.y;
   const d = hypot(dx, dy);
-  const go = Math.min(HELI_SPEED * dt, d - stop);
+  const go = Math.min(rule("heliSpeed") * dt, d - stop);
   if (go <= 1e-6) return true;
   h.x += (dx / d) * go;
   h.y += (dy / d) * go;
@@ -210,7 +205,7 @@ export function tickHeli(dt: number): void {
         // up the road, holding where something is in reach; on to the road's end at most
         const at = roadPos(h.along);
         const there = hypot(at.x - h.x, at.y - h.y) < 0.6;
-        if (there && !target) h.along = Math.min(S.drawnLength, h.along + HELI_SPEED * dt);
+        if (there && !target) h.along = Math.min(S.drawnLength, h.along + rule("heliSpeed") * dt);
         flyTo(h, at, target ?? at, dt);
       }
       if (target && h.cooldown <= 0) {

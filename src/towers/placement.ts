@@ -1,5 +1,6 @@
 import { GATE_HP, TOWER_HP } from "../config/balance";
 import { emit } from "../core/events";
+import { towerNum } from "../core/numbers";
 import { S } from "../core/state";
 import type { Tower, TowerType } from "../core/types";
 import { key } from "../core/util";
@@ -11,7 +12,7 @@ import { TOWERS } from "./index";
 import { unlocked } from "./unlocks";
 
 export const canAfford = (type: TowerType): boolean =>
-  S.coins >= TOWERS[type].cost;
+  S.coins >= towerNum(type, "cost");
 
 /** Buys a tower from the tray and puts it on (x, y). Refused before its type is unlocked, without the coins, or where it would leave the active dig no way through. */
 export function placeTower(
@@ -20,7 +21,7 @@ export function placeTower(
   type: TowerType,
 ): Tower | null {
   if (S.phase !== "play" || !unlocked(type) || !canAfford(type) || !fits(type, x, y)) return null;
-  const cost = TOWERS[type].cost;
+  const cost = towerNum(type, "cost");
   const t = addTower(type, x, y, cost);
   S.coins -= cost;
   S.stats.placed[type] = (S.stats.placed[type] ?? 0) + 1;
@@ -51,7 +52,7 @@ function addTower(type: TowerType, x: number, y: number, spent: number): Tower {
     hp,
     maxHp: hp,
   };
-  if (TOWERS[type].shoots) S.worth.towers.coins += TOWERS[type].cost; // the free starting Dot at its price too
+  if (TOWERS[type].shoots) S.worth.towers.coins += towerNum(type, "cost"); // the free starting Dot at its price too
   S.towers.push(t);
   S.towerAt.set(key(x, y), t);
   return t;

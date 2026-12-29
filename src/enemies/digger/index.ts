@@ -5,7 +5,7 @@ import { digAt, mayDig, planDig } from './tunnels';
 
 /** Tunnels around your towers: some toward the house, some a shortcut between two stretches of road. See tunnels.ts. */
 export const digger: EnemyDef = {
-  type: 'digger', color: '#9a7b55', hp: 0.5, speed: 0.95, gap: 1.1, damage: 1, size: 1.05,
+  type: 'digger', color: '#9a7b55', gap: 1.1, size: 1.05,
   name: 'diggers — tunnel shortcuts',
   intro: { tier: 3, weight: 0.7 },
   available: () => roadLength() >= DIG_MIN_ROAD,

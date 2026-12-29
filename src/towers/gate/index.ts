@@ -25,12 +25,8 @@ export const gate: TowerDef = {
   type: 'gate',
   name: 'Gate',
   desc: 'shuts a tunnel: only diggers can force it',
-  cost: 3,
   shape: 'gate',
   color: '#6f7885',
-  range: 0,
-  rate: 1,
-  damage: 0,
   turret: false,
   threat: 0, // it stands in a tunnel already dug: new digs route round it anyway (its cell is taken)
   act(t, stats, dt) {

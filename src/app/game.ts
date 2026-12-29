@@ -101,15 +101,12 @@ const frozen = (): boolean =>
   tutorialHolds();
 
 let last = performance.now();
-let drawn = false;
 function frame(now: number): void {
   const dt = clamp((now - last) / 1000, 0, 0.25);
   last = now;
   update(dt);
   draw();
   positionPopover();
-  if (!drawn) device.updates?.started();
-  drawn = true;
   requestAnimationFrame(frame);
 }
 

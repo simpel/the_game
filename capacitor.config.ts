@@ -1,6 +1,5 @@
 // The iPhone and iPad app (Capacitor): `pnpm build:app`, then `pnpm cap sync` copies the bundle into ios/.
 import type { CapacitorConfig } from '@capacitor/cli';
-import { UPDATE_KEY } from './src/platform/updateKey.ts';
 
 const config: CapacitorConfig = {
   appId: 'se.joelsanden.road', // permanent once published
@@ -16,9 +15,6 @@ const config: CapacitorConfig = {
     SocialLogin: { providers: { apple: true, google: false, facebook: false, twitter: false } },
     // the app is open: it shows its own news, so no banner over the game
     PushNotifications: { presentationOptions: [] },
-    // over-the-air updates (src/platform/update.ts): signed bundles only, and back to the store's one if the game
-    // hasn't drawn a frame in time
-    LiveUpdate: { publicKey: UPDATE_KEY || undefined, readyTimeout: 20_000, autoBlockRolledBackBundles: true, autoDeleteBundles: true },
   },
 };
 

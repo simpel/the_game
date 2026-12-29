@@ -2,6 +2,8 @@
 // global set for everyone. Each set is a row in `tunes` (id = version); a run keeps the id it was played under
 // and the verifier replays it with that row, so replays stay exact. Rules code reads them from `S.tune`.
 
+import { toBalance, type Balance } from './balance';
+
 export interface Tune {
   /** The `tunes` row this set came from. */
   id: number;
@@ -13,6 +15,8 @@ export interface Tune {
   hit: number;
   /** × a missile's damage, and × what each Missiles level adds to it: lower means weaker missiles and flatter upgrades. */
   guard: number;
+  /** Towers', enemies' and upgrades' numbers that differ from the defaults (core/balance.ts). */
+  balance?: Balance;
 }
 
 /** The first row (`tunes` id 1): used offline until a fresher set has been fetched once. */
@@ -32,6 +36,7 @@ export function toTune(row: unknown): Tune | null {
   const hp = knob(Number(r.hp));
   const hit = knob(Number(r.hit));
   const guard = r.guard == null ? 1 : knob(Number(r.guard)); // sets cached before this knob existed
-  if (!Number.isInteger(r.id) || (r.id as number) < 1 || coins == null || hp == null || hit == null || guard == null) return null;
-  return { id: r.id as number, coins, hp, hit, guard };
+  const balance = toBalance(r.balance);
+  if (!Number.isInteger(r.id) || (r.id as number) < 1 || coins == null || hp == null || hit == null || guard == null || !balance) return null;
+  return { id: r.id as number, coins, hp, hit, guard, balance };
 }

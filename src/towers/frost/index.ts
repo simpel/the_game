@@ -8,14 +8,8 @@ export const frost: TowerDef = {
   type: 'frost',
   name: 'Frost',
   desc: 'slows everything near',
-  cost: 3,
-  unlock: 3,
   shape: 'tri',
   color: '#4a90b8',
-  range: 1.9,
-  rate: 0.8,
-  damage: 0.2,
-  slow: 1.2,
   turret: false,
   threat: 0.4, // it barely kills, diggers don't mind it much
   act(t, stats) {

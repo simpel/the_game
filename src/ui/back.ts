@@ -5,8 +5,6 @@ import { bridge, ui } from '../app/bridge';
 
 const layers: (() => void)[] = [];
 
-/** Nothing open that back would close. */
-export const allClosed = (): boolean => !layers.length;
 
 /** While `active`, back does `fn` (closing what the caller shows) instead of leaving the screen. */
 export function useBack(active: boolean, fn: () => void): void {

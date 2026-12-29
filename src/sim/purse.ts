@@ -3,6 +3,7 @@
 // with a 20-coin wave the first coin drops at 5% of its health gone, and so on; whatever reaches the house never
 // pays. The clean and early bonuses come when the wave is cleared (sim/progression.ts).
 import { emit } from '../core/events';
+import { enemyNum } from '../core/numbers';
 import { S, type PlanEntry, type Purse } from '../core/state';
 import type { Enemy } from '../core/types';
 import { ENEMIES } from '../enemies';
@@ -12,7 +13,7 @@ import { waveCoins } from './progression';
 /** A launched wave's purse: its coins and the health it puts on the road. */
 export function openPurse(wave: number, entries: PlanEntry[]): void {
   let total = 0;
-  for (const p of entries) total += baseHp(p.wave - 1) * ENEMIES[p.type].hp * p.hp * (1 + (ENEMIES[p.type].followers ?? 0));
+  for (const p of entries) total += baseHp(p.wave - 1) * enemyNum(p.type, 'hp') * p.hp * (1 + (ENEMIES[p.type].followers ?? 0));
   S.purses.push({ wave, coins: waveCoins(wave), total, removed: 0, paid: 0, leaked: false, premium: 0 });
 }
 

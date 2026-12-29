@@ -8,6 +8,7 @@ import { sendSignInEmail } from '../auth/email.server';
 import type { Provider } from '../auth/signInIds';
 import { appleToken, signInWith } from '../auth/socialProviders.server';
 import type { RunStats } from '../core/state';
+import { toTune } from '../core/tune';
 import { prisma } from '../db/prisma.server';
 import type { Prisma } from '../generated/prisma/client';
 import { LATE_MS } from './challenge';
@@ -245,8 +246,8 @@ export const myBest = createServerFn({ method: 'GET' }).handler(async (): Promis
 
 /** The live tuning set. */
 export const liveTune = createServerFn({ method: 'GET' }).handler(async () => {
-  const t = await prisma.tune.findFirst({ where: { retiredAt: null }, orderBy: { id: 'desc' }, select: { id: true, coins: true, hp: true, hit: true, guard: true } });
-  return t && { id: t.id, coins: Number(t.coins), hp: Number(t.hp), hit: Number(t.hit), guard: Number(t.guard) };
+  const t = await prisma.tune.findFirst({ where: { retiredAt: null }, orderBy: { id: 'desc' }, select: { id: true, coins: true, hp: true, hit: true, guard: true, balance: true } });
+  return t && toTune(t);
 });
 
 // ---- dev (local database only) ----

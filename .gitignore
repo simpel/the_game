@@ -6,4 +6,3 @@ dist-app
 *.local
 .output
 src/generated
-public/app

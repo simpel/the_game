@@ -1,7 +1,7 @@
 name: TestFlight
 # Builds the iPhone and iPad app, signs it and uploads it to TestFlight, as often as you like. Started by hand, on a
 # release tag (Run workflow → Tags → vX.Y.Z). The App Store takes its versions from there too, by hand in App Store
-# Connect; it needs a new one only when native code changed: everything else reaches the app over the air.
+# Connect. Every change to the game reaches the app this way; only its numbers are fetched (docs/balance.md).
 # Setup: docs/mobile.md.
 on:
   workflow_dispatch:

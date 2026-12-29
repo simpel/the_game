@@ -1,0 +1,24 @@
+/* The next season's numbers (/numbers). */
+:root{--bg:#efe9df;--ink:#3a3a40;--muted:#6b645b;--card:#fbfaf7;--edge:#d9d0c1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 0}
+h1{margin:0 0 8px;font-size:22px;font-weight:600}
+main>p{max-width:620px;margin:0 0 20px;color:var(--muted)}
+form{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;align-items:start}
+fieldset{min-width:0;margin:0;padding:12px 14px;border:none;border-radius:16px;background:var(--card);display:grid;gap:8px}
+legend{float:left;padding:0;font-weight:600}
+label{display:flex;align-items:center;gap:10px}
+label span{flex:1;min-width:0}
+small{display:block;font-size:12px;color:var(--muted)}
+label[data-changed] small{color:var(--ink);font-weight:600}
+input{width:84px;min-height:40px;padding:0 10px;border:1.5px solid var(--edge);border-radius:10px;background:#fff;font:inherit;font-size:16px;color:inherit;text-align:right;font-variant-numeric:tabular-nums}
+label[data-changed] input{border-color:var(--ink)}
+input[aria-invalid=true]{border-color:#c0392b}
+footer{grid-column:1/-1;position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:var(--bg)}
+footer p{flex:1;margin:0}
+button{min-height:44px;padding:0 18px;border:none;border-radius:22px;background:var(--edge);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+button.main{background:var(--ink);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid #4a90b8;outline-offset:2px}
+@media (max-width:600px){footer p{flex-basis:100%}footer .main{flex:1}}

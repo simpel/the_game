@@ -3,8 +3,8 @@
 // Laid out and placed per frame by ui/popover.ts (it moves with the camera); this renders the buttons. Mounted
 // afresh on every open (popKey), so each open gets its own arc and entrance.
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { HEALTH_UP, HELI_LAUNCH, HELI_REBUILD } from "../config/balance";
 import { emit } from "../core/events";
+import { rule, towerNum } from "../core/numbers";
 import { S } from "../core/state";
 import type { TowerBranch, TowerType, Upgradable } from "../core/types";
 import * as act from "../sim/log";
@@ -119,7 +119,7 @@ function Build({ type }: { type: TowerType }) {
   // the tutorial offers only the Dot, and only while it asks for one
   const held = tutorialActive() && (type !== "gun" || tutorial.step !== "place");
   if (!open) {
-    const cost = def.unlock!;
+    const cost = towerNum(type, "unlock");
     return (
       <button
         className="pb bt locked"
@@ -147,13 +147,13 @@ function Build({ type }: { type: TowerType }) {
       className="pb bt"
       data-t={type}
       disabled={!canAfford(type) || held}
-      aria-label={`Build ${def.name}: ${def.desc} ${def.cost} coin${def.cost === 1 ? "" : "s"}`}
+      aria-label={`Build ${def.name}: ${def.desc} ${towerNum(type, "cost")} coin${towerNum(type, "cost") === 1 ? "" : "s"}`}
       title={def.desc}
       onClick={() => buildPicked(type)}
     >
       <Parts
         icon={<span ref={icon} style={{ display: "contents" }} />}
-        price={priceOf(def.cost)}
+        price={priceOf(towerNum(type, "cost"))}
         name={def.name}
       />
     </button>
@@ -248,7 +248,7 @@ function Menu({ t }: { t: Upgradable }) {
 }
 
 /**
- * The house buys +HEALTH_UP health (no ceiling); a tower is healed back to full. A tower at full health shows no
+ * The house buys more health (no ceiling); a tower is healed back to full. A tower at full health shows no
  * price and nothing to buy (the button stays, greyed, so it's easy to find).
  */
 function Heal({ t }: { t: Upgradable }) {
@@ -258,13 +258,13 @@ function Heal({ t }: { t: Upgradable }) {
         id="healBtn"
         className="pb"
         disabled={!canHeal()}
-        aria-label={`${HEALTH_UP} more health for ${healCost()} coins`}
+        aria-label={`${rule("healthUp")} more health for ${healCost()} coins`}
         onClick={healPicked}
       >
         <Parts
           icon={HEART}
           price={priceOf(healCost())}
-          name={`+${HEALTH_UP} health`}
+          name={`+${rule("healthUp")} health`}
         />
       </button>
     );
@@ -315,9 +315,9 @@ function Launch() {
       disabled={down ? !canRebuildHeli() : !canLaunch()}
       aria-label={
         down
-          ? `Build a new helicopter for ${HELI_REBUILD} coins`
+          ? `Build a new helicopter for ${rule("heliRebuild")} coins`
           : h.state === "home"
-            ? `Helicopter: ${name}, ${HELI_LAUNCH} coins a flight`
+            ? `Helicopter: ${name}, ${rule("heliLaunch")} coins a flight`
             : `Helicopter: ${name}`
       }
       onClick={heliPicked}
@@ -326,9 +326,9 @@ function Launch() {
         icon={<CircleDot size={18} />}
         price={
           down
-            ? priceOf(HELI_REBUILD)
+            ? priceOf(rule("heliRebuild"))
             : h.state === "home"
-              ? priceOf(HELI_LAUNCH)
+              ? priceOf(rule("heliLaunch"))
               : null
         }
         name={name}

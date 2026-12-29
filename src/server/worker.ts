@@ -5,6 +5,7 @@
 // the runs it has verified. And it tells phones about both (notify.ts).
 import pg from 'pg';
 import { SIM_VERSION } from '../sim/version';
+import { changes, toBalance } from '../core/balance';
 import { toTune, type Tune } from '../core/tune';
 import { tellPassed, tellSeason } from './notify';
 import { replay, type Submitted } from './replay';
@@ -34,9 +35,9 @@ async function tuneRow(db: Db, id: number): Promise<TuneRow | null | undefined> 
   const known = tunes.get(id);
   if (known && !known.retired_at) tunes.delete(id); // may have been retired since: read it again
   else if (known) return known;
-  let data: { id: number; coins: string; hp: string; hit: string; guard: string; retired_at: Date | null } | undefined;
+  let data: { id: number; coins: string; hp: string; hit: string; guard: string; balance: unknown; retired_at: Date | null } | undefined;
   try {
-    data = (await db.query('select id, coins, hp, hit, guard, retired_at from tunes where id = $1', [id])).rows[0];
+    data = (await db.query('select id, coins, hp, hit, guard, balance, retired_at from tunes where id = $1', [id])).rows[0];
   } catch {
     return undefined;
   }
@@ -49,7 +50,7 @@ async function tuneRow(db: Db, id: number): Promise<TuneRow | null | undefined> 
 
 /** One look by the tuner: once the live season is over, judge it from its verified runs on these rules and start the next. */
 async function tuneTick(db: Db): Promise<void> {
-  const live = (await db.query('select id, coins, hp, hit, guard, created_at from tunes where retired_at is null')).rows[0];
+  const live = (await db.query('select id, coins, hp, hit, guard, balance, created_at from tunes where retired_at is null')).rows[0];
   const cur = toTune(live);
   if (!cur) return log('tuner: no live set');
   if (Date.now() < seasonEnd(live.created_at as Date).getTime()) return;
@@ -60,8 +61,16 @@ async function tuneTick(db: Db): Promise<void> {
       select count(*) n from runs where verify = 'ok' and user_id in (select user_id from runs where tune_id = $1 and verify = 'ok')
       group by user_id) p`, [cur.id])).rows[0]?.practice;
   const next = propose(cur, runs.map((r) => r.wave), Number(practice ?? 0), runs.flatMap((r) => (r.worth == null ? [] : [r.worth])));
-  const id = (await db.query('select advance_tune($1, $2, $3, $4, $5, $6, $7) as id', [cur.id, next.coins, next.hp, next.hit, next.guard, next.reason, JSON.stringify(next.seen)])).rows[0]?.id;
-  log(id == null ? `tuner: set ${cur.id} was no longer live` : `tuner: season ${id} — ${next.reason}`);
+  // the numbers a dev saved for the new season (/numbers); otherwise they stay
+  const saved = (await db.query('select balance, saved_at::text from balance_next')).rows[0] as { balance: unknown; saved_at: string } | undefined;
+  const planned = saved && toBalance(saved.balance);
+  if (saved && !planned) log('tuner: the saved numbers are not valid, the old ones stay');
+  const balance = planned ?? cur.balance;
+  const byHand = changes(cur.balance, balance);
+  const reason = (byHand.length ? `Changed by hand: ${byHand.join(', ')}. ${next.reason.replace('same numbers', 'the rest stays')}` : next.reason).slice(0, 500);
+  const id = (await db.query('select advance_tune($1, $2, $3, $4, $5, $6, $7, $8) as id', [cur.id, next.coins, next.hp, next.hit, next.guard, reason, JSON.stringify(next.seen), JSON.stringify(balance)])).rows[0]?.id;
+  if (id != null && planned) await db.query('delete from balance_next where saved_at = $1::timestamptz', [saved.saved_at]); // not one saved since
+  log(id == null ? `tuner: set ${cur.id} was no longer live` : `tuner: season ${id} — ${reason}`);
 }
 
 /** Notifications going out: beside the replays, which don't wait for them. */
