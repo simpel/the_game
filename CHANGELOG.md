@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/simpel/the_game/compare/v0.9.0...v0.10.0) (2026-12-29)
+
+
+### Features
+
+* change tower and enemy numbers every Monday, without an app update ([#47](https://github.com/simpel/the_game/issues/47)) ([cff59ca](https://github.com/simpel/the_game/commit/cff59ca32bdc938388a4418873af1271a3a72edd))
+
 ## [0.9.0](https://github.com/simpel/the_game/compare/v0.8.0...v0.9.0) (2026-12-28)
 
 
