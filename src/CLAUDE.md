@@ -152,7 +152,7 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 - The Pulse (`towers/pulse`, hexagon, pink) aims at nothing: each pulse hurts every enemy in range at once (best where the road bunches up); it waits while nothing is in reach.
 - The Healer (`towers/healer`, octagon, green) shoots nothing: each pulse gives `damage` health back to every hurt tower in range, broken ones too (they fire again), never torn-down gates (those are rebuilt). Its Power upgrade reads "+55% heal" (`TowerDef.upgradeText`); diggers ignore it (`threat` 0).
 
-- Towers have `hp`/`maxHp` (`TOWER_HP`). Gunner shots jam a tower and take `GUNNER_HIT`; at 0 it is broken (`towerBroken`): it holds fire, gunners ignore it, and it draws greyed out until repaired.
+- Towers have `hp`/`maxHp` (`TOWER_HP`). Gunners reach 1.25 × an un-upgraded Dot's range (`enemies/gunner`), so they fire first. Their shots jam a tower and take `GUNNER_HIT`; at 0 it is broken (`towerBroken`): it holds fire, gunners ignore it, and it draws greyed out until repaired.
 - Every hit floats the health lost off what was hit (`hurt` event → `motion.hurt`): the grey spent-coin badge, popping in at its bottom edge and rising as it fades; quick hits add up in one badge. The house gets no badge: its health is the HUD's third dial (`#hpBtn` in `game/Hud.tsx`, beside coins and wave), a red ring that drains calmly as it loses health; a hit the wall takes shows on the wall alone (no flash, no buzz).
 - Heal/Repair is in every tower's menu: `repairCost` = missing hp / `REPAIR_PER_COIN`, rounded up, added to `t.spent`. At full health the button has no price and is disabled. The house's button is the +`HEALTH_UP` health upgrade instead, always on offer.
 

@@ -1,4 +1,5 @@
 import { GUNNER_HIT } from '../../config/balance';
+import { towerNum } from '../../core/numbers';
 import { S } from '../../core/state';
 import type { Tower } from '../../core/types';
 import { disc } from '../shapes';
@@ -6,7 +7,9 @@ import type { EnemyDef } from '../types';
 import { atan2, hypot } from '../../core/dmath';
 import { flying, heliAir } from '../../sim/heli';
 
-const SHOT = { range: 2.6, every: 2.2, jam: 0.8 };
+/** Its reach over an un-upgraded Dot's, so it always opens fire first, whatever this week's numbers say. */
+const OUTRANGE = 1.25;
+const SHOT = { every: 2.2, jam: 0.8 };
 
 /** Shoots back: the nearest working tower (or the helicopter overhead) loses health (a tower jams a moment); at 0 it breaks. */
 export const gunner: EnemyDef = {
@@ -18,7 +21,7 @@ export const gunner: EnemyDef = {
     if (e.hp <= 0 || S.phase !== 'play') return;
     e.shootCooldown = (e.shootCooldown ?? SHOT.every * 0.5) - dt;
     let target: Tower | null = null;
-    let best = SHOT.range;
+    let best = towerNum('gun', 'range') * OUTRANGE;
     for (const t of S.towers) {
       if (t.hp <= 0) continue; // already down
       const d = hypot(t.x - e.x, t.y - e.y);
