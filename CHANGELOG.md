@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/simpel/the_game/compare/v0.10.0...v0.11.0) (2027-01-01)
+
+
+### Features
+
+* open towers, a Tesla for the Pulse, and gunners that reach every tower ([#49](https://github.com/simpel/the_game/issues/49)) ([af34ebc](https://github.com/simpel/the_game/commit/af34ebc89a06fbb41fe0f7901460beb390215116))
+
 ## [0.10.0](https://github.com/simpel/the_game/compare/v0.9.0...v0.10.0) (2026-12-29)
 
 
