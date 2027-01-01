@@ -19,7 +19,7 @@ export const NUMBERS: { group: keyof Balance; of: string; key: string; base: num
 ];
 
 /** Coins and counts: whole numbers. */
-const WHOLE = new Set(['cost', 'unlock', 'healCost', 'healthUp', 'wallPerLevel', 'helipadCost', 'heliLaunch', 'heliRebuild', 'heliAmmo']);
+const WHOLE = new Set(['cost', 'healCost', 'healthUp', 'wallPerLevel', 'helipadCost', 'heliLaunch', 'heliRebuild', 'heliAmmo']);
 
 export interface Bounds {
   min: number;

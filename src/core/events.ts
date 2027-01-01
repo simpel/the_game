@@ -22,8 +22,6 @@ interface GameEvents {
   /** A tower was shot down to 0 health. */
   towerBroken: [];
   placed: [];
-  /** A tower type was bought: it can be built from now on. */
-  unlocked: [];
   removed: [];
   upgradeDone: [];
   /** The house was healed. */

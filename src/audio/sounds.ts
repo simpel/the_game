@@ -18,10 +18,10 @@ export const fireSounds: Record<TowerType | 'guard' | 'heli', () => void> = {
     if (!allow('healer', 0.3)) return;
     tone({ freq: 659.25, to: 987.77, dur: 0.28, type: 'sine', gain: 0.05, attack: 0.03 }); // a soft rising chime
   },
-  pulse: () => {
-    if (!allow('pulse', 0.2)) return;
-    tone({ freq: 196, to: 131, dur: 0.22, type: 'sine', gain: 0.1, attack: 0.01 }); // a soft low thump
-    tone({ freq: 587.33, to: 392, dur: 0.18, type: 'triangle', gain: 0.03, attack: 0.01 });
+  tesla: () => {
+    if (!allow('tesla', 0.2)) return;
+    noise({ dur: 0.16, freq: 3200, to: 1400, filter: 'bandpass', q: 2, gain: 0.05 }); // a short crackle
+    tone({ freq: 1174.66, to: 196, dur: 0.14, type: 'triangle', gain: 0.05 });
   },
   frost: () => {
     if (!allow('frost', 0.2)) return;
@@ -66,11 +66,6 @@ export const jammed = (): void => void (allow('jam', 0.15) && tone({ freq: 150, 
 export function placed(): void {
   tone({ freq: note(2), dur: 0.08, gain: 0.08 });
   tone({ freq: note(4), dur: 0.12, gain: 0.08, at: 0.06 });
-}
-
-/** A new tower to build: a bright climb up the scale. */
-export function unlocked(): void {
-  [2, 4, 5, 7].forEach((n, i) => tone({ freq: note(n), dur: 0.16, type: 'triangle', gain: 0.07, at: i * 0.07 }));
 }
 
 export function removed(): void {

@@ -10,8 +10,6 @@ import {
 export interface TowerNumbers {
   /** Coins to build one. */
   cost: number;
-  /** Coins to unlock it, once per run, before it can be built (towers/unlocks.ts); none: open from the start. */
-  unlock?: number;
   /** Cells. */
   range?: number;
   /** Shots (or pulses) per second. */
@@ -24,10 +22,10 @@ export interface TowerNumbers {
 
 export const TOWER_NUMBERS: Record<TowerType, TowerNumbers> = {
   gun: { cost: 2, range: 2.6, rate: 1.6, damage: 1 },
-  frost: { cost: 3, unlock: 3, range: 1.9, rate: 0.8, damage: 0.2, slow: 1.2 },
-  long: { cost: 4, unlock: 5, range: 5, rate: 0.35, damage: 5 },
-  pulse: { cost: 4, unlock: 7, range: 1.7, rate: 0.7, damage: 0.6 },
-  healer: { cost: 4, unlock: 7, range: 2.2, rate: 0.5, damage: 1 },
+  frost: { cost: 3, range: 1.9, rate: 0.8, damage: 0.2, slow: 1.2 },
+  long: { cost: 4, range: 5, rate: 0.35, damage: 5 },
+  tesla: { cost: 4, range: 2.2, rate: 0.7, damage: 1.2 }, // the first hit; it weakens as it jumps (towers/tesla)
+  healer: { cost: 4, range: 2.2, rate: 0.5, damage: 1 },
   gate: { cost: 3 }, // it shoots only with guns (towers/stats.ts)
 };
 

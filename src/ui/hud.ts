@@ -36,7 +36,7 @@ const feel = (kind: Haptic): void => {
 
 export function bindHudEvents(): void {
   on('banner', news);
-  for (const kind of ['placed', 'unlocked', 'upgradeDone', 'gameOver'] as const) on(kind, () => feel(kind));
+  for (const kind of ['placed', 'upgradeDone', 'gameOver'] as const) on(kind, () => feel(kind));
   // the map grew: zoom out to show all of it, unless the player is busy building
   on('roadGrew', () => {
     if (!view.edit) fitCamera();

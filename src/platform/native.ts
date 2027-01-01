@@ -19,7 +19,6 @@ const FEEL: Record<Haptic, () => Promise<void>> = {
   placed: () => Haptics.impact({ style: ImpactStyle.Light }),
   upgradeDone: () => Haptics.impact({ style: ImpactStyle.Medium }),
   hurt: () => Haptics.impact({ style: ImpactStyle.Heavy }),
-  unlocked: () => Haptics.notification({ type: NotificationType.Success }),
   gameOver: () => Haptics.notification({ type: NotificationType.Error }),
 };
 

@@ -5,7 +5,7 @@ export interface Point {
   y: number;
 }
 
-export type TowerType = 'gun' | 'frost' | 'long' | 'healer' | 'pulse' | 'gate';
+export type TowerType = 'gun' | 'frost' | 'long' | 'healer' | 'tesla' | 'gate';
 export type TowerBranch = 'reach' | 'power' | 'speed' | 'armor' | 'guns';
 export type DepotBranch = 'walls' | 'guard' | 'field' | 'heli';
 export type Branch = TowerBranch | DepotBranch;
@@ -141,6 +141,8 @@ export type Effect =
   | { kind: 'ring'; x: number; y: number; r0: number; r1: number; color: string; t: number; life: number }
   | { kind: 'shard'; x: number; y: number; vx: number; vy: number; rot: number; color: string; size: number; t: number; life: number }
   | { kind: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; width: number; t: number; life: number }
+  /** Lightning: a zigzag line (`boltPoints` in render/effects.ts). */
+  | { kind: 'bolt'; x1: number; y1: number; x2: number; y2: number; color: string; width: number; t: number; life: number }
   | { kind: 'pop'; x: number; y: number; color: string; t: number; life: number };
 
 /** A straight shot. Enemy gunners shoot towers: each hit takes health and jams it a moment. */

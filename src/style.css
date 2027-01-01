@@ -207,9 +207,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #pop #pickBtn,#pop #healBtn,#pop #sonicBtn,#pop #heliBtn,#pop .pb.bt{background:var(--card)}
 #pop .pb.bt .ti{width:40px;height:40px}
 #pop .pb.bt:disabled .ti{opacity:.4}
-/* a tower not bought yet: faint behind its lock */
-#pop .pb.bt.locked .ti{opacity:.25}
-#pop .pb.bt.locked .lock{position:absolute;inset:0;margin:auto;color:var(--ink)}
 #healBtn{color:#c9584a}
 #pickBtn svg{margin:2px 0}
 .pb.br svg{height:18px;flex:none}

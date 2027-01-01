@@ -45,8 +45,6 @@ export interface State {
   drawnLength: number;
 
   towers: Tower[];
-  /** Tower types bought this run (towers/unlocks.ts). */
-  unlocked: Set<TowerType>;
   towerAt: Map<string, Tower>;
   depot: Depot;
   buildSpots: BuildSpots;
@@ -88,7 +86,7 @@ export interface State {
   spawnWave: number;
   /** One per wave on the road: its coins are paid out as its enemies' health comes off (sim/purse.ts). */
   purses: Purse[];
-  /** Coins put into the house's missiles and into the damage towers (Dot, Long, Pulse), and the enemy health each
+  /** Coins put into the house's missiles and into the damage towers (Dot, Long, Tesla), and the enemy health each
    *  took off: the verifier reads it after a replay, so the tuner can keep a missile coin worth about a tower coin. */
   worth: Record<Arm, { coins: number; damage: number }>;
   /** Heals used this run: each one costs a coin more. */
@@ -178,7 +176,6 @@ export function resetState(seed = pickSeed(), tune: Tune = DEFAULT_TUNE): void {
     roadSet: new Set([key(0, 0)]),
     drawnLength: 0,
     towers: [],
-    unlocked: new Set(),
     towerAt: new Map(),
     depot: {
       kind: "depot",

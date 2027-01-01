@@ -97,7 +97,7 @@ export const STARTERS = {
     doc: {
       ...EMPTY, road: legs('U5 R4 U5 L7 U6 R9 U25'), shots: true,
       house: { on: true, health: 1, fly: true, up: { walls: 3, guard: 2, field: 0, heli: 2 } },
-      towers: [tower('gun', 2, -4, 2), tower('frost', 5, -7, 1), tower('long', 2, -8, 3), tower('pulse', -1, -9, 1), tower('gun', -4, -12, 1), tower('healer', 0, -12), tower('gun', 3, -14, 3)],
+      towers: [tower('gun', 2, -4, 2), tower('frost', 5, -7, 1), tower('long', 2, -8, 3), tower('tesla', -1, -9, 1), tower('gun', -4, -12, 1), tower('healer', 0, -12), tower('gun', 3, -14, 3)],
       enemies: [foe('grunt', 11), foe('fast', 13), foe('tank', 16, 0.6), foe('grunt', 18.2), foe('swarm', 20), foe('swarm', 20.6), foe('swarm', 21.2), foe('armor', 24), foe('boss', 27.5), foe('mend', 30), foe('split', 32), foe('gunner', 34)],
       views: {
         ...cameras({ x: 1.1, y: -5.6, rise: 40, turn: -20, lens: 34, span: 7.6 }, { x: 1.4, y: -5.6, rise: 36, turn: -50, lens: 36, span: 9.5 }),
@@ -117,7 +117,7 @@ export const STARTERS = {
     name: 'Boss',
     doc: {
       ...EMPTY, road: legs('U6 R5 U40'), shots: true, house: { ...EMPTY.house, up: { walls: 2, guard: 2, field: 0, heli: 0 } },
-      towers: [tower('gun', 4, -8, 3), tower('long', 6, -7, 3, 1), tower('frost', 6, -10, 2), tower('pulse', 4, -11, 2), tower('gun', 6, -13, 2)],
+      towers: [tower('gun', 4, -8, 3), tower('long', 6, -7, 3, 1), tower('frost', 6, -10, 2), tower('tesla', 4, -11, 2), tower('gun', 6, -13, 2)],
       enemies: [foe('boss', 15, 0.7), foe('grunt', 18), foe('armor', 19.5), foe('grunt', 21), foe('tank', 23)],
       views: cameras({ x: 5.3, y: -9.2, rise: 32, turn: -18, lens: 38, span: 5.8 }, { x: 5, y: -9.6, rise: 28, turn: -55, lens: 40, span: 5 }),
     },
@@ -134,7 +134,7 @@ export const STARTERS = {
     name: 'All towers',
     doc: {
       ...EMPTY, road: legs('U40'), house: NO_HOUSE,
-      towers: (['gun', 'frost', 'long', 'pulse', 'healer'] as const).map((t, i) => tower(t, 1, -14 - i * 2, 2)),
+      towers: (['gun', 'frost', 'long', 'tesla', 'healer'] as const).map((t, i) => tower(t, 1, -14 - i * 2, 2)),
       views: cameras({ x: 0.6, y: -17.6, rise: 42, turn: 14, lens: 26, span: 5 }, { x: 0.6, y: -17.4, rise: 32, turn: 70, lens: 30, span: 5.8 }),
     },
   },
@@ -158,7 +158,7 @@ export const STARTERS = {
     name: 'Long road',
     doc: {
       ...EMPTY, road: legs('U5 R5 U5 L10 D9 L4 U15 R19 D18 R4 U24 L27 U30'), house: { on: true, health: 1, fly: false, up: { walls: 2, guard: 1, field: 0, heli: 0 } },
-      towers: [tower('gun', 2, -4, 2), tower('long', 3, -8, 2), tower('frost', -3, -9, 1), tower('pulse', -7, -8, 2), tower('gun', -6, -4, 1), tower('gun', 0, -12, 3), tower('healer', 6, -12), tower('long', 8, -9, 3), tower('gun', 12, -5, 2), tower('frost', 12, -12, 2), tower('gun', 4, -17, 2), tower('pulse', -4, -17, 1)],
+      towers: [tower('gun', 2, -4, 2), tower('long', 3, -8, 2), tower('frost', -3, -9, 1), tower('tesla', -7, -8, 2), tower('gun', -6, -4, 1), tower('gun', 0, -12, 3), tower('healer', 6, -12), tower('long', 8, -9, 3), tower('gun', 12, -5, 2), tower('frost', 12, -12, 2), tower('gun', 4, -17, 2), tower('tesla', -4, -17, 1)],
       enemies: [...[18, 24, 25.5, 33, 41, 52, 53.5, 68, 80, 94, 96, 108].map((at) => foe('grunt', at)), foe('tank', 38), foe('boss', 62), foe('armor', 74), foe('fast', 87), foe('mend', 101)],
       views: cameras({ x: 1.5, y: -8, rise: 56, turn: -12, lens: 30, span: 22 }, { x: 1, y: -8, rise: 50, turn: -20, lens: 30, span: 24 }),
     },
