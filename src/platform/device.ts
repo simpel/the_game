@@ -5,7 +5,7 @@ import type { Feat } from '../online/feats';
 // (native.ts replaces these before the game loads). The game calls this and never asks which platform it is on.
 
 /** Game moments you can feel (core/events). */
-export type Haptic = 'placed' | 'unlocked' | 'upgradeDone' | 'hurt' | 'gameOver';
+export type Haptic = 'placed' | 'upgradeDone' | 'hurt' | 'gameOver';
 
 /** `none`: there is no share sheet here. `closed`: the player closed it, which is no error. */
 export type Shared = 'sent' | 'closed' | 'none' | 'failed';

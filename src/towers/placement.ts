@@ -9,18 +9,17 @@ import { refreshBuildSpots } from "../world/buildSpots";
 import { sealsRoad } from "../world/road";
 import { gateSpot } from "./gate";
 import { TOWERS } from "./index";
-import { unlocked } from "./unlocks";
 
 export const canAfford = (type: TowerType): boolean =>
   S.coins >= towerNum(type, "cost");
 
-/** Buys a tower from the tray and puts it on (x, y). Refused before its type is unlocked, without the coins, or where it would leave the active dig no way through. */
+/** Buys a tower from the tray and puts it on (x, y). Refused without the coins, or where it would leave the active dig no way through. */
 export function placeTower(
   x: number,
   y: number,
   type: TowerType,
 ): Tower | null {
-  if (S.phase !== "play" || !unlocked(type) || !canAfford(type) || !fits(type, x, y)) return null;
+  if (S.phase !== "play" || !canAfford(type) || !fits(type, x, y)) return null;
   const cost = towerNum(type, "cost");
   const t = addTower(type, x, y, cost);
   S.coins -= cost;

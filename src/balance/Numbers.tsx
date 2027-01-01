@@ -9,7 +9,7 @@ type N = (typeof NUMBERS)[number];
 const id = (n: N): string => `${n.group}.${n.of}.${n.key}`;
 
 const LABEL: Record<string, string> = {
-  cost: 'Price', unlock: 'Unlock price', range: 'Range (cells)', rate: 'Shots per second', damage: 'Damage', slow: 'Slow (seconds)',
+  cost: 'Price', range: 'Range (cells)', rate: 'Shots per second', damage: 'Damage', slow: 'Slow (seconds)',
   hp: 'Health (× the wave’s)', speed: 'Speed (cells/s)', armor: 'Armor',
   upgradeGrowth: 'Price growth per level (×)', reachUp: 'Reach adds (0.16 = 16%)', powerUp: 'Power adds', speedUp: 'Velocity adds',
   healCost: 'Health price', healthUp: 'Health bought', wallPerLevel: 'Wall steps per level', missileDamage: 'Missile damage', missileGrowth: 'Missile growth per level',
