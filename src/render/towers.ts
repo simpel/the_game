@@ -151,6 +151,14 @@ export function drawTower(t: TowerLook): void {
     r = rf;
   }
 
+  if (t.type === 'tesla') {
+    // its coil, from above: a ring round the light
+    ctx.strokeStyle = PALETTE.road;
+    ctx.lineWidth = r * 0.13;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.52, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.fillStyle = PALETTE.road;
   ctx.beginPath();
   if (def.turret) ctx.arc(x + ca * r * 0.42 * (1 - 0.35 * k), y + sa * r * 0.42 * (1 - 0.35 * k), r * 0.26, 0, Math.PI * 2);

@@ -1,5 +1,5 @@
 import { S } from '../core/state';
-import type { Bullet } from '../core/types';
+import type { Bullet, Effect, Point } from '../core/types';
 import { ctx } from './canvas';
 import { pen } from './pen';
 import { drawn } from './recolor';
@@ -83,10 +83,25 @@ export function drawShots(): void {
   }
 }
 
+/** A bolt's jagged way from end to end, off the straight line by up to `JAG` cells; it flickers to a new one as it ages. */
+const JAG = 0.13;
+export function boltPoints(f: Extract<Effect, { kind: 'bolt' }>): Point[] {
+  const dx = f.x2 - f.x1;
+  const dy = f.y2 - f.y1;
+  const l = Math.hypot(dx, dy) || 1;
+  const n = Math.max(3, Math.ceil(l / 0.22));
+  const flick = Math.floor(f.t / 0.06);
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const h = Math.sin(i * 127.1 + flick * 311.7 + f.x2 * 74.7 + f.y2 * 19.3) * 43758.5;
+    const off = i === 0 || i === n ? 0 : ((h - Math.floor(h)) * 2 - 1) * JAG;
+    return { x: f.x1 + (dx * i) / n - (dy / l) * off, y: f.y1 + (dy * i) / n + (dx / l) * off };
+  });
+}
+
 /** Short-lived effects; `all` off: only the ones lying on the ground (beams and shards fly in scene.ts). */
 export function drawEffects(all = true): void {
   for (const f of S.effects) {
-    if (f.t < 0 || (!all && (f.kind === 'line' || f.kind === 'shard'))) continue;
+    if (f.t < 0 || (!all && (f.kind === 'line' || f.kind === 'bolt' || f.kind === 'shard'))) continue;
     const k = f.t / f.life;
     switch (f.kind) {
       case 'line':
@@ -94,6 +109,14 @@ export function drawEffects(all = true): void {
         ctx.beginPath();
         ctx.moveTo(f.x1, f.y1);
         ctx.lineTo(f.x2, f.y2);
+        ctx.lineWidth = f.width;
+        ctx.strokeStyle = drawn(f.color);
+        ctx.stroke();
+        break;
+      case 'bolt':
+        ctx.globalAlpha = 1 - k;
+        ctx.beginPath();
+        for (const p of boltPoints(f)) ctx.lineTo(p.x, p.y);
         ctx.lineWidth = f.width;
         ctx.strokeStyle = drawn(f.color);
         ctx.stroke();

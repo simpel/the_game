@@ -18,6 +18,7 @@ import { gunTop, GUN_FLOOR } from '../world/house';
 import { roadPos } from '../world/road';
 import { cam } from './camera';
 import { gl, ground, lens, screen, seenBox, toMap } from './canvas';
+import { boltPoints } from './effects';
 import { backOut, building, easeOut, GUN_SHRINK, gunRadius, ringAround, RING_CORNER, stage, standing, wallShape } from './depot';
 import * as gates from './gate';
 import { Ground, SHADOW_LAYER } from './ground';
@@ -422,10 +423,19 @@ function tower(t: TowerLook): void {
     W.blocks.add(def.shape, make, { x, y, up, sx: r / BASE, sh }, body);
     up += FLOOR_H * sh;
   }
+  if (t.type === 'tesla') return coil(x, y, up, r, k, body);
   const out = def.turret ? r * 0.42 * (1 - 0.35 * k) : 0;
   const dy = def.shape === 'tri' ? r * 0.15 : 0;
   disc(x + ca * out, y + sa * out + dy, up - 0.005, r * (def.turret ? 0.26 : 0.22), 0.035, color(PALETTE.road));
   if (def.turret) flash(x + ca * (r + 0.1), y + sa * (r + 0.1), up - 0.05, 0.08, k);
+}
+
+/** The Tesla's coil on its top floor: a stem wound with rings and a light ball on it, which flares as it fires. */
+function coil(x: number, y: number, up: number, r: number, kick: number, body: THREE.Color): void {
+  disc(x, y, up - 0.01, r * 0.26, 0.3, body);
+  for (let i = 0; i < 3; i++) disc(x, y, up + 0.03 + i * 0.085, r * (0.56 - 0.08 * i), 0.04, color(PALETTE.road));
+  const b = r * (0.3 + 0.1 * kick);
+  W.blocks.add('ball', ball, { x, y, up: up + 0.33, sx: b, sh: b }, over(body, '#fff6d8', 0.25 + 0.6 * kick));
 }
 
 /** A gate: the wall across its tunnel between two pillars, and the Guns' lookout post beside it. */
@@ -623,7 +633,7 @@ function shot(b: Bullet): void {
   W.blocks.add('ball', ball, { x: (b.x + b.px) / 2, y: y + (b.py - b.y) / 2, up, angle: a, sx: l / 2 + 0.05, sy: 0.05, sh: 0.05 }, color(b.color));
 }
 
-/** Beams and shards; the rest of the effects lie on the ground. */
+/** Beams, bolts and shards; the rest of the effects lie on the ground. */
 function effects(): void {
   for (const f of S.effects) {
     if (f.t < 0) continue;
@@ -632,6 +642,14 @@ function effects(): void {
       const l = Math.hypot(f.x2 - f.x1, f.y2 - f.y1);
       const w = f.width * (1 - k);
       W.blocks.add('slab', slab, { x: (f.x1 + f.x2) / 2, y: (f.y1 + f.y2) / 2, up: FLY, angle: Math.atan2(f.y2 - f.y1, f.x2 - f.x1), sx: l, sy: w, sh: w }, color(f.color));
+    } else if (f.kind === 'bolt') {
+      const pts = boltPoints(f);
+      const w = f.width * (1 - k ** 3); // full for most of its life, then gone
+      for (let i = 1; i < pts.length; i++) {
+        const [a, b] = [pts[i - 1], pts[i]];
+        W.blocks.add('slab', slab, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, up: FLY, angle: Math.atan2(b.y - a.y, b.x - a.x), sx: Math.hypot(b.x - a.x, b.y - a.y) + w * 0.5, sy: w, sh: w }, color(f.color));
+        W.blocks.add('slab', slab, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, up: FLY + w * 0.7, angle: Math.atan2(b.y - a.y, b.x - a.x), sx: Math.hypot(b.x - a.x, b.y - a.y), sy: w * 0.4, sh: w * 0.4 }, color('#fff6d8')); // a white-hot core
+      }
     } else if (f.kind === 'shard') {
       const s = f.size * 2 * (1 - k);
       W.blocks.add('slab', slab, { x: f.x, y: f.y, up: 0.35 * 4 * k * (1 - k), angle: f.rot, sx: s, sy: s * 0.6, sh: s * 0.6 }, color(f.color));

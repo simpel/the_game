@@ -18,7 +18,7 @@ const SHAPES: Record<Shape, P[]> = {
   square: ring(4, 1.2, 0.5),
 };
 // the towers' and enemies' colours on the map (their folders; render/recolor.ts)
-const C = { dot: '#e05a47', frost: '#4a90b8', long: '#7a63a8', pulse: '#d98aa6', healer: '#5aa469', gate: '#6f7885', heli: '#e3a23c', boss: '#3f4fa3', digger: '#e3a23c', house: '#d0506f', gone: '#a8a198', gold: '#d9a531' };
+const C = { dot: '#e05a47', frost: '#4a90b8', long: '#7a63a8', tesla: '#c9579b', healer: '#5aa469', gate: '#6f7885', heli: '#e3a23c', boss: '#3f4fa3', digger: '#e3a23c', house: '#d0506f', gone: '#a8a198', gold: '#d9a531' };
 
 /** How the tilted camera flattens the ground. */
 const FLAT = 0.68;
@@ -210,7 +210,7 @@ const WELCOME = (
     <Stack x={104} y={70} r={14} color={C.dot} floors={3} tall={0.52} i={2} />
     <Stack x={150} y={41} r={12} color={C.frost} shape="tri" floors={2} i={3} />
     <Stack x={206} y={84} r={15} color={C.long} shape="diamond" floors={3} tall={0.52} i={4} />
-    <Stack x={280} y={66} r={12} color={C.pulse} shape="hex" floors={2} i={5} />
+    <Stack x={280} y={66} r={12} color={C.tesla} shape="hex" floors={2} i={5} />
     <Stack x={325} y={62} r={12} color={C.healer} shape="octa" i={6} />
     <Shot x={128} y={75} color={C.dot} turn={22} />
     <Walker x={300} y={92} r={6} color="#62666f" i={5} />

@@ -149,7 +149,8 @@ Design goal: fair, never boring, and good decisions visibly pay (see `docs/balan
 
 ## Tower health
 
-- The Pulse (`towers/pulse`, hexagon, pink) aims at nothing: each pulse hurts every enemy in range at once (best where the road bunches up); it waits while nothing is in reach.
+- The Tesla (`towers/tesla`, hexagon with a coil on top, pink) strikes the frontmost enemy in range at once, then the bolt jumps to the nearest one not struck yet: up to `JUMPS` more, each within `JUMP_REACH` cells and with `JUMP_KEEPS` of the damage (best where enemies drive close together). Drawn as the `bolt` effect; its jags are looks only (`boltPoints` in `render/effects.ts`).
+- Towers go only within `BUILD_REACH` of the road, never just beside a tunnel, so a gunner on the road can reach every one.
 - The Healer (`towers/healer`, octagon, green) shoots nothing: each pulse gives `damage` health back to every hurt tower in range, broken ones too (they fire again), never torn-down gates (those are rebuilt). Its Power upgrade reads "+55% heal" (`TowerDef.upgradeText`); diggers ignore it (`threat` 0).
 
 - Towers have `hp`/`maxHp` (`TOWER_HP`). Gunners reach 1.25 × an un-upgraded Dot's range, so they fire first, and at least `BUILD_REACH` + 0.5, so every build spot by the road is in reach (`enemies/gunner`). Their shots jam a tower and take `GUNNER_HIT`; at 0 it is broken (`towerBroken`): it holds fire, gunners ignore it, and it draws greyed out until repaired.
