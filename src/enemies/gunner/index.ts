@@ -1,4 +1,4 @@
-import { GUNNER_HIT } from '../../config/balance';
+import { BUILD_REACH, GUNNER_HIT } from '../../config/balance';
 import { towerNum } from '../../core/numbers';
 import { S } from '../../core/state';
 import type { Tower } from '../../core/types';
@@ -7,8 +7,12 @@ import type { EnemyDef } from '../types';
 import { atan2, hypot } from '../../core/dmath';
 import { flying, heliAir } from '../../sim/heli';
 
-/** Its reach over an un-upgraded Dot's, so it always opens fire first, whatever this week's numbers say. */
+/** Its reach over an un-upgraded Dot's, so it opens fire first, whatever this week's numbers say. */
 const OUTRANGE = 1.25;
+/** At least this far past the farthest build spot from the road, so no tower there is out of its reach. The margin
+ * covers the corners the road cuts (up to 0.35 cells) and leaves it time to fire as it drives by. */
+const PAST_SPOTS = 0.5;
+const reach = (): number => Math.max(towerNum('gun', 'range') * OUTRANGE, BUILD_REACH + PAST_SPOTS);
 const SHOT = { every: 2.2, jam: 0.8 };
 
 /** Shoots back: the nearest working tower (or the helicopter overhead) loses health (a tower jams a moment); at 0 it breaks. */
@@ -21,7 +25,7 @@ export const gunner: EnemyDef = {
     if (e.hp <= 0 || S.phase !== 'play') return;
     e.shootCooldown = (e.shootCooldown ?? SHOT.every * 0.5) - dt;
     let target: Tower | null = null;
-    let best = towerNum('gun', 'range') * OUTRANGE;
+    let best = reach();
     for (const t of S.towers) {
       if (t.hp <= 0) continue; // already down
       const d = hypot(t.x - e.x, t.y - e.y);
