@@ -1,6 +1,7 @@
 import { S } from '../../core/state';
 import type { Enemy } from '../../core/types';
 import { hurt } from '../../enemies/damage';
+import { spark } from '../../sim/effects';
 import { frontmostInRange } from '../targeting';
 import type { TowerDef } from '../types';
 import { hypot } from '../../core/dmath';
@@ -52,6 +53,7 @@ export const tesla: TowerDef = {
     struck.forEach((e, i) => {
       hurt(e, damage, 'towers');
       S.effects.push({ kind: 'bolt', x1: from.x, y1: from.y, x2: e.x, y2: e.y, color: this.color, width: 0.13 - 0.015 * i, t: -0.04 * i, life: 0.36 });
+      spark(e.x, e.y, this.color);
       damage *= JUMP_KEEPS;
       from = e;
     });

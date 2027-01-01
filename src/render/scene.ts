@@ -644,12 +644,13 @@ function effects(): void {
       W.blocks.add('slab', slab, { x: (f.x1 + f.x2) / 2, y: (f.y1 + f.y2) / 2, up: FLY, angle: Math.atan2(f.y2 - f.y1, f.x2 - f.x1), sx: l, sy: w, sh: w }, color(f.color));
     } else if (f.kind === 'bolt') {
       const pts = boltPoints(f);
-      const w = f.width * (1 - k ** 3); // full for most of its life, then gone
-      for (let i = 1; i < pts.length; i++) {
-        const [a, b] = [pts[i - 1], pts[i]];
-        W.blocks.add('slab', slab, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, up: FLY, angle: Math.atan2(b.y - a.y, b.x - a.x), sx: Math.hypot(b.x - a.x, b.y - a.y) + w * 0.5, sy: w, sh: w }, color(f.color));
-        W.blocks.add('slab', slab, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, up: FLY + w * 0.7, angle: Math.atan2(b.y - a.y, b.x - a.x), sx: Math.hypot(b.x - a.x, b.y - a.y), sy: w * 0.4, sh: w * 0.4 }, color('#fff6d8')); // a white-hot core
-      }
+      const w = f.width * (1 - k); // thins out like the Long's beam, its corners round
+      pts.forEach((b, i) => {
+        W.blocks.add('ball', ball, { x: b.x, y: b.y, up: FLY + w / 2, sx: w / 2, sh: w / 2 }, color(f.color));
+        if (!i) return;
+        const a = pts[i - 1];
+        W.blocks.add('slab', slab, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, up: FLY, angle: Math.atan2(b.y - a.y, b.x - a.x), sx: Math.hypot(b.x - a.x, b.y - a.y), sy: w, sh: w }, color(f.color));
+      });
     } else if (f.kind === 'shard') {
       const s = f.size * 2 * (1 - k);
       W.blocks.add('slab', slab, { x: f.x, y: f.y, up: 0.35 * 4 * k * (1 - k), angle: f.rot, sx: s, sy: s * 0.6, sh: s * 0.6 }, color(f.color));

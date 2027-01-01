@@ -83,17 +83,16 @@ export function drawShots(): void {
   }
 }
 
-/** A bolt's jagged way from end to end, off the straight line by up to `JAG` cells; it flickers to a new one as it ages. */
-const JAG = 0.13;
+/** A bolt's way from end to end: an even zigzag, `ZIG` cells to either side, in strokes of about `STROKE` cells. */
+const ZIG = 0.09;
+const STROKE = 0.34;
 export function boltPoints(f: Extract<Effect, { kind: 'bolt' }>): Point[] {
   const dx = f.x2 - f.x1;
   const dy = f.y2 - f.y1;
   const l = Math.hypot(dx, dy) || 1;
-  const n = Math.max(3, Math.ceil(l / 0.22));
-  const flick = Math.floor(f.t / 0.06);
+  const n = Math.max(3, Math.round(l / STROKE));
   return Array.from({ length: n + 1 }, (_, i) => {
-    const h = Math.sin(i * 127.1 + flick * 311.7 + f.x2 * 74.7 + f.y2 * 19.3) * 43758.5;
-    const off = i === 0 || i === n ? 0 : ((h - Math.floor(h)) * 2 - 1) * JAG;
+    const off = i === 0 || i === n ? 0 : i % 2 ? ZIG : -ZIG;
     return { x: f.x1 + (dx * i) / n - (dy / l) * off, y: f.y1 + (dy * i) / n + (dx / l) * off };
   });
 }
@@ -117,6 +116,7 @@ export function drawEffects(all = true): void {
         ctx.globalAlpha = 1 - k;
         ctx.beginPath();
         for (const p of boltPoints(f)) ctx.lineTo(p.x, p.y);
+        ctx.lineJoin = 'round';
         ctx.lineWidth = f.width;
         ctx.strokeStyle = drawn(f.color);
         ctx.stroke();
