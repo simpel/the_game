@@ -7,20 +7,16 @@ import { roadSeals } from "./road";
 import { grassAt, terrainAt } from "./terrain";
 
 /**
- * Towers go on open cells within BUILD_REACH of the road or a dug tunnel: not on road, dug tunnel,
- * lakes, mountains or grass, the enemy entry (3×3), within DEPOT_CLEAR of the depot, or where they would shut the
+ * Towers go on open cells within BUILD_REACH of the road, where gunners can reach them (a dug tunnel opens no spots
+ * beside it; it takes only gates, towers/gate): not on road, dug tunnel, lakes, mountains or grass, the enemy entry (3×3), within DEPOT_CLEAR of the depot, or where they would shut the
  * road's end in (`roadSeals`).
  * Call after anything that changes those.
  */
 export function refreshBuildSpots(): void {
   const dug = new Set<string>();
-  const dugCells: Point[] = [];
   for (const t of S.tunnels)
-    for (const c of t.cells.slice(0, t.done ? t.cells.length : t.dug)) {
-      dug.add(key(c.x, c.y));
-      dugCells.push(c);
-    }
-  const near = withinReach([...S.road, ...dugCells]);
+    for (const c of t.cells.slice(0, t.done ? t.cells.length : t.dug)) dug.add(key(c.x, c.y));
+  const near = withinReach(S.road);
   const entry = S.road[S.road.length - 1];
   const seals = roadSeals();
   const extra = S.buildSpots.extra; // survives refreshes (a tower being moved keeps its own cell)
