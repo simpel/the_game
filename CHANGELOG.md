@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/simpel/the_game/compare/v0.11.0...v0.11.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* lay out the About page for phones, and keep the Menu button in place ([#51](https://github.com/simpel/the_game/issues/51)) ([f8abaac](https://github.com/simpel/the_game/commit/f8abaacc57e6fc9a066a30edac424f9763af58a5))
+
 ## [0.11.0](https://github.com/simpel/the_game/compare/v0.10.0...v0.11.0) (2027-01-01)
 
 
