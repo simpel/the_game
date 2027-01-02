@@ -29,8 +29,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 #editBtn .knob{position:absolute;left:4px;top:4px;width:40px;height:40px;border-radius:50%;background:var(--ink);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
 #editBtn.on .knob{transform:translateY(40px)}
 #editBtn:not(.on) .map,#editBtn.on .build{color:#fff}
-#leave .msg,#about .msg{margin:6px 0 14px;color:var(--muted);font-size:15px}
-#aboutName{font-size:48px;font-weight:600;letter-spacing:-.04em;line-height:1;margin-top:8px}
+#leave .msg{margin:6px 0 14px;color:var(--muted);font-size:15px}
+/* the about page: clear of the buttons at the top, then everyone's road with the other totals as tiles under it */
+#about .ov-body{padding-top:64px}
+#aboutName{font-size:48px;font-weight:600;letter-spacing:-.04em;line-height:1;margin:0}
+#about .msg{margin:0;max-width:280px;color:var(--muted);font-size:15px;line-height:1.4;text-align:center;text-wrap:balance}
 #leave .pill{width:210px;margin:0}
 
 .ti{width:40px;height:40px;display:block;pointer-events:none}
@@ -42,8 +45,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* body is centred when it fits and scrolls from the top when it doesn't */
 .ov-body{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
 .ov[hidden]{display:none}
-#board,#acct,#stats,#about,#privacy,#erase{background:rgb(239,233,223)}
-.back{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;z-index:1;border:none;background:var(--ink);color:#fff;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 20px 10px 12px;min-height:44px;cursor:pointer}
+/* solid: no blur, which would also make the fixed Menu button scroll away with the page */
+#board,#acct,#stats,#about,#privacy,#erase{background:rgb(239,233,223);-webkit-backdrop-filter:none;backdrop-filter:none}
+.back{position:fixed;top:max(16px,env(safe-area-inset-top));left:20px;z-index:1;border:none;background:var(--ink);color:#fff;border-radius:999px;font:inherit;font-weight:600;font-size:15px;padding:10px 20px 10px 12px;min-height:44px;cursor:pointer}
 .ov h2{margin:0 0 6px;font-weight:600;font-size:20px;letter-spacing:-.01em}
 /* gold, like every price badge: coins read as coins, the white wave clock beside it as time */
 #coinBtn{position:relative;background:#d9a531;color:#fff}
@@ -312,10 +316,13 @@ number-flow{font-variant-numeric:tabular-nums}
 #reports{margin-top:24px}
 #reports li{align-items:center}
 #reports .pill{min-height:36px;margin:0;padding:0 10px;font-size:13px}
-#aboutTotals{list-style:none;margin:6px 0 20px;padding:0;display:flex;flex-direction:column;gap:14px}
+#aboutTotals{list-style:none;width:min(320px,100%);margin:22px 0 12px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
 #aboutTotals li{display:flex;flex-direction:column;align-items:center;gap:2px}
-#aboutTotals li>span:first-child{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
-#aboutTotals li:first-child>span:first-child{font-size:48px}
+#aboutTotals li>span:first-child{font-size:24px;font-weight:600;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+#aboutTotals li:first-child{grid-column:1/-1;margin-bottom:14px}
+#aboutTotals li:first-child>span:first-child{font-size:56px}
+#aboutLinks{display:flex;flex-direction:column;align-items:center;gap:4px}
+#aboutLinks .pill{margin:0}
 .tile{background:var(--card);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;gap:2px;box-shadow:0 2px 10px rgba(60,50,40,.06)}
 .tile b{font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .tile .lbl{font-size:10px}

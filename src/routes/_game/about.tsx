@@ -26,25 +26,26 @@ function About() {
     : [];
   return (
     <Screen id="about" back>
-      <span className="lbl">About</span>
-      <div id="aboutName">Road</div>
+      <h1 id="aboutName">Road</h1>
       <p className="msg">Made with ❤️ by Joel Sandén in Falkenberg, Sweden.</p>
       {t && t.games > 0 && (
         <ol id="aboutTotals">
           {rows.map(([value, label], i) => (
-            <li key={label}>
+            <li key={label} className={i ? 'tile' : undefined}>
               <Count value={value} from={0} delay={250 + i * 140} />
               <span className="lbl">{label}</span>
             </li>
           ))}
         </ol>
       )}
-      <a className="pill ghost" id="tuneLink" href="/engine">
-        How the game tunes itself
-      </a>
-      <Link className="pill ghost" to="/privacy">
-        Privacy
-      </Link>
+      <nav id="aboutLinks">
+        <a className="pill sec" id="tuneLink" href="/engine">
+          How the game tunes itself
+        </a>
+        <Link className="pill ghost" to="/privacy">
+          Privacy
+        </Link>
+      </nav>
     </Screen>
   );
 }

@@ -29,6 +29,9 @@ export function overlayIn(el, swap = false) {
   else gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.22, ease: 'power1.out', clearProps: 'opacity,visibility' });
   if (el.dataset.sheet != null) return; // comes in whole (style.css)
   const items = el.querySelectorAll('.ov-body > :not(section):not([hidden]), .ov-body > section:not([hidden]) > h2');
+  // run again mid-fade (the screen remounted): start over, or the half-faded opacity would pass for the resting one
+  gsap.killTweensOf(items);
+  gsap.set(items, { clearProps: 'opacity,visibility,transform' });
   fadeIn(items, 0.045);
   gsap.fromTo(items, { y: -14, scale: 0.97 }, { y: 0, scale: 1, duration: 0.42, ease: 'back.out(1.6)', stagger: 0.045, clearProps: 'transform' });
 }
